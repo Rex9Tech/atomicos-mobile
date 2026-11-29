@@ -92,6 +92,8 @@ class _RecordingLocales {
   final endConfirm = 'recording.end_confirm';
   final finishFailed = 'recording.finish_failed';
   final speakerLabel = 'recording.speaker_label';
+  final statusRecording = 'recording.status_recording';
+  final statusPaused = 'recording.status_paused';
 }
 
 class _SearchLocales {
@@ -254,6 +256,7 @@ class _CommonLocales {
   final connectionLost = 'common.connection_lost';
   final connectionRestored = 'common.connection_restored';
   final noInternet = 'common.no_internet';
+  final noFilePath = 'common.no_file_path';
 }
 
 class _SettingLocales {
@@ -287,6 +290,8 @@ class _FeedbackLocales {
   final submit = 'feedback.submit';
   final submitting = 'feedback.submitting';
   final successMessage = 'feedback.success_message';
+  final emptyWarning = 'feedback.empty_warning';
+  final submitFailed = 'feedback.submit_failed';
 }
 
 class _AiLocales {
@@ -396,6 +401,12 @@ class _AiLocales {
   final aiTtsEmpty = 'ai.ai_tts_empty';
   final keyPoints = 'ai.key_points';
   final risks = 'ai.risks';
+  final addPromptFirst = 'ai.add_prompt_first';
+  final runFailed = 'ai.run_failed';
+  final recordingSaved = 'ai.recording_saved';
+  final filterMeetings = 'ai.filter_meetings';
+  final filterLinks = 'ai.filter_links';
+  final filterNotes = 'ai.filter_notes';
 }
 
 class _PaymentLocales {
@@ -473,6 +484,9 @@ class _PaymentLocales {
   final supportedApps = 'payment.supported_apps';
   final creditsLeft = 'payment.credits_left';
 
+  final allPlans = 'payment.all_plans';
+  final oneTime = 'payment.one_time';
+  final searchHint = 'payment.search_hint';
   final iap = const _PaymentIapLocales();
 }
 
@@ -592,6 +606,12 @@ class _AtomLocales {
   final deleteConfirmMsg = 'atom.delete_confirm_msg';
   final deleted = 'atom.deleted';
   final deleteFailed = 'atom.delete_failed';
+  final renamed = 'atom.renamed';
+  final renameFailed = 'atom.rename_failed';
+  final moleculeUpdateFailed = 'atom.molecule_update_failed';
+  final playFailed = 'atom.play_failed';
+  final attachFailed = 'atom.attach_failed';
+  final speakersCount = 'atom.speakers_count';
 }
 
 class _CalendarLocales {
@@ -742,6 +762,15 @@ class _CreateLocales {
   final pickSourceHint = 'create.pickSourceHint';
   final sharedReviewHint = 'create.sharedReviewHint';
   final category = 'create.category';
+  final noteEmpty = 'create.note_empty';
+  final urlEmpty = 'create.url_empty';
+  final assetMissing = 'create.asset_missing';
+  final sharedTextEmpty = 'create.shared_text_empty';
+  final noSummary = 'create.no_summary';
+  final noTasks = 'create.no_tasks';
+  final uploadStartFailed = 'create.upload_start_failed';
+  final pickFailed = 'create.pick_failed';
+  final actionFailed = 'create.action_failed';
 }
 
 class _HomeLocales {

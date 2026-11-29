@@ -309,7 +309,7 @@ class LiveActivityController extends GetxController {
   /// stage files without the platform picker.
   void stageAttachment({String? path, required String name}) {
     if (path == null || path.isEmpty) {
-      AppSnackbar.info('No file path available');
+      AppSnackbar.info(AppLocales.common.noFilePath.tr);
       return;
     }
     if (attachments.any((attachment) => attachment.path == path)) return;

@@ -192,13 +192,13 @@ class AtomDetailsController extends GetxController {
       if (result.success && result.data != null) {
         atom.value = result.data;
         _syncAudioSource();
-        AppSnackbar.success('Renamed');
+        AppSnackbar.success(AppLocales.atom.renamed.tr);
         return true;
       }
-      AppSnackbar.error(result.error ?? 'Could not rename this atom.');
+      AppSnackbar.error(result.error ?? AppLocales.atom.renameFailed.tr);
     } catch (error) {
       debugPrint('📝 [AtomDetailsController] rename error: $error');
-      AppSnackbar.error('Could not rename this atom.');
+      AppSnackbar.error(AppLocales.atom.renameFailed.tr);
     }
     return false;
   }
@@ -218,10 +218,12 @@ class AtomDetailsController extends GetxController {
         AppSnackbar.success(AppLocales.category.updated.tr);
         return true;
       }
-      AppSnackbar.error(result.error ?? 'Could not update the molecule.');
+      AppSnackbar.error(
+        result.error ?? AppLocales.atom.moleculeUpdateFailed.tr,
+      );
     } catch (error) {
       debugPrint('🏷️ [AtomDetailsController] category error: $error');
-      AppSnackbar.error('Could not update the molecule.');
+      AppSnackbar.error(AppLocales.atom.moleculeUpdateFailed.tr);
     }
     return false;
   }
@@ -460,7 +462,7 @@ class AtomDetailsController extends GetxController {
       unawaited(_player.play());
     } catch (error) {
       debugPrint('▶️ [AtomDetailsController] playback error: $error');
-      AppSnackbar.error('Could not play this recording');
+      AppSnackbar.error(AppLocales.atom.playFailed.tr);
     }
   }
 
@@ -534,7 +536,7 @@ class AtomDetailsController extends GetxController {
     if (picked == null) return;
     final path = picked.path;
     if (path == null || path.isEmpty) {
-      AppSnackbar.info('No file path available');
+      AppSnackbar.info(AppLocales.common.noFilePath.tr);
       return;
     }
 
@@ -551,7 +553,9 @@ class AtomDetailsController extends GetxController {
         atomId: id,
       );
       if (entry.isFailed) {
-        AppSnackbar.error(entry.errorMessage ?? 'Could not start the upload');
+        AppSnackbar.error(
+          entry.errorMessage ?? AppLocales.create.uploadStartFailed.tr,
+        );
         return;
       }
       AppSnackbar.success(
@@ -559,7 +563,7 @@ class AtomDetailsController extends GetxController {
       );
     } catch (error) {
       debugPrint('📎 [AtomDetailsController] addAttachment error: $error');
-      AppSnackbar.error('Could not add the file. Please try again.');
+      AppSnackbar.error(AppLocales.atom.attachFailed.tr);
     }
   }
 }

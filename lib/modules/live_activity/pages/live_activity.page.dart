@@ -147,7 +147,9 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                       ),
                       SizedBox(width: Design.spacing.sm),
                       Text(
-                        controller.isRecording.value ? 'recording' : 'paused',
+                        controller.isRecording.value
+                            ? AppLocales.recording.statusRecording.tr
+                            : AppLocales.recording.statusPaused.tr,
                         style: context.typo.bodySmall.copyWith(
                           color: colors.textMuted,
                         ),

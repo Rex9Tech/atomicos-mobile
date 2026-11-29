@@ -408,7 +408,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             if (speakers > 0) ...[
               SizedBox(width: Design.spacing.sm),
               Text(
-                '$speakers speakers',
+                AppLocales.atom.speakersCount.trParams({'count': '$speakers'}),
                 style: context.typo.caption.copyWith(color: colors.textMuted),
               ),
             ],

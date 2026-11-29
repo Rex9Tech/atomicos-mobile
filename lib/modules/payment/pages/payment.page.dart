@@ -20,18 +20,18 @@ class PaymentPage extends GetView<PaymentController> {
       padding: Design.spacing.zero,
       child: Obx(() {
         final filterOptions = [
-          const AppDropdownOption<String>(
+          AppDropdownOption<String>(
             value: PaymentController.filterAll,
-            label: 'All Plans',
+            label: AppLocales.payment.allPlans.tr,
           ),
-          const AppDropdownOption<String>(
+          AppDropdownOption<String>(
             value: PaymentController.filterSubscription,
-            label: 'Subscriptions',
+            label: AppLocales.payment.subscriptions.tr,
             icon: Icons.repeat_rounded,
           ),
-          const AppDropdownOption<String>(
+          AppDropdownOption<String>(
             value: PaymentController.filterOneTime,
-            label: 'One-Time',
+            label: AppLocales.payment.oneTime.tr,
             icon: Icons.flash_on_rounded,
           ),
         ];
@@ -73,7 +73,7 @@ class PaymentPage extends GetView<PaymentController> {
 
             // Search and Filter Bar
             AppSearchBar(
-              hint: 'Search plans...',
+              hint: AppLocales.payment.searchHint.tr,
               initialQuery: controller.searchQuery.value,
               onSearchChanged: controller.onSearchChanged,
               isSearching:

@@ -40,7 +40,7 @@ class FeedbackController extends GetxController {
   Future<bool> submitFeedback() async {
     final content = textController.text.trim();
     if (content.isEmpty) {
-      AppSnackbar.warning('Please enter your feedback');
+      AppSnackbar.warning(AppLocales.feedback.emptyWarning.tr);
       return false;
     }
 
@@ -97,7 +97,7 @@ class FeedbackController extends GetxController {
         return false;
       }
     } catch (e) {
-      AppSnackbar.error('Failed to submit feedback: $e');
+      AppSnackbar.error(AppLocales.feedback.submitFailed.tr);
       return false;
     } finally {
       isSubmitting.value = false;

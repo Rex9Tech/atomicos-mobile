@@ -1047,7 +1047,7 @@ class AiController extends GetxController {
         : inputText;
 
     if (sourceText.isEmpty) {
-      AppSnackbar.warning('Add a prompt before running an action');
+      AppSnackbar.warning(AppLocales.ai.addPromptFirst.tr);
       return;
     }
 
@@ -1089,7 +1089,7 @@ class AiController extends GetxController {
             : lines,
       );
     } catch (e) {
-      AppSnackbar.error('Failed to run $label: $e');
+      AppSnackbar.error(AppLocales.ai.runFailed.tr);
     } finally {
       isRunningAskAction.value = false;
     }
@@ -1199,7 +1199,7 @@ class AiController extends GetxController {
             await Get.find<CategoryService>().refresh();
           }
         } catch (_) {}
-        AppSnackbar.success('Recording saved');
+        AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
         AppRoutes.toAtomDetail(atomId: atomId);
       }
     } else {

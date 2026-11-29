@@ -121,14 +121,16 @@ class AtomCreateController extends GetxController {
       );
       if (file == null) return;
       if (file.path == null || file.path!.isEmpty) {
-        AppSnackbar.info('No file path available');
+        AppSnackbar.info(AppLocales.common.noFilePath.tr);
         return;
       }
       pickedUploadPath.value = file.path;
       pickedUploadName.value = file.name;
-      AppSnackbar.info('Attached ${file.name}');
+      AppSnackbar.info(
+        AppLocales.ai.attachedFile.trParams({'name': file.name}),
+      );
     } catch (e) {
-      AppSnackbar.error('Could not open file picker: $e');
+      AppSnackbar.error(AppLocales.create.pickFailed.tr);
     }
   }
 
@@ -136,7 +138,7 @@ class AtomCreateController extends GetxController {
   Future<void> createFromNote() async {
     final note = noteController.text.trim();
     if (note.isEmpty) {
-      AppSnackbar.error('Note is empty');
+      AppSnackbar.error(AppLocales.create.noteEmpty.tr);
       return;
     }
     await _submit(
@@ -154,7 +156,7 @@ class AtomCreateController extends GetxController {
   Future<void> createFromUrl() async {
     final url = urlController.text.trim();
     if (url.isEmpty) {
-      AppSnackbar.error('URL is empty');
+      AppSnackbar.error(AppLocales.create.urlEmpty.tr);
       return;
     }
     await _submit(
@@ -167,7 +169,7 @@ class AtomCreateController extends GetxController {
   /// POST /v1/atoms/from-asset — creates an Atom around an uploaded asset.
   Future<void> createFromAsset(String assetId) async {
     if (assetId.isEmpty) {
-      AppSnackbar.error('Asset is missing');
+      AppSnackbar.error(AppLocales.create.assetMissing.tr);
       return;
     }
     await _submit(
@@ -228,7 +230,9 @@ class AtomCreateController extends GetxController {
       );
 
       if (entry.isFailed) {
-        AppSnackbar.error(entry.errorMessage ?? 'Could not start the upload');
+        AppSnackbar.error(
+          entry.errorMessage ?? AppLocales.create.uploadStartFailed.tr,
+        );
         return;
       }
 
@@ -237,7 +241,7 @@ class AtomCreateController extends GetxController {
       );
       AppRoutes.toHome();
     } catch (e) {
-      AppSnackbar.error('Failed: $e');
+      AppSnackbar.error(AppLocales.create.actionFailed.tr);
     } finally {
       isSubmitting.value = false;
     }
@@ -246,7 +250,7 @@ class AtomCreateController extends GetxController {
   Future<void> createFromShare() async {
     final text = shareTextController.text.trim();
     if (text.isEmpty) {
-      AppSnackbar.error('Shared text is empty');
+      AppSnackbar.error(AppLocales.create.sharedTextEmpty.tr);
       return;
     }
 
@@ -265,7 +269,7 @@ class AtomCreateController extends GetxController {
   Future<void> generateNoteSummary() async {
     final note = noteController.text.trim();
     if (note.isEmpty) {
-      AppSnackbar.error('Note is empty');
+      AppSnackbar.error(AppLocales.create.noteEmpty.tr);
       return;
     }
     if (isGeneratingSummary.value) return;
@@ -275,12 +279,12 @@ class AtomCreateController extends GetxController {
       if (result.success) {
         final summary = (result.data?['summary'] ?? '').toString().trim();
         noteSummary.value = summary.isEmpty ? null : summary;
-        if (summary.isEmpty) AppSnackbar.error('No summary returned');
+        if (summary.isEmpty) AppSnackbar.error(AppLocales.create.noSummary.tr);
       } else {
         AppSnackbar.error(result.error ?? result.message);
       }
     } catch (e) {
-      AppSnackbar.error('Failed: $e');
+      AppSnackbar.error(AppLocales.create.actionFailed.tr);
     } finally {
       isGeneratingSummary.value = false;
     }
@@ -290,7 +294,7 @@ class AtomCreateController extends GetxController {
   Future<void> extractNoteTasks() async {
     final note = noteController.text.trim();
     if (note.isEmpty) {
-      AppSnackbar.error('Note is empty');
+      AppSnackbar.error(AppLocales.create.noteEmpty.tr);
       return;
     }
     if (isExtractingTasks.value) return;
@@ -308,12 +312,14 @@ class AtomCreateController extends GetxController {
             if (title.isNotEmpty) noteTaskItems.add(title);
           }
         }
-        if (noteTaskItems.isEmpty) AppSnackbar.error('No tasks returned');
+        if (noteTaskItems.isEmpty) {
+          AppSnackbar.error(AppLocales.create.noTasks.tr);
+        }
       } else {
         AppSnackbar.error(result.error ?? result.message);
       }
     } catch (e) {
-      AppSnackbar.error('Failed: $e');
+      AppSnackbar.error(AppLocales.create.actionFailed.tr);
     } finally {
       isExtractingTasks.value = false;
     }
@@ -338,7 +344,7 @@ class AtomCreateController extends GetxController {
         AppSnackbar.error(result.error ?? result.message);
       }
     } catch (e) {
-      AppSnackbar.error('Failed: $e');
+      AppSnackbar.error(AppLocales.create.actionFailed.tr);
     } finally {
       isSubmitting.value = false;
     }
