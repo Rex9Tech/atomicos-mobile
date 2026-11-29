@@ -72,6 +72,35 @@ class GoogleCalendarApiService extends GetxService {
     );
   }
 
+  /// GET /v1/integrations/google_calendar/events?from=&to= — upcoming events
+  /// from the connected Google account. Payload items: {id, title, start,
+  /// end, all_day, link}.
+  Future<ApiResponse<List<Map<String, dynamic>>>> events({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final response = await _api.get(
+      ServerRoutes.googleCalendarEvents,
+      query: {
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
+      },
+      showLoading: false,
+    );
+    return _api.parseResponse<List<Map<String, dynamic>>>(
+      response,
+      (data) {
+        final list = data is Map ? data['events'] : data;
+        return list is List
+            ? list
+                  .whereType<Map>()
+                  .map((entry) => Map<String, dynamic>.from(entry))
+                  .toList()
+            : <Map<String, dynamic>>[];
+      },
+    );
+  }
+
   /// DELETE /v1/integrations/google_calendar — revokes + forgets server-side.
   Future<ApiResponse<bool>> disconnectServer() async {
     final response = await _api.delete(

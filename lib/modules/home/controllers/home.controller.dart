@@ -34,6 +34,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       // last state on failure.
       _categories.refresh();
       loadRecentAtoms();
+      loadMeetings();
     });
     // Best-effort telemetry — staggered so it doesn't compete for the first
     // socket while the workspace request is still in flight.
@@ -242,12 +243,80 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  // ===== MEETINGS BLOCK (top of Home) =====
+
+  /// Block mode: 'upcoming' (Google Calendar) or 'past' (recorded meetings).
+  final RxString meetingsMode = 'upcoming'.obs;
+
+  /// Upcoming events from the connected Google account (payload items:
+  /// {id, title, start, end, all_day, link}).
+  final RxList<Map<String, dynamic>> upcomingMeetings =
+      <Map<String, dynamic>>[].obs;
+
+  /// Recently finished meeting atoms (newest first).
+  final RxList<AtomModel> pastMeetings = <AtomModel>[].obs;
+
+  /// True while the upcoming fetch is in flight.
+  final RxBool isLoadingUpcoming = false.obs;
+
+  /// True when the server-side Google connection is live (drives the CTA).
+  final RxBool calendarConnected = false.obs;
+
+  void setMeetingsMode(String mode) => meetingsMode.value = mode;
+
+  /// Loads the meetings block: past from meeting atoms; upcoming from the
+  /// Google Calendar API when the server connection is live.
+  Future<void> loadMeetings() async {
+    await Future.wait([_loadPastMeetings(), _loadUpcomingMeetings()]);
+  }
+
+  Future<void> _loadPastMeetings() async {
+    try {
+      final result = await _home.getAtoms(page: 1, limit: 5, source: 'meeting');
+      if (result.success) {
+        pastMeetings.assignAll(result.records);
+      }
+    } catch (error) {
+      debugPrint('🏠 [HomeController] past meetings error: $error');
+    }
+  }
+
+  Future<void> _loadUpcomingMeetings() async {
+    final api = Get.isRegistered<GoogleCalendarApiService>()
+        ? Get.find<GoogleCalendarApiService>()
+        : null;
+    if (api == null) return;
+
+    isLoadingUpcoming.value = true;
+    try {
+      await api.refreshStatus();
+      calendarConnected.value = api.connected.value;
+      if (!api.connected.value) {
+        upcomingMeetings.clear();
+        return;
+      }
+      final now = DateTime.now();
+      final result = await api.events(
+        from: now,
+        to: now.add(const Duration(days: 7)),
+      );
+      if (result.success && result.data != null) {
+        upcomingMeetings.assignAll(result.data!);
+      }
+    } catch (error) {
+      debugPrint('🏠 [HomeController] upcoming meetings error: $error');
+    } finally {
+      isLoadingUpcoming.value = false;
+    }
+  }
+
   /// Pull-to-refresh entry point: refreshes molecules, expanded inline atoms,
   /// and the recent-atoms strip together.
   Future<void> refreshAll() async {
     await Future.wait([
       _categories.refresh(),
       loadRecentAtoms(),
+      loadMeetings(),
       refreshExpandedMolecules(),
     ]);
   }

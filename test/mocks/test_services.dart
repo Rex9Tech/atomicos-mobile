@@ -1020,17 +1020,22 @@ class FakeHomeService extends GetxService implements HomeService {
   /// When true, [getAtoms] throws — exercises load-more failure paths.
   bool throwOnGetAtoms = false;
 
+  /// Every requested source, in call order (meetings-block assertions).
+  final List<String?> requestedSources = [];
+
   @override
   Future<PaginatedResponse<AtomModel>> getAtoms({
     int? page,
     int? limit,
     String? search,
     String? status,
+    String? source,
     String? categoryId,
   }) async {
     final current = page ?? 1;
     requestedPages.add(current);
     requestedCategoryIds.add(categoryId);
+    requestedSources.add(source);
 
     if (throwOnGetAtoms) throw Exception('offline');
 

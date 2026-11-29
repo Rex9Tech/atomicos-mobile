@@ -752,6 +752,25 @@ class AppTranslations extends Translations {
       AppLocales.home.noMolecules: 'No molecules yet',
       AppLocales.home.noMoleculesSub:
           'Create your first molecule to organise your atoms.',
+      // Meetings block (top of Home) + agenda.
+      AppLocales.home.meetings: 'Meetings',
+      AppLocales.home.meetingsUpcoming: 'Upcoming',
+      AppLocales.home.meetingsPast: 'Past',
+      AppLocales.home.nextUp: 'Next up',
+      AppLocales.home.startingSoon: 'starting soon',
+      AppLocales.home.inTime: 'in @time',
+      AppLocales.home.noUpcomingMeetings: 'No upcoming meetings',
+      AppLocales.home.connectForMeetings:
+          'Connect Google Calendar to see upcoming meetings',
+      AppLocales.home.noPastMeetings: 'No past meetings yet',
+      AppLocales.home.summaryReady: 'Summary',
+      AppLocales.home.processingShort: 'Processing',
+      AppLocales.home.recordMeeting: 'Record',
+      AppLocales.home.openEvent: 'Open',
+      AppLocales.home.seeAllMeetings: 'See all',
+      AppLocales.home.today: 'Today',
+      AppLocales.home.tomorrow: 'Tomorrow',
+      AppLocales.home.yesterday: 'Yesterday',
       AppLocales.create.title: 'Create Atom',
       AppLocales.create.heading: 'Bring anything into AtomicOS',
       AppLocales.create.headingSub:
@@ -1680,6 +1699,25 @@ class AppTranslations extends Translations {
       AppLocales.home.noMolecules: 'မော်လီကျူး မရှိသေးပါ',
       AppLocales.home.noMoleculesSub:
           'သင့်အက်တမ်များကို စီစဉ်ရန် ပထမဆုံး မော်လီကျူး ဖန်တီးပါ။',
+      // Meetings block (top of Home) + agenda.
+      AppLocales.home.meetings: 'အစည်းအဝေးများ',
+      AppLocales.home.meetingsUpcoming: 'လာမည့်',
+      AppLocales.home.meetingsPast: 'ပြီးခဲ့သည်',
+      AppLocales.home.nextUp: 'နောက်တစ်ခု',
+      AppLocales.home.startingSoon: 'မကြာမီ စတင်တော့မည်',
+      AppLocales.home.inTime: 'နောက် @time',
+      AppLocales.home.noUpcomingMeetings: 'လာမည့် အစည်းအဝေး မရှိပါ',
+      AppLocales.home.connectForMeetings:
+          'လာမည့် အစည်းအဝေးများ ကြည့်ရန် Google Calendar ကို ချိတ်ဆက်ပါ',
+      AppLocales.home.noPastMeetings: 'ပြီးခဲ့သော အစည်းအဝေး မရှိသေးပါ',
+      AppLocales.home.summaryReady: 'အနှစ်ချုပ်',
+      AppLocales.home.processingShort: 'လုပ်ဆောင်နေသည်',
+      AppLocales.home.recordMeeting: 'မှတ်တမ်းတင်မည်',
+      AppLocales.home.openEvent: 'ဖွင့်မည်',
+      AppLocales.home.seeAllMeetings: 'အားလုံး ကြည့်ရန်',
+      AppLocales.home.today: 'ယနေ့',
+      AppLocales.home.tomorrow: 'မနက်ဖြန်',
+      AppLocales.home.yesterday: 'မနေ့',
       AppLocales.create.title: 'အက်တမ် ဖန်တီးပါ',
       AppLocales.create.heading: 'မည်သည့်အရာမဆို AtomicOS ထဲ ယူလာပါ',
       AppLocales.create.headingSub:

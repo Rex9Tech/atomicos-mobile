@@ -23,6 +23,7 @@ import '../modules/setting/setting.dart';
 import '../modules/notification/notification.dart';
 import '../modules/permission/permission.dart';
 import '../modules/welcome/welcome.dart';
+import '../modules/agenda/agenda.dart';
 import '../modules/splash/splash.dart';
 import '../modules/media/media.dart';
 import '../modules/molecule/molecule.dart';
@@ -58,6 +59,7 @@ class AppRoutes {
   static const String notifications = '/notifications';
   static const String permissionOnboarding = '/permission-onboarding';
   static const String welcomeIntro = '/welcome-intro';
+  static const String agenda = '/agenda';
   static const String adminCategories = '/admin-categories';
   static const String mediaPlaylist = '/media-playlist';
   static const String audioPlayer = '/audio-player';
@@ -188,6 +190,7 @@ class AppRoutes {
   static void toNotifications() => Get.toNamed(notifications);
   static void toPermissionOnboarding() => Get.toNamed(permissionOnboarding);
   static void toWelcomeIntro() => Get.toNamed(welcomeIntro);
+  static void toAgenda() => Get.toNamed(agenda);
 
   /// Admin-only category management (Settings → Categories).
   static void toAdminCategories() => Get.toNamed(adminCategories);
@@ -506,6 +509,14 @@ class AppRoutes {
     GetPage(
       name: welcomeIntro,
       page: () => const WelcomeIntroPage(),
+      middlewares: [GuardRoutes()],
+    ),
+    GetPage(
+      name: agenda,
+      page: () => const AgendaPage(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<AgendaController>(() => AgendaController());
+      }),
       middlewares: [GuardRoutes()],
     ),
     GetPage(

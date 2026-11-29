@@ -821,6 +821,23 @@ class _HomeLocales {
   final filterAll = 'home.filterAll';
   final filterNew = 'home.filterNew';
   final filterPersonal = 'home.filterPersonal';
+  final meetings = 'home.meetings';
+  final meetingsUpcoming = 'home.meetingsUpcoming';
+  final meetingsPast = 'home.meetingsPast';
+  final nextUp = 'home.nextUp';
+  final startingSoon = 'home.startingSoon';
+  final inTime = 'home.inTime';
+  final noUpcomingMeetings = 'home.noUpcomingMeetings';
+  final connectForMeetings = 'home.connectForMeetings';
+  final noPastMeetings = 'home.noPastMeetings';
+  final summaryReady = 'home.summaryReady';
+  final processingShort = 'home.processingShort';
+  final recordMeeting = 'home.recordMeeting';
+  final openEvent = 'home.openEvent';
+  final seeAllMeetings = 'home.seeAllMeetings';
+  final today = 'home.today';
+  final tomorrow = 'home.tomorrow';
+  final yesterday = 'home.yesterday';
 
 }
 class _MediaLocales {

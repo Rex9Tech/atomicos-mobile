@@ -1,0 +1,139 @@
+// test/modules/home/meetings_block_test.dart
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:rexone_mobile/locales/app_translations.dart';
+import 'package:rexone_mobile/modules/home/data/models/atom.model.dart';
+import 'package:rexone_mobile/modules/home/widgets/meetings_block.dart';
+
+Widget _wrap(Widget child) {
+  return GetMaterialApp(
+    translations: AppTranslations(),
+    locale: const Locale('en', 'US'),
+    home: Scaffold(body: SingleChildScrollView(child: child)),
+  );
+}
+
+AtomModel _atom(String id, String title, {bool summarised = true}) {
+  return AtomModel(
+    id: id,
+    title: title,
+    source: 'meeting',
+    status: 'ready',
+    createdAt: DateTime.now().toIso8601String(),
+    updatedAt: DateTime.now().toIso8601String(),
+    summaryBlocks: summarised
+        ? [
+            {'type': 'summary', 'content': 'ok'},
+          ]
+        : const [],
+  );
+}
+
+void main() {
+  testWidgets('meetingCountdown formats upcoming and imminent meetings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const SizedBox()));
+    final now = DateTime(2026, 11, 30, 10, 0);
+    expect(meetingCountdown(DateTime(2026, 11, 30, 12, 15), now), 'in 2h 15m');
+    expect(meetingCountdown(DateTime(2026, 11, 30, 10, 40), now), 'in 40m');
+    expect(
+      meetingCountdown(DateTime(2026, 11, 30, 10, 5), now),
+      'starting soon',
+    );
+  });
+
+  testWidgets('past mode renders meeting rows with state chips', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        MeetingsBlock(
+          mode: 'past',
+          onModeChanged: (_) {},
+          calendarConnected: false,
+          upcoming: const [],
+          past: [
+            _atom('a1', 'Weekly sync'),
+            _atom('a2', 'Client call', summarised: false),
+          ],
+          onSeeAll: () {},
+          onConnect: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Weekly sync'), findsOneWidget);
+    expect(find.text('Client call'), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('Processing'), findsOneWidget);
+  });
+
+  testWidgets('upcoming without a connection shows the connect CTA', (
+    tester,
+  ) async {
+    var connected = false;
+    await tester.pumpWidget(
+      _wrap(
+        MeetingsBlock(
+          mode: 'upcoming',
+          onModeChanged: (_) {},
+          calendarConnected: false,
+          upcoming: const [],
+          past: const [],
+          onSeeAll: () {},
+          onConnect: () => connected = true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cta = find.textContaining('Connect Google Calendar');
+    expect(cta, findsOneWidget);
+
+    await tester.tap(cta);
+    expect(connected, isTrue);
+  });
+
+  testWidgets('upcoming with events shows the next-up hero and toggle fires', (
+    tester,
+  ) async {
+    String? switched;
+    final start = DateTime.now().add(const Duration(hours: 3));
+    await tester.pumpWidget(
+      _wrap(
+        MeetingsBlock(
+          mode: 'upcoming',
+          onModeChanged: (value) => switched = value,
+          calendarConnected: true,
+          upcoming: [
+            {
+              'id': 'e1',
+              'title': 'Design review',
+              'start': start.toIso8601String(),
+              'end': start.add(const Duration(minutes: 30)).toIso8601String(),
+            },
+            {
+              'id': 'e2',
+              'title': '1:1 with Aung',
+              'start': start.add(const Duration(hours: 4)).toIso8601String(),
+            },
+          ],
+          past: const [],
+          onSeeAll: () {},
+          onConnect: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Design review'), findsOneWidget);
+    expect(find.text('1:1 with Aung'), findsOneWidget);
+    expect(find.text('NEXT UP'), findsOneWidget);
+
+    await tester.tap(find.text('Past'));
+    expect(switched, 'past');
+  });
+}

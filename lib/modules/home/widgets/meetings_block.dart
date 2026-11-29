@@ -1,0 +1,494 @@
+// lib/modules/home/widgets/meetings_block.dart
+//
+// The Home meetings block: a "Next up" hero for the next Google Calendar
+// event, an Upcoming | Past toggle, and compact rows. Past rows are the
+// recorded meeting atoms; Upcoming comes from the server-side Google
+// connection. See AgendaPage for the full day-grouped list.
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:rexone_mobile/constants/constants.dart';
+import 'package:rexone_mobile/design/design.dart';
+import 'package:rexone_mobile/locales/locales.dart';
+import 'package:rexone_mobile/routes/routes.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../data/models/models.dart';
+
+/// Countdown label for the next meeting: "in 2h 15m" / "starting soon".
+String meetingCountdown(DateTime start, DateTime now) {
+  final diff = start.difference(now);
+  if (diff.inMinutes < 15) return AppLocales.home.startingSoon.tr;
+  final hours = diff.inHours;
+  final minutes = diff.inMinutes % 60;
+  final time = hours > 0 ? '${hours}h ${minutes}m' : '${minutes}m';
+  return AppLocales.home.inTime.trParams({'time': time});
+}
+
+/// "14:00" style label for a local DateTime.
+String meetingTimeLabel(DateTime time) {
+  final hour = time.hour.toString().padLeft(2, '0');
+  final minute = time.minute.toString().padLeft(2, '0');
+  return '$hour:$minute';
+}
+
+/// Parses a server event payload value (ISO string) into local time.
+DateTime? parseMeetingTime(dynamic value) {
+  final raw = value?.toString();
+  if (raw == null || raw.isEmpty) return null;
+  return DateTime.tryParse(raw)?.toLocal();
+}
+
+/// A single compact meeting row — reused by the Home block and the agenda.
+class MeetingRow extends StatelessWidget {
+  const MeetingRow({
+    super.key,
+    required this.title,
+    required this.timeLabel,
+    this.trailing,
+    this.onTap,
+  });
+
+  final String title;
+  final String timeLabel;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoPressable(
+      onTap: onTap,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.sm,
+      ),
+      radius: Design.spacing.radiusMedium,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            child: Text(
+              timeLabel,
+              style: context.typo.labelMedium.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+          SizedBox(width: Design.spacing.sm),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.typo.bodyMedium,
+            ),
+          ),
+          if (trailing != null) ...[
+            SizedBox(width: Design.spacing.sm),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Small state chip for past meetings: Summary ready / Processing.
+class MeetingStateChip extends StatelessWidget {
+  const MeetingStateChip({super.key, required this.label, required this.ready});
+
+  final String label;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final color = ready ? colors.primary : colors.textSecondary;
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.sm,
+        vertical: Design.spacing.xs / 2,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: context.typo.caption.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// The meetings block shown at the top of Home.
+class MeetingsBlock extends StatelessWidget {
+  const MeetingsBlock({
+    super.key,
+    required this.mode,
+    required this.onModeChanged,
+    required this.calendarConnected,
+    required this.upcoming,
+    required this.past,
+    required this.onSeeAll,
+    required this.onConnect,
+  });
+
+  /// 'upcoming' | 'past'
+  final String mode;
+  final ValueChanged<String> onModeChanged;
+  final bool calendarConnected;
+  final List<Map<String, dynamic>> upcoming;
+  final List<AtomModel> past;
+  final VoidCallback onSeeAll;
+  final VoidCallback onConnect;
+
+  bool get _isUpcoming => mode != 'past';
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                AppLocales.home.meetings.tr,
+                style: context.typo.labelLarge,
+              ),
+            ),
+            GestureDetector(
+              onTap: onSeeAll,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: Design.spacing.xs,
+                  vertical: Design.spacing.xs,
+                ),
+                child: Text(
+                  AppLocales.home.seeAllMeetings.tr,
+                  style: context.typo.labelMedium.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: Design.spacing.sm),
+        MeetingsModeToggle(mode: mode, onChanged: onModeChanged),
+        SizedBox(height: Design.spacing.md),
+        if (_isUpcoming) _buildUpcoming(context) else _buildPast(context),
+      ],
+    );
+  }
+
+  Widget _buildUpcoming(BuildContext context) {
+    if (!calendarConnected) {
+      return _ConnectCta(onConnect: onConnect);
+    }
+    if (upcoming.isEmpty) {
+      return _EmptyLine(text: AppLocales.home.noUpcomingMeetings.tr);
+    }
+
+    final hero = upcoming.first;
+    final rest = upcoming.skip(1).take(2).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _NextUpHero(event: hero),
+        for (final event in rest) ...[
+          SizedBox(height: Design.spacing.sm),
+          MeetingRow(
+            title: event['title']?.toString() ?? '',
+            timeLabel: _eventTimeLabel(event),
+            onTap: () => _openEventLink(event),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPast(BuildContext context) {
+    if (past.isEmpty) {
+      return _EmptyLine(text: AppLocales.home.noPastMeetings.tr);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < past.length && i < 3; i++) ...[
+          if (i > 0) SizedBox(height: Design.spacing.sm),
+          MeetingRow(
+            title: past[i].title,
+            timeLabel: _pastTimeLabel(past[i]),
+            trailing: MeetingStateChip(
+              label: past[i].summaryBlocks.isNotEmpty
+                  ? AppLocales.home.summaryReady.tr
+                  : AppLocales.home.processingShort.tr,
+              ready: past[i].summaryBlocks.isNotEmpty,
+            ),
+            onTap: () => AppRoutes.toAtomDetail(atomId: past[i].id),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _eventTimeLabel(Map<String, dynamic> event) {
+    final start = parseMeetingTime(event['start']);
+    return start == null ? '--:--' : meetingTimeLabel(start);
+  }
+
+  String _pastTimeLabel(AtomModel atom) {
+    final time =
+        parseMeetingTime(atom.meetingAt) ??
+        DateTime.tryParse(atom.createdAt)?.toLocal();
+    if (time == null) return '--:--';
+    final now = DateTime.now();
+    final sameDay =
+        time.year == now.year && time.month == now.month && time.day == now.day;
+    final label = sameDay
+        ? AppLocales.home.today.tr
+        : meetingTimeLabel(time);
+    return label;
+  }
+
+  Future<void> _openEventLink(Map<String, dynamic> event) async {
+    final link = event['link']?.toString();
+    if (link == null || link.isEmpty) return;
+    await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+  }
+}
+
+class MeetingsModeToggle extends StatelessWidget {
+  const MeetingsModeToggle({
+    super.key,
+    required this.mode,
+    required this.onChanged,
+  });
+
+  final String mode;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _TogglePill(
+          label: AppLocales.home.meetingsUpcoming.tr,
+          active: mode != 'past',
+          onTap: () => onChanged('upcoming'),
+        ),
+        SizedBox(width: Design.spacing.sm),
+        _TogglePill(
+          label: AppLocales.home.meetingsPast.tr,
+          active: mode == 'past',
+          onTap: () => onChanged('past'),
+        ),
+      ],
+    );
+  }
+}
+
+class _TogglePill extends StatelessWidget {
+  const _TogglePill({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoPressable(
+      onTap: onTap,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.sm,
+      ),
+      radius: 999,
+      child: Text(
+        label,
+        style: context.typo.labelMedium.copyWith(
+          color: active ? colors.primary : colors.textSecondary,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class _NextUpHero extends StatelessWidget {
+  const _NextUpHero({required this.event});
+
+  final Map<String, dynamic> event;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final start = parseMeetingTime(event['start']);
+    final end = parseMeetingTime(event['end']);
+    final title = event['title']?.toString() ?? '';
+    final link = event['link']?.toString() ?? '';
+
+    return AppNeumoSurface(
+      padding: EdgeInsets.all(Design.spacing.lg),
+      radius: Design.spacing.radiusXLarge,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppLocales.home.nextUp.tr.toUpperCase(),
+            style: context.typo.caption.copyWith(
+              color: colors.textSecondary,
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: Design.spacing.sm),
+          Row(
+            children: [
+              if (start != null) ...[
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm,
+                    vertical: Design.spacing.xs / 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    meetingCountdown(start, DateTime.now()),
+                    style: context.typo.caption.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                SizedBox(width: Design.spacing.sm),
+              ],
+              Expanded(
+                child: Text(
+                  start == null
+                      ? ''
+                      : end == null
+                      ? meetingTimeLabel(start)
+                      : '${meetingTimeLabel(start)} – ${meetingTimeLabel(end)}',
+                  style: context.typo.labelMedium.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: Design.spacing.sm),
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
+          ),
+          SizedBox(height: Design.spacing.md),
+          Row(
+            children: [
+              AppButton(
+                text: AppLocales.home.recordMeeting.tr,
+                onPressed: AppRoutes.toLiveActivity,
+              ),
+              if (link.isNotEmpty) ...[
+                SizedBox(width: Design.spacing.sm),
+                AppNeumoPressable(
+                  onTap: () => launchUrl(
+                    Uri.parse(link),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.md,
+                    vertical: Design.spacing.sm,
+                  ),
+                  radius: Design.spacing.radiusMedium,
+                  child: Text(
+                    AppLocales.home.openEvent.tr,
+                    style: context.typo.labelMedium.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConnectCta extends StatelessWidget {
+  const _ConnectCta({required this.onConnect});
+
+  final VoidCallback onConnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoPressable(
+      onTap: onConnect,
+      padding: EdgeInsets.all(Design.spacing.md),
+      radius: Design.spacing.radiusMedium,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              AppLocales.home.connectForMeetings.tr,
+              style: context.typo.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+          Icon(
+            Design.icons.rightArrow,
+            size: Design.spacing.iconSmall,
+            color: colors.primary,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyLine extends StatelessWidget {
+  const _EmptyLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
+      child: Text(
+        text,
+        style: context.typo.bodySmall.copyWith(
+          color: context.colors.textSecondary,
+        ),
+      ),
+    );
+  }
+}

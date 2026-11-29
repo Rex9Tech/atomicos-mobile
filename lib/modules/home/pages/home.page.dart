@@ -8,9 +8,11 @@ import 'package:rexone_mobile/routes/app.routes.dart';
 import 'package:rexone_mobile/services/services.dart';
 
 import '../../auth/auth.dart';
+import '../../setting/helpers/google_calendar_connect.helper.dart';
 import '../../search/search.dart';
 import '../controllers/home.controller.dart';
 import '../data/models/models.dart';
+import '../widgets/meetings_block.dart';
 import 'widgets/notification_bell.dart';
 
 /// The workspace home: the user's molecules. Each molecule card opens that
@@ -338,6 +340,8 @@ class HomePage extends GetView<AuthController> {
             bottom: Design.spacing.xxl,
           ),
           children: [
+            _buildMeetingsSection(context),
+            SizedBox(height: Design.spacing.lg),
             if (recent.isNotEmpty) ...[
               _buildRecentHeader(context),
               SizedBox(height: Design.spacing.sm),
@@ -367,6 +371,23 @@ class HomePage extends GetView<AuthController> {
           ],
         );
       }),
+    );
+  }
+
+  /// The meetings block at the top of Home: Next-up hero + Upcoming | Past.
+  Widget _buildMeetingsSection(BuildContext context) {
+    final home = Get.find<HomeController>();
+
+    return Obx(
+      () => MeetingsBlock(
+        mode: home.meetingsMode.value,
+        onModeChanged: home.setMeetingsMode,
+        calendarConnected: home.calendarConnected.value,
+        upcoming: home.upcomingMeetings,
+        past: home.pastMeetings,
+        onSeeAll: AppRoutes.toAgenda,
+        onConnect: () => promptGoogleCalendarConnect(context),
+      ),
     );
   }
 

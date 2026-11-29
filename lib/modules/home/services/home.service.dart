@@ -22,6 +22,7 @@ class HomeService extends GetxService {
     int? limit,
     String? search,
     String? status,
+    String? source,
     String? categoryId,
   }) async {
     final query = <String, dynamic>{};
@@ -29,6 +30,7 @@ class HomeService extends GetxService {
     if (limit != null) query[ApiKeys.limit] = limit.toString();
     if (search != null && search.isNotEmpty) query[AtomKeys.search] = search;
     if (status != null && status.isNotEmpty) query[AtomKeys.status] = status;
+    if (source != null && source.isNotEmpty) query[AtomKeys.source] = source;
     if (categoryId != null && categoryId.isNotEmpty) {
       query[CategoryKeys.categoryId] = categoryId;
     }
