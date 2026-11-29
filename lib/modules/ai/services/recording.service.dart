@@ -16,6 +16,24 @@ class RecordingService extends GetxService {
     _api = Get.find<ApiService>();
   }
 
+  /// POST /v1/recordings/:id/reprocess — re-runs the AI summary when it never
+  /// landed. Success/failure messages come from the server and are
+  /// user-facing ("Summary is being generated again" / "Nothing to
+  /// reprocess for this recording").
+  Future<ApiResponse<RecordingModel>> reprocess(String id) async {
+    final response = await _api.post(
+      ServerRoutes.recordingReprocess(id),
+      null,
+      showLoading: false,
+    );
+    return _api.parseResponse<RecordingModel>(
+      response,
+      (data) => RecordingModel.fromJson(
+        Map<String, dynamic>.from((data as Map)['recording'] as Map),
+      ),
+    );
+  }
+
   /// POST /v1/recordings — start a recording session.
   Future<ApiResponse<RecordingModel>> start(String title) async {
     final response = await _api.post(

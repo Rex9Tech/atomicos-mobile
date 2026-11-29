@@ -95,7 +95,8 @@ class FakeStorageService extends StorageService {
   }
 
   @override
-  void setContinueRoute(String route) => memory[StorageKeys.continueUrl] = route;
+  void setContinueRoute(String route) =>
+      memory[StorageKeys.continueUrl] = route;
 
   @override
   String? getContinueRoute() => memory[StorageKeys.continueUrl] as String?;
@@ -159,7 +160,9 @@ class FakeStorageService extends StorageService {
   @override
   Map<String, dynamic> getMeetingReminders() {
     final value = memory[StorageKeys.meetingReminders];
-    return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+    return value is Map
+        ? Map<String, dynamic>.from(value)
+        : <String, dynamic>{};
   }
 
   @override
@@ -185,7 +188,9 @@ class FakeStorageService extends StorageService {
   @override
   Map<String, dynamic> getNextMeetingPrompts() {
     final value = memory[StorageKeys.nextMeetingPrompts];
-    return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+    return value is Map
+        ? Map<String, dynamic>.from(value)
+        : <String, dynamic>{};
   }
 
   @override
@@ -526,7 +531,8 @@ class FakeAuthService extends GetxService implements AuthService {
 
   @override
   Future<ApiResponse<UserModel>> signInWithToken(
-      SignInTokenRequest request) async {
+    SignInTokenRequest request,
+  ) async {
     return ApiResponse.success(
       message: 'OK',
       statusCode: 200,
@@ -537,7 +543,8 @@ class FakeAuthService extends GetxService implements AuthService {
 
   @override
   Future<ApiResponse<UserModel>> signInWithGoogle(
-      SignInGoogleRequest request) async {
+    SignInGoogleRequest request,
+  ) async {
     return googleSignInResponse ??
         ApiResponse.success(
           message: 'OK',
@@ -552,7 +559,8 @@ class FakeAuthService extends GetxService implements AuthService {
 
   @override
   Future<ApiResponse<UserModel>> googleSignInComplete(
-      GoogleSignInCompleteRequest request) async {
+    GoogleSignInCompleteRequest request,
+  ) async {
     return googleSignInCompleteResponse ??
         ApiResponse.success(
           message: 'OK',
@@ -582,7 +590,8 @@ class FakeAuthService extends GetxService implements AuthService {
 
   @override
   Future<ApiResponse<UserModel>> confirmOTPCode(
-      ConfirmOtpRequest request) async {
+    ConfirmOtpRequest request,
+  ) async {
     return confirmOtpResponse ??
         ApiResponse.success(
           message: 'Verified',
@@ -941,9 +950,7 @@ class FakeAiService extends AiService {
             roomId: request.roomId ?? 'default_room',
             createdAt: DateTime.now().toIso8601String(),
           ),
-          meta: {
-            AiKeys.roomId: request.roomId ?? 'default_room',
-          },
+          meta: {AiKeys.roomId: request.roomId ?? 'default_room'},
         );
   }
 
@@ -966,7 +973,10 @@ class FakeAiService extends AiService {
   }
 
   @override
-  Future<ApiResponse<AiRoomModel>> renameRoom(String roomId, String title) async {
+  Future<ApiResponse<AiRoomModel>> renameRoom(
+    String roomId,
+    String title,
+  ) async {
     return renameRoomResponse ??
         ApiResponse.success(
           message: 'Room renamed',
@@ -1210,6 +1220,19 @@ class FakeRecordingService extends GetxService implements RecordingService {
           data: RecordingModel.fromJson(const {}),
         );
   }
+
+  /// Records [reprocess] calls so tests can assert the retry path.
+  final reprocessCalls = <String>[];
+
+  @override
+  Future<ApiResponse<RecordingModel>> reprocess(String id) async {
+    reprocessCalls.add(id);
+    return ApiResponse.success(
+      message: 'Summary is being generated again',
+      statusCode: 200,
+      data: RecordingModel.fromJson(const {}),
+    );
+  }
 }
 
 /// Fake Speech Service avoiding native audio recorder / player channels.
@@ -1225,8 +1248,7 @@ class FakeSpeechService extends GetxService
   @override
   final RxString liveText = ''.obs;
   @override
-  final RxList<LiveSpeakerSegment> liveSegments =
-      <LiveSpeakerSegment>[].obs;
+  final RxList<LiveSpeakerSegment> liveSegments = <LiveSpeakerSegment>[].obs;
 
   @override
   bool get isListenSessionActive => isListening.value;
@@ -1241,14 +1263,13 @@ class FakeSpeechService extends GetxService
   final RxString recordingLanguage = ''.obs;
 
   @override
-  String get activeRecordingLanguage =>
-      recordingLanguage.value.isNotEmpty
-          ? recordingLanguage.value
-          : sttLanguage;
+  String get activeRecordingLanguage => recordingLanguage.value.isNotEmpty
+      ? recordingLanguage.value
+      : sttLanguage;
 
   @override
   bool allowBackgroundListening = false;
-@override
+  @override
   Future<void> Function()? beforeTtsPlayback;
 
   SocketMessage? lastSpeechEvent;
@@ -1774,12 +1795,11 @@ class FakeCategoryService extends CategoryService {
   bool iamLoaded = false;
 
   @override
-  Future<ApiResponse<List<CategoryModel>>> list() async =>
-      ApiResponse.success(
-        message: 'Categories',
-        statusCode: 200,
-        data: categories.toList(),
-      );
+  Future<ApiResponse<List<CategoryModel>>> list() async => ApiResponse.success(
+    message: 'Categories',
+    statusCode: 200,
+    data: categories.toList(),
+  );
 
   @override
   Future<void> refresh() async {

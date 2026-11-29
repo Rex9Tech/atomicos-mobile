@@ -323,6 +323,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   Widget _buildContent(BuildContext context, AtomModel atom) {
     final hasAudio = controller.audioUrl.value != null;
     final processing = controller.isAiProcessing;
+    final summaryPending = controller.isSummaryPending;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -342,7 +343,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 SizedBox(height: Design.spacing.lg),
                 _buildPlayerCard(context),
               ],
-              if (processing) ...[
+              if (summaryPending) ...[
+                SizedBox(height: Design.spacing.lg),
+                _buildSummaryPendingCard(context),
+              ] else if (processing) ...[
                 SizedBox(height: Design.spacing.lg),
                 _buildProcessingCard(context),
               ],
@@ -377,6 +381,30 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         size: LoadingSize.small,
         color: context.colors.primary,
         strokeWidth: 2,
+      ),
+    );
+  }
+
+  /// Shown when the summary never landed even though the recording finished
+  /// with a transcript — offers a one-tap retry.
+  Widget _buildSummaryPendingCard(BuildContext context) {
+    return AppToneCard(
+      title: AppLocales.atom.processingTitle.tr,
+      subtitle: AppLocales.atom.processingSub.tr,
+      leadingIcon: Design.icons.sparkles,
+      tone: EAppToneCardTone.primary,
+      padding: EdgeInsets.all(Design.spacing.lg),
+      trailing: Obx(
+        () => controller.isRetryingSummary.value
+            ? AppLoading(
+                size: LoadingSize.small,
+                color: context.colors.primary,
+                strokeWidth: 2,
+              )
+            : AppButton(
+                text: AppLocales.atom.retrySummary.tr,
+                onPressed: () => controller.retrySummary(),
+              ),
       ),
     );
   }

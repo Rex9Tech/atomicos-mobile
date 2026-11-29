@@ -10,6 +10,7 @@ import 'package:rexone_mobile/design/design.dart';
 import 'package:rexone_mobile/helpers/helpers.dart';
 import 'package:rexone_mobile/services/services.dart';
 
+import '../../ai/services/recording.service.dart';
 import '../../home/data/models/models.dart';
 import '../../home/services/home.service.dart';
 
@@ -84,6 +85,41 @@ class AtomDetailsController extends GetxController {
     // summary and transcript land — treat that as processing too.
     if (!_isAudioBacked(current)) return false;
     return current.summaryBlocks.isEmpty && current.transcriptSegments.isEmpty;
+  }
+
+  /// True when the recording finished with a transcript but the AI summary
+  /// never landed — the retryable state (POST /v1/recordings/:id/reprocess).
+  bool get isSummaryPending {
+    final current = atom.value;
+    if (current == null) return false;
+    if (!_isAudioBacked(current)) return false;
+    return current.summaryBlocks.isEmpty &&
+        current.transcriptSegments.isNotEmpty &&
+        current.recordingId != null;
+  }
+
+  /// Guards the retry action against double-taps while in flight.
+  final isRetryingSummary = false.obs;
+
+  /// Re-runs the summary generation for this atom's recording (the job
+  /// idempotency-skips when a summary already exists).
+  Future<void> retrySummary() async {
+    final current = atom.value;
+    final recordingId = current?.recordingId;
+    if (current == null || recordingId == null) return;
+    if (isRetryingSummary.value) return;
+
+    isRetryingSummary.value = true;
+    try {
+      final result = await Get.find<RecordingService>().reprocess('$recordingId');
+      if (result.success) {
+        AppSnackbar.success(result.message);
+      } else {
+        AppSnackbar.error(result.error ?? result.message);
+      }
+    } finally {
+      isRetryingSummary.value = false;
+    }
   }
 
   bool _isAudioBacked(AtomModel current) {

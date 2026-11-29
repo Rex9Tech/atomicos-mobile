@@ -630,6 +630,7 @@ class _AtomLocales {
   final playFailed = 'atom.play_failed';
   final attachFailed = 'atom.attach_failed';
   final speakersCount = 'atom.speakers_count';
+  final retrySummary = 'atom.retry_summary';
 }
 
 class _CalendarLocales {

@@ -106,6 +106,8 @@ class ServerRoutes {
   static String get recordings => api('/recordings');
   static String recordingDetail(String id) => api('/recordings/$id');
   static String recordingFinish(String id) => api('/recordings/$id/finish');
+  static String recordingReprocess(String id) =>
+      api('/recordings/$id/reprocess');
 
   // Calendar — server-side Google connection (OAuth via core)
   static String get googleCalendar => api('/integrations/google_calendar');

@@ -418,6 +418,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.attachFailed:
           'Could not add the file. Please try again.',
       AppLocales.atom.speakersCount: '@count speakers',
+      AppLocales.atom.retrySummary: 'Retry',
       AppLocales.create.noteEmpty: 'Note is empty',
       AppLocales.create.urlEmpty: 'URL is empty',
       AppLocales.create.assetMissing: 'Asset is missing',
@@ -1341,6 +1342,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.playFailed: 'ဤအသံဖမ်းမှုကို ဖွင့်၍မရပါ',
       AppLocales.atom.attachFailed: 'ဖိုင်ထည့်၍မရပါ။ ထပ်ကြိုးစားပါ။',
       AppLocales.atom.speakersCount: 'ပါဝင်သူ @count ဦး',
+      AppLocales.atom.retrySummary: 'ထပ်ကြိုးစားမည်',
       AppLocales.create.noteEmpty: 'မှတ်စု ဗလာဖြစ်နေသည်',
       AppLocales.create.urlEmpty: 'URL ဗလာဖြစ်နေသည်',
       AppLocales.create.assetMissing: 'ဖိုင် မရှိပါ',

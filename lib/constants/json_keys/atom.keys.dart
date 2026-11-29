@@ -17,6 +17,7 @@ class AtomKeys {
   static const note = 'note';
   static const roomId = 'room_id';
   static const recordingStatus = 'recording_status';
+  static const recordingId = 'recording_id';
   static const metadata = 'metadata';
   static const assets = 'assets';
   static const search = 'search';

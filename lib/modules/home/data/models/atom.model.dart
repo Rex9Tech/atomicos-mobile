@@ -56,6 +56,9 @@ class AtomModel {
   final String? note;
   final String? roomId;
   final String? recordingStatus;
+
+  /// The recording the atom was finished from (meeting flow) — retry target.
+  final int? recordingId;
   final Map<String, dynamic> metadata;
   final List<AtomAssetModel> assets;
   final String? categoryId;
@@ -82,6 +85,7 @@ class AtomModel {
     this.note,
     this.roomId,
     this.recordingStatus,
+    this.recordingId,
     this.metadata = const {},
     this.assets = const [],
     this.categoryId,
@@ -116,6 +120,7 @@ class AtomModel {
       note: json[AtomKeys.note]?.toString(),
       roomId: json[AtomKeys.roomId]?.toString(),
       recordingStatus: json[AtomKeys.recordingStatus]?.toString(),
+      recordingId: (json[AtomKeys.recordingId] as num?)?.toInt(),
       metadata: json[AtomKeys.metadata] is Map
           ? Map<String, dynamic>.from(json[AtomKeys.metadata] as Map)
           : const {},
