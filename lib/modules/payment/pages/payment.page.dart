@@ -184,7 +184,7 @@ class PaymentPage extends GetView<PaymentController> {
           Text(product.description, style: context.typo.bodyMedium),
           SizedBox(height: Design.spacing.lg),
 
-          // Visual useAccess Entitlement Status Banner
+          // Active plan status banner
           if (hasAccess) ...[
             Container(
               padding: EdgeInsets.symmetric(
@@ -211,40 +211,19 @@ class PaymentPage extends GetView<PaymentController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Access Unlocked',
+                          AppLocales.payment.active.tr,
                           style: context.typo.bodySmall.copyWith(
                             color: context.colors.success,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
-                          'Entitlement active via useAccess',
+                          AppLocales.payment.successDesc.tr,
                           style: context.typo.caption.copyWith(
                             color: context.colors.textSecondary,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () {
-                      AppSnackbar.success(
-                        'useAccess verified: Entitlement active for ${product.name}',
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(Design.spacing.radiusSmall),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: Design.spacing.xs,
-                        vertical: 2.0,
-                      ),
-                      child: Text(
-                        'Verify',
-                        style: context.typo.caption.copyWith(
-                          color: context.colors.success,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
                     ),
                   ),
                 ],

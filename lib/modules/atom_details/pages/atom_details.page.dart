@@ -42,7 +42,12 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.screenPadding,
+                  ),
+                  child: const AppSkeletonList(itemCount: 3, itemHeight: 132),
+                );
               }
               final atom = controller.atom.value;
               if (atom == null || controller.hasError.value) {
@@ -261,8 +266,8 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     );
   }
 
-  /// Tappable chip showing the atom's category — hidden while uncategorized
-  /// or until the category list resolves it.
+  /// Tappable pill showing the atom's molecule — or a friendly prompt to
+  /// assign one when uncategorized.
   Widget _buildCategoryChip(BuildContext context, AtomModel atom) {
     final categoryService = Get.find<CategoryService>();
 
@@ -280,23 +285,35 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           }
         }
       }
-      if (category == null) return const SizedBox.shrink();
       final colors = context.colors;
+      final hasMolecule = category != null;
 
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(width: Design.spacing.sm),
-          Icon(Design.icons.category, size: 13, color: colors.primary),
-          const SizedBox(width: 4),
-          Text(
-            category.name,
-            style: context.typo.caption.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w600,
+      return AppNeumoPressable(
+        onTap: () => _pickCategory(context, atom),
+        soft: true,
+        radius: 999,
+        padding: EdgeInsets.symmetric(
+          horizontal: Design.spacing.sm,
+          vertical: 5,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              hasMolecule ? Design.icons.molecule : Design.icons.add,
+              size: 13,
+              color: hasMolecule ? colors.primary : colors.textSecondary,
             ),
-          ),
-        ],
+            const SizedBox(width: 4),
+            Text(
+              hasMolecule ? category.name : AppLocales.atom.setCategory.tr,
+              style: context.typo.caption.copyWith(
+                color: hasMolecule ? colors.primary : colors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       );
     });
   }
@@ -408,49 +425,53 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         SizedBox(height: Design.spacing.sm),
         Obx(() {
           final meetingAt = controller.meetingAt.value;
-          return Row(
+          return Wrap(
+            spacing: Design.spacing.sm,
+            runSpacing: Design.spacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (meetingAt != null)
-                Flexible(
-                  child: AppNeumoSurface(
-                    soft: true,
-                    radius: 999,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.sm,
-                      vertical: 5,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Design.icons.calendar,
-                          size: 13,
-                          color: colors.primary,
+                AppNeumoSurface(
+                  soft: true,
+                  radius: 999,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm,
+                    vertical: 5,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Design.icons.calendar,
+                        size: 13,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        _dateTimeLabel(context, meetingAt),
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typo.caption.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            _dateTimeLabel(context, meetingAt),
-                            overflow: TextOverflow.ellipsis,
-                            style: context.typo.caption.copyWith(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              if (duration.isNotEmpty) ...[
-                if (meetingAt != null) SizedBox(width: Design.spacing.sm),
-                Icon(Design.icons.clock, size: 13, color: colors.textMuted),
-                const SizedBox(width: 4),
-                Text(
-                  duration,
-                  style: context.typo.caption.copyWith(color: colors.textMuted),
+              if (duration.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Design.icons.clock, size: 13, color: colors.textMuted),
+                    const SizedBox(width: 4),
+                    Text(
+                      duration,
+                      style: context.typo.caption.copyWith(
+                        color: colors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
               _buildCategoryChip(context, atom),
             ],
           );
@@ -467,8 +488,13 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     return Obx(() {
       final total = controller.duration.value;
       final pos = controller.position.value;
-      final progress = total.inMilliseconds > 0
-          ? (pos.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0)
+      final speed = controller.playbackSpeed.value;
+      final speedLabel = speed == speed.roundToDouble()
+          ? '${speed.toInt()}x'
+          : '${speed}x';
+      final totalMs = total.inMilliseconds;
+      final sliderValue = totalMs > 0
+          ? pos.inMilliseconds.clamp(0, totalMs).toDouble()
           : 0.0;
 
       return AppGlassCard(
@@ -476,33 +502,37 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         radius: Design.spacing.radiusLarge,
         child: Column(
           children: [
-            AppNeumoSurface(
-              depth: ENeumoDepth.inset,
-              soft: true,
-              radius: 999,
-              padding: EdgeInsets.zero,
-              child: SizedBox(
-                width: double.infinity,
-                height: 6,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: Colors.transparent,
-                    valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
-                  ),
-                ),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 4,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                activeTrackColor: colors.primary,
+                inactiveTrackColor: colors.border,
+                thumbColor: colors.primary,
+                overlayColor: colors.primary.withValues(alpha: 0.16),
+              ),
+              child: Slider(
+                value: sliderValue,
+                max: totalMs > 0 ? totalMs.toDouble() : 1.0,
+                onChanged: totalMs > 0
+                    ? (ms) => controller.seekTo(
+                        Duration(milliseconds: ms.round()),
+                      )
+                    : null,
               ),
             ),
-            SizedBox(height: Design.spacing.md),
+            SizedBox(height: Design.spacing.xs),
             Row(
               children: [
                 GestureDetector(
-                  onTap: controller.togglePlayback,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    controller.togglePlayback();
+                  },
                   child: Container(
-                    height: 40,
-                    width: 40,
+                    height: 44,
+                    width: 44,
                     decoration: BoxDecoration(
                       color: colors.primary,
                       shape: BoxShape.circle,
@@ -516,21 +546,38 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                     ),
                   ),
                 ),
-                SizedBox(width: Design.spacing.md),
-                _CircleButton(
-                  icon: Design.icons.replay10,
-                  size: 32,
-                  onTap: () => controller.skip(-10),
-                ),
                 SizedBox(width: Design.spacing.sm),
                 _CircleButton(
+                  icon: Design.icons.replay10,
+                  size: 36,
+                  onTap: () => controller.skip(-10),
+                ),
+                SizedBox(width: Design.spacing.xs),
+                _CircleButton(
                   icon: Design.icons.forward10,
-                  size: 32,
+                  size: 36,
                   onTap: () => controller.skip(10),
+                ),
+                SizedBox(width: Design.spacing.sm),
+                AppNeumoPressable(
+                  onTap: controller.cyclePlaybackSpeed,
+                  soft: true,
+                  radius: 999,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm,
+                    vertical: Design.spacing.xs,
+                  ),
+                  child: Text(
+                    speedLabel,
+                    style: context.typo.caption.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 const Spacer(),
                 Text(
-                  '${_timecode(pos)}/${_timecode(total)}',
+                  '${_timecode(pos)} / ${_timecode(total)}',
                   style: context.typo.caption.copyWith(
                     color: colors.textSecondary,
                   ),

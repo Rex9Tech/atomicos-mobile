@@ -1,0 +1,96 @@
+// lib/design/components/app_neumo_pressable.dart
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../design.dart';
+
+/// Tactile wrapper around [AppNeumoSurface] that gives soft-UI cards and
+/// icon buttons a subtle press scale and optional haptic click so every tap
+/// feels responsive.
+class AppNeumoPressable extends StatefulWidget {
+  const AppNeumoPressable({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.depth = ENeumoDepth.raised,
+    this.radius,
+    this.circle = false,
+    this.padding,
+    this.margin,
+    this.color,
+    this.width,
+    this.height,
+    this.soft = false,
+    this.enableHaptics = true,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final ENeumoDepth depth;
+  final double? radius;
+  final bool circle;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final Color? color;
+  final double? width;
+  final double? height;
+  final bool soft;
+  final bool enableHaptics;
+  final String? semanticLabel;
+
+  @override
+  State<AppNeumoPressable> createState() => _AppNeumoPressableState();
+}
+
+class _AppNeumoPressableState extends State<AppNeumoPressable> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value || !mounted) return;
+    setState(() => _pressed = value);
+  }
+
+  void _handleTap() {
+    if (widget.onTap == null) return;
+    if (widget.enableHaptics) {
+      HapticFeedback.selectionClick();
+    }
+    widget.onTap!();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    final surface = AppNeumoSurface(
+      depth: widget.depth,
+      radius: widget.radius,
+      circle: widget.circle,
+      padding: widget.padding,
+      margin: widget.margin,
+      color: widget.color,
+      width: widget.width,
+      height: widget.height,
+      soft: widget.soft,
+      child: widget.child,
+    );
+
+    return Semantics(
+      button: enabled,
+      label: widget.semanticLabel,
+      child: GestureDetector(
+        onTap: enabled ? _handleTap : null,
+        onTapDown: enabled ? (_) => _setPressed(true) : null,
+        onTapUp: enabled ? (_) => _setPressed(false) : null,
+        onTapCancel: enabled ? () => _setPressed(false) : null,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedScale(
+          scale: _pressed ? 0.96 : 1.0,
+          duration: const Duration(milliseconds: 110),
+          curve: Curves.easeOutCubic,
+          child: surface,
+        ),
+      ),
+    );
+  }
+}

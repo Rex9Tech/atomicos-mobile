@@ -41,19 +41,17 @@ class SearchPage extends GetView<AtomSearchController> {
 
     return Row(
       children: [
-        GestureDetector(
+        AppNeumoPressable(
           onTap: Get.back,
-          child: AppNeumoSurface(
-            circle: true,
-            soft: true,
-            width: 44,
-            height: 44,
-            padding: EdgeInsets.zero,
-            child: Icon(
-              Design.icons.backArrow,
-              size: Design.spacing.iconSmall,
-              color: colors.textSecondary,
-            ),
+          circle: true,
+          soft: true,
+          width: 44,
+          height: 44,
+          padding: EdgeInsets.zero,
+          child: Icon(
+            Design.icons.backArrow,
+            size: Design.spacing.iconSmall,
+            color: colors.textSecondary,
           ),
         ),
         SizedBox(width: Design.spacing.sm),
@@ -133,23 +131,27 @@ class SearchPage extends GetView<AtomSearchController> {
     final categoryService = Get.find<CategoryService>();
 
     return Obx(
-      () => Wrap(
-        spacing: Design.spacing.sm,
-        runSpacing: Design.spacing.sm,
-        children: [
-          // 'All' is fixed; the rest are the current user's own categories.
-          _SearchChip(
-            label: AppLocales.home.filterAll.tr,
-            selected: controller.selectedFilter.value == 'all',
-            onTap: () => controller.selectFilter('all'),
-          ),
-          for (final category in categoryService.categories)
+      () => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          children: [
+            // 'All' is fixed; the rest are the current user's own molecules.
             _SearchChip(
-              label: category.name,
-              selected: controller.selectedFilter.value == category.id,
-              onTap: () => controller.selectFilter(category.id),
+              label: AppLocales.home.filterAll.tr,
+              selected: controller.selectedFilter.value == 'all',
+              onTap: () => controller.selectFilter('all'),
             ),
-        ],
+            for (final category in categoryService.categories) ...[
+              SizedBox(width: Design.spacing.sm),
+              _SearchChip(
+                label: category.name,
+                selected: controller.selectedFilter.value == category.id,
+                onTap: () => controller.selectFilter(category.id),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -157,7 +159,7 @@ class SearchPage extends GetView<AtomSearchController> {
   Widget _buildBody(BuildContext context) {
     return Obx(() {
       if (controller.isLoading.value && controller.results.isEmpty) {
-        return const Center(child: CircularProgressIndicator());
+        return const AppSkeletonList();
       }
       if (controller.isEmptyResult) {
         return _buildEmptyState(context);
@@ -265,7 +267,7 @@ class _SearchChip extends StatelessWidget {
         child: Text(
           label,
           style: context.typo.labelMedium.copyWith(
-            color: selected ? colors.background : colors.textSecondary,
+            color: selected ? colors.onPrimary : colors.textSecondary,
           ),
         ),
       ),

@@ -252,15 +252,6 @@ class _AiPageState extends State<AiPage> {
         children: [
           _buildRecordingStagePicker(context),
           SizedBox(height: Design.spacing.md),
-          Wrap(
-            spacing: Design.spacing.xs,
-            runSpacing: Design.spacing.xs,
-            children: const [
-              _MeetingChip(label: 'SLACK'),
-              _MeetingChip(label: 'Japanese restricted'),
-            ],
-          ),
-          SizedBox(height: Design.spacing.sm),
           Text(
             AppLocales.ai.meetingNoteHint.tr,
             style: context.typo.bodyLarge.copyWith(
@@ -268,12 +259,7 @@ class _AiPageState extends State<AiPage> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          SizedBox(height: Design.spacing.sm),
-          Text(
-            '@ Marketing',
-            style: context.typo.bodySmall.copyWith(color: colors.textSecondary),
-          ),
-          SizedBox(height: Design.spacing.lg),
+          SizedBox(height: Design.spacing.md),
           Expanded(
             child: controller.isRecordingProcessing
                 ? _buildRecordingStatusPanel(
@@ -2305,29 +2291,6 @@ class _AskFilterChip extends StatelessWidget {
             color: selected ? colors.onPrimary : colors.textSecondary,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MeetingChip extends StatelessWidget {
-  const _MeetingChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: Design.spacing.sm, vertical: 4),
-      decoration: BoxDecoration(
-        color: context.colors.card,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: context.typo.labelMedium.copyWith(
-          color: context.colors.textSecondary,
         ),
       ),
     );

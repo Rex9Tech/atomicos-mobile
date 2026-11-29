@@ -325,8 +325,10 @@ ThemeData _buildDarkTheme() {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
       ),
-      backgroundColor: Design.colors.night.textPrimary,
-      contentTextStyle: Design.typo.bodyMedium.copyWith(color: Colors.white),
+      backgroundColor: Design.colors.night.surface,
+      contentTextStyle: Design.typo.bodyMedium.copyWith(
+        color: Design.colors.night.textPrimary,
+      ),
     ),
   );
 }

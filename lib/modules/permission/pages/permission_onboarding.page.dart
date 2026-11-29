@@ -34,7 +34,7 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
+                return const AppSkeletonList(itemCount: 3, itemHeight: 96);
               }
               return ListView(
                 children: [
@@ -77,19 +77,17 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
 
     return Row(
       children: [
-        GestureDetector(
+        AppNeumoPressable(
           onTap: Get.back,
-          child: AppNeumoSurface(
-            circle: true,
-            soft: true,
-            width: 32,
-            height: 32,
-            padding: EdgeInsets.zero,
-            child: Icon(
-              Design.icons.backArrow,
-              size: Design.spacing.iconSmall,
-              color: colors.textSecondary,
-            ),
+          circle: true,
+          soft: true,
+          width: 44,
+          height: 44,
+          padding: EdgeInsets.zero,
+          child: Icon(
+            Design.icons.backArrow,
+            size: Design.spacing.iconSmall,
+            color: colors.textSecondary,
           ),
         ),
       ],
@@ -118,7 +116,7 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
                     child: Text(
                       AppLocales.permission.grantAll.tr,
                       style: context.typo.labelLarge.copyWith(
-                        color: colors.background,
+                        color: colors.onPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

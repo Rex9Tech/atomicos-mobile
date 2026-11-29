@@ -34,7 +34,10 @@ class AtomDetailsController extends GetxController {
   final RxBool isPlaying = false.obs;
   final Rx<Duration> position = Duration.zero.obs;
   final Rx<Duration> duration = Duration.zero.obs;
+  final RxDouble playbackSpeed = 1.0.obs;
   final RxnString audioUrl = RxnString();
+
+  static const List<double> _speedSteps = [1.0, 1.25, 1.5, 2.0];
 
   // ===== Supporting files =====
   final RxBool isUploadingAsset = false.obs;
@@ -484,6 +487,36 @@ class AtomDetailsController extends GetxController {
     if (target < Duration.zero) target = Duration.zero;
     if (total > Duration.zero && target > total) target = total;
     await _player.seek(target);
+  }
+
+  /// Seeks directly to [target] when the user drags the audio scrubber.
+  Future<void> seekTo(Duration target) async {
+    final url = audioUrl.value;
+    if (url == null || url.isEmpty) return;
+    try {
+      if (_player.audioSource == null) {
+        await _player.setAudioSource(_atomAudioSource(url));
+      }
+      final total = duration.value;
+      var clamped = target;
+      if (clamped < Duration.zero) clamped = Duration.zero;
+      if (total > Duration.zero && clamped > total) clamped = total;
+      await _player.seek(clamped);
+    } catch (error) {
+      debugPrint('⏩ [AtomDetailsController] seek error: $error');
+    }
+  }
+
+  /// Cycles playback speed through 1x → 1.25x → 1.5x → 2x → 1x.
+  Future<void> cyclePlaybackSpeed() async {
+    final idx = _speedSteps.indexOf(playbackSpeed.value);
+    final next = _speedSteps[(idx + 1) % _speedSteps.length];
+    playbackSpeed.value = next;
+    try {
+      await _player.setSpeed(next);
+    } catch (error) {
+      debugPrint('⏩ [AtomDetailsController] speed error: $error');
+    }
   }
 
   // ===== Supporting files =====

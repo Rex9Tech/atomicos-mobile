@@ -48,9 +48,23 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   }
 
   Widget _buildTopBar(BuildContext context) {
+    final colors = context.colors;
+
     return Row(
       children: [
-        _RoundTopButton(icon: Design.icons.backArrow, onTap: Get.back),
+        AppNeumoPressable(
+          onTap: Get.back,
+          circle: true,
+          soft: true,
+          width: 44,
+          height: 44,
+          padding: EdgeInsets.zero,
+          child: Icon(
+            Design.icons.backArrow,
+            size: Design.spacing.iconSmall,
+            color: colors.textSecondary,
+          ),
+        ),
         Expanded(
           child: Text(
             AppLocales.create.title.tr,
@@ -60,7 +74,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             ),
           ),
         ),
-        _RoundTopButton(icon: Design.icons.close, onTap: Get.back),
+        const SizedBox(width: 44),
       ],
     );
   }
@@ -255,7 +269,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
                           textAlign: TextAlign.center,
                           style: context.typo.labelMedium.copyWith(
                             color: controller.selectedMode.value == mode
-                                ? colors.background
+                                ? colors.onPrimary
                                 : colors.textSecondary,
                             fontWeight: FontWeight.w700,
                           ),
@@ -490,14 +504,6 @@ class AtomCreatePage extends GetView<AtomCreateController> {
         controller.shareStage.value != 'confirm') {
       controller.selectShareStage(
         controller.shareStage.value == 'preview' ? 'choose' : 'confirm',
-      );
-      return;
-    }
-
-    if (controller.selectedMode.value == 'note' &&
-        controller.noteStage.value != 'tasks') {
-      controller.selectNoteStage(
-        controller.noteStage.value == 'draft' ? 'summary' : 'tasks',
       );
       return;
     }
@@ -762,18 +768,27 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           icon: Design.icons.clipboard,
           title: AppLocales.create.noteFromShare.tr,
           subtitle: AppLocales.create.noteFromShareSub.tr,
+          onTap: () {
+            final shared = controller.shareTextController.text.trim();
+            if (shared.isNotEmpty) {
+              controller.noteController.text = shared;
+            }
+            controller.selectMode('note');
+          },
         ),
-        SizedBox(height: 12),
+        SizedBox(height: Design.spacing.md),
         _ImportActionTile(
           icon: Design.icons.sparkles,
           title: AppLocales.create.askAboutThis.tr,
           subtitle: AppLocales.create.askAboutThisSub.tr,
+          onTap: () => AppRoutes.toAi(mode: 'ask'),
         ),
-        SizedBox(height: 12),
+        SizedBox(height: Design.spacing.md),
         _ImportActionTile(
           icon: Design.icons.folder,
           title: AppLocales.create.attachExisting.tr,
           subtitle: AppLocales.create.attachExistingSub.tr,
+          onTap: () => controller.selectShareStage('confirm'),
         ),
       ],
     );
@@ -908,34 +923,6 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             .toList(),
       );
     });
-  }
-}
-
-class _RoundTopButton extends StatelessWidget {
-  const _RoundTopButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AppNeumoSurface(
-        circle: true,
-        soft: true,
-        width: 36,
-        height: 36,
-        padding: EdgeInsets.zero,
-        child: Icon(
-          icon,
-          size: Design.spacing.iconMedium,
-          color: colors.textPrimary,
-        ),
-      ),
-    );
   }
 }
 

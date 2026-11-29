@@ -61,19 +61,17 @@ class _MoleculePageState extends State<MoleculePage> {
 
     return Row(
       children: [
-        GestureDetector(
+        AppNeumoPressable(
           onTap: Get.back,
-          child: AppNeumoSurface(
-            circle: true,
-            soft: true,
-            width: 36,
-            height: 36,
-            padding: EdgeInsets.zero,
-            child: Icon(
-              Design.icons.backArrow,
-              size: Design.spacing.iconSmall,
-              color: colors.textSecondary,
-            ),
+          circle: true,
+          soft: true,
+          width: 44,
+          height: 44,
+          padding: EdgeInsets.zero,
+          child: Icon(
+            Design.icons.backArrow,
+            size: Design.spacing.iconSmall,
+            color: colors.textSecondary,
           ),
         ),
         SizedBox(width: Design.spacing.md),
@@ -122,29 +120,34 @@ class _MoleculePageState extends State<MoleculePage> {
     }
 
     final atoms = controller.atoms;
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (notification.metrics.extentAfter < 320) {
-          controller.loadMore();
-        }
-        return false;
-      },
-      child: ListView.separated(
-        // Same viewport clipping rule as the workspace lists: cards must not
-        // paint over the pinned header.
-        clipBehavior: Clip.hardEdge,
-        padding: EdgeInsets.only(
-          top: Design.spacing.md,
-          bottom: Design.spacing.xxl,
-        ),
-        itemCount: atoms.length + (controller.hasMore.value ? 1 : 0),
-        separatorBuilder: (_, index) => SizedBox(height: Design.spacing.lg),
-        itemBuilder: (context, index) {
-          if (index == atoms.length) {
-            return _buildLoadMoreFooter(context);
+    return RefreshIndicator(
+      onRefresh: controller.reload,
+      color: context.colors.primary,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.extentAfter < 320) {
+            controller.loadMore();
           }
-          return AtomCard(atom: atoms[index]);
+          return false;
         },
+        child: ListView.separated(
+          // Same viewport clipping rule as the workspace lists: cards must not
+          // paint over the pinned header.
+          clipBehavior: Clip.hardEdge,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(
+            top: Design.spacing.md,
+            bottom: Design.spacing.xxl,
+          ),
+          itemCount: atoms.length + (controller.hasMore.value ? 1 : 0),
+          separatorBuilder: (_, index) => SizedBox(height: Design.spacing.lg),
+          itemBuilder: (context, index) {
+            if (index == atoms.length) {
+              return _buildLoadMoreFooter(context);
+            }
+            return AtomCard(atom: atoms[index]);
+          },
+        ),
       ),
     );
   }
@@ -170,59 +173,7 @@ class _MoleculePageState extends State<MoleculePage> {
   }
 
   Widget _buildLoading(BuildContext context) {
-    final colors = context.colors;
-
-    return ListView.separated(
-      clipBehavior: Clip.hardEdge,
-      padding: EdgeInsets.only(
-        top: Design.spacing.md,
-        bottom: Design.spacing.xxl,
-      ),
-      itemCount: 3,
-      separatorBuilder: (_, index) => SizedBox(height: Design.spacing.lg),
-      itemBuilder: (context, index) {
-        return AppNeumoSurface(
-          height: 132,
-          radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.all(Design.spacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 10,
-                width: 88,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              SizedBox(height: Design.spacing.md),
-              Container(
-                height: 16,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(
-                    Design.spacing.radiusMedium,
-                  ),
-                ),
-              ),
-              SizedBox(height: Design.spacing.sm),
-              Container(
-                height: 16,
-                width: 188,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(
-                    Design.spacing.radiusMedium,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    return const AppSkeletonList(itemCount: 3, itemHeight: 132);
   }
 
   Widget _buildEmpty(BuildContext context) {

@@ -30,9 +30,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     // first HomePage build is still running, and mutating Rx state inside a
     // build phase trips flutter's markNeedsBuild guard.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Molecules come from the user's own list; refreshed silently so the
-      // home list keeps its last state on failure.
+      // Molecules and recent atoms refresh silently so the home list keeps its
+      // last state on failure.
       _categories.refresh();
+      loadRecentAtoms();
     });
     // Best-effort telemetry — staggered so it doesn't compete for the first
     // socket while the workspace request is still in flight.
@@ -205,8 +206,44 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Socket atom events: keep every expanded molecule's inline list fresh.
+  /// Most recent atoms across the workspace — surfaced directly on Home so
+  /// users can reopen their latest capture (including uncategorised atoms) in
+  /// one tap without hunting inside molecules.
+  final RxList<AtomModel> recentAtoms = <AtomModel>[].obs;
+
+  /// True while the initial recent-atoms load is in flight.
+  final RxBool isLoadingRecent = false.obs;
+
+  Future<void> loadRecentAtoms() async {
+    if (recentAtoms.isEmpty) {
+      isLoadingRecent.value = true;
+    }
+    try {
+      final result = await _home.getAtoms(page: 1, limit: 6);
+      if (result.success) {
+        recentAtoms.assignAll(result.records);
+      }
+    } catch (error) {
+      debugPrint('🏠 [HomeController] recent atoms error: $error');
+    } finally {
+      isLoadingRecent.value = false;
+    }
+  }
+
+  /// Pull-to-refresh entry point: refreshes molecules, expanded inline atoms,
+  /// and the recent-atoms strip together.
+  Future<void> refreshAll() async {
+    await Future.wait([
+      _categories.refresh(),
+      loadRecentAtoms(),
+      refreshExpandedMolecules(),
+    ]);
+  }
+
+  /// Socket atom events: keep every expanded molecule's inline list and the
+  /// recent-atoms strip fresh.
   Future<void> refreshExpandedMolecules() async {
+    await loadRecentAtoms();
     for (final moleculeId in expandedMolecules.toList()) {
       await _loadMoleculeAtoms(moleculeId);
     }

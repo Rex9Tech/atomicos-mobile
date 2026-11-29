@@ -33,9 +33,7 @@ class HomePage extends GetView<AuthController> {
           SizedBox(height: Design.spacing.md),
           _buildSearchBar(context),
           SizedBox(height: Design.spacing.md),
-          _buildMoleculesHeader(context),
-          SizedBox(height: Design.spacing.md),
-          Expanded(child: _buildMoleculesBody(context)),
+          Expanded(child: _buildWorkspaceBody(context)),
           SizedBox(height: Design.spacing.md),
           _buildBottomDock(context),
         ],
@@ -146,7 +144,7 @@ class HomePage extends GetView<AuthController> {
           user?.name?.split(' ').first ??
           user?.username ??
           user?.email.split('@').first ??
-          'Robert';
+          'there';
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,20 +236,18 @@ class HomePage extends GetView<AuthController> {
         ),
         SizedBox(width: Design.spacing.sm),
         // Opposite the title: add a new molecule.
-        GestureDetector(
+        AppNeumoPressable(
           onTap: () => _showAddMoleculeDialog(context),
-          behavior: HitTestBehavior.opaque,
-          child: AppNeumoSurface(
-            circle: true,
-            soft: true,
-            width: 38,
-            height: 38,
-            padding: EdgeInsets.zero,
-            child: Icon(
-              Design.icons.add,
-              size: Design.spacing.iconSmall,
-              color: colors.primary,
-            ),
+          circle: true,
+          soft: true,
+          width: 44,
+          height: 44,
+          padding: EdgeInsets.zero,
+          semanticLabel: AppLocales.category.createNew.tr,
+          child: Icon(
+            Design.icons.add,
+            size: Design.spacing.iconSmall,
+            color: colors.primary,
           ),
         ),
       ],
@@ -316,102 +312,107 @@ class HomePage extends GetView<AuthController> {
     }
   }
 
-  Widget _buildMoleculesBody(BuildContext context) {
+  Widget _buildWorkspaceBody(BuildContext context) {
     final categoryService = Get.find<CategoryService>();
-
-    return Obx(() {
-      final molecules = categoryService.categories;
-
-      // First load of the list wears the skeleton; later refreshes keep the
-      // last state silently (the service never blanks the list on failure).
-      if (categoryService.isLoading.value &&
-          !categoryService.hasLoaded.value &&
-          molecules.isEmpty) {
-        return _buildLoadingState(context);
-      }
-
-      if (molecules.isEmpty) {
-        return _buildNoMoleculesState(context);
-      }
-
-      return ListView.separated(
-        // Same viewport clipping rule as the other lists: cards scrolled out
-        // of the viewport must never paint over the header above.
-        clipBehavior: Clip.hardEdge,
-        padding: EdgeInsets.only(
-          top: Design.spacing.md,
-          bottom: Design.spacing.xxl,
-        ),
-        itemCount: molecules.length,
-        separatorBuilder: (_, index) => SizedBox(height: Design.spacing.sm),
-        itemBuilder: (context, index) =>
-            _MoleculeCard(molecule: molecules[index]),
-      );
-    });
-  }
-
-  Widget _buildLoadingState(BuildContext context) {
+    final home = Get.find<HomeController>();
     final colors = context.colors;
 
-    return ListView.separated(
-      clipBehavior: Clip.hardEdge,
-      padding: EdgeInsets.only(
-        top: Design.spacing.md,
-        bottom: Design.spacing.xxl,
-      ),
-      itemCount: 3,
-      separatorBuilder: (_, index) => SizedBox(height: Design.spacing.lg),
-      itemBuilder: (context, index) {
-        return AppNeumoSurface(
-          height: 132,
-          radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.all(Design.spacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 10,
-                width: 88,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              SizedBox(height: Design.spacing.md),
-              Container(
-                height: 16,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(
-                    Design.spacing.radiusMedium,
-                  ),
-                ),
-              ),
-              SizedBox(height: Design.spacing.sm),
-              Container(
-                height: 16,
-                width: 188,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(
-                    Design.spacing.radiusMedium,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                height: 12,
-                width: 132,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ],
+    return RefreshIndicator(
+      onRefresh: home.refreshAll,
+      color: colors.primary,
+      child: Obx(() {
+        final molecules = categoryService.categories;
+        final recent = home.recentAtoms;
+        final isInitialLoading =
+            categoryService.isLoading.value &&
+            !categoryService.hasLoaded.value &&
+            molecules.isEmpty;
+
+        return ListView(
+          // Keep cards clipped cleanly below the search bar while still
+          // allowing pull-to-refresh even when the list is short.
+          clipBehavior: Clip.hardEdge,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(
+            top: Design.spacing.xs,
+            bottom: Design.spacing.xxl,
           ),
+          children: [
+            if (recent.isNotEmpty) ...[
+              _buildRecentHeader(context),
+              SizedBox(height: Design.spacing.sm),
+              _buildRecentRail(context, recent),
+              SizedBox(height: Design.spacing.lg),
+            ],
+            _buildMoleculesHeader(context),
+            SizedBox(height: Design.spacing.md),
+            if (isInitialLoading)
+              Column(
+                children: List.generate(
+                  3,
+                  (_) => Padding(
+                    padding: EdgeInsets.only(bottom: Design.spacing.lg),
+                    child: const AppSkeletonCard(height: 112),
+                  ),
+                ),
+              )
+            else if (molecules.isEmpty)
+              _buildNoMoleculesState(context)
+            else
+              for (var i = 0; i < molecules.length; i++) ...[
+                _MoleculeCard(molecule: molecules[i]),
+                if (i < molecules.length - 1)
+                  SizedBox(height: Design.spacing.sm),
+              ],
+          ],
         );
-      },
+      }),
+    );
+  }
+
+  Widget _buildRecentHeader(BuildContext context) {
+    final colors = context.colors;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            AppLocales.home.recentAtoms.tr,
+            style: context.typo.labelLarge,
+          ),
+        ),
+        GestureDetector(
+          onTap: AppRoutes.toSearch,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: Design.spacing.xs,
+              vertical: Design.spacing.xs,
+            ),
+            child: Text(
+              AppLocales.home.filterAll.tr,
+              style: context.typo.labelMedium.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecentRail(BuildContext context, List<AtomModel> atoms) {
+    return SizedBox(
+      height: 118,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+        itemCount: atoms.length,
+        separatorBuilder: (_, _) => SizedBox(width: Design.spacing.md),
+        itemBuilder: (context, index) => _RecentAtomCard(atom: atoms[index]),
+      ),
     );
   }
 
@@ -420,8 +421,8 @@ class HomePage extends GetView<AuthController> {
       icon: Design.icons.molecule,
       title: AppLocales.home.noMolecules.tr,
       subtitle: AppLocales.home.noMoleculesSub.tr,
-      primaryLabel: AppLocales.category.manage.tr,
-      onPrimaryTap: AppRoutes.toAdminCategories,
+      primaryLabel: AppLocales.category.createNew.tr,
+      onPrimaryTap: () => _showAddMoleculeDialog(context),
     );
   }
 
@@ -461,173 +462,102 @@ class HomePage extends GetView<AuthController> {
     );
   }
 
+  /// Single-step quick capture sheet — every capture option (Record, Note,
+  /// Upload, Share) is immediately visible without switching tabs.
   void _showCreateSheet(BuildContext context) {
     final colors = context.colors;
-    var selectedTab = 'record';
 
     Get.bottomSheet(
-      StatefulBuilder(
-        builder: (context, setSheetState) {
-          final isRecordTab = selectedTab == 'record';
-
-          return AppNeumoSurface(
-            margin: EdgeInsets.all(Design.spacing.sm),
-            radius: Design.spacing.radiusXLarge,
-            padding: EdgeInsets.all(Design.spacing.md),
-            child: SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      height: 4,
-                      width: 44,
-                      decoration: BoxDecoration(
-                        color: colors.border,
-                        borderRadius: BorderRadius.circular(999),
+      AppNeumoSurface(
+        margin: EdgeInsets.all(Design.spacing.sm),
+        radius: Design.spacing.radiusXLarge,
+        padding: EdgeInsets.all(Design.spacing.md),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  height: 4,
+                  width: 44,
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              SizedBox(height: Design.spacing.md),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: Design.spacing.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      AppLocales.home.newAtom.tr,
+                      style: context.typo.headline4.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                  SizedBox(height: Design.spacing.md),
-                  AppNeumoSurface(
-                    radius: Design.spacing.radiusXLarge,
-                    padding: EdgeInsets.all(Design.spacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          AppLocales.home.newAtom.tr,
-                          style: context.typo.headline4.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        SizedBox(height: Design.spacing.xs),
-                        Text(
-                          AppLocales.home.newAtomSheetSub.tr,
-                          style: context.typo.bodySmall.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                        SizedBox(height: Design.spacing.lg),
-                        // Segmented track is a groove; only the selected
-                        // thumb inside it rises.
-                        AppNeumoSurface(
-                          depth: ENeumoDepth.inset,
-                          soft: true,
-                          radius: 999,
-                          padding: const EdgeInsets.all(4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _SheetTabButton(
-                                  label: AppLocales.create.modeRecord.tr,
-                                  selected: isRecordTab,
-                                  onTap: () => setSheetState(() {
-                                    selectedTab = 'record';
-                                  }),
-                                ),
-                              ),
-                              SizedBox(width: Design.spacing.xs),
-                              Expanded(
-                                child: _SheetTabButton(
-                                  label: AppLocales.create.import.tr,
-                                  selected: !isRecordTab,
-                                  onTap: () => setSheetState(() {
-                                    selectedTab = 'import';
-                                  }),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: Design.spacing.lg),
-                        if (isRecordTab) ...[
-                          Text(
-                            AppLocales.create.captureLive.tr,
-                            style: context.typo.labelMedium.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: Design.spacing.xs),
-                          Text(
-                            AppLocales.create.captureLiveSub.tr,
-                            style: context.typo.bodySmall.copyWith(
-                              color: colors.textSecondary,
-                              height: 1.4,
-                            ),
-                          ),
-                          SizedBox(height: Design.spacing.md),
-                          _NewAtomAction(
-                            icon: Design.icons.mic,
-                            title: AppLocales.create.recordNow.tr,
-                            subtitle: AppLocales.create.recordNowSub.tr,
-                            iconColor: colors.primary,
-                            onTap: () {
-                              Get.back();
-                              AppRoutes.toLiveActivity();
-                            },
-                          ),
-                        ] else ...[
-                          _NewAtomAction(
-                            icon: Design.icons.folder,
-                            title: AppLocales.create.uploadFile.tr,
-                            subtitle: AppLocales.create.uploadFileSub.tr,
-                            onTap: () {
-                              Get.back();
-                              AppRoutes.toAtomCreate(mode: 'upload');
-                            },
-                          ),
-                          SizedBox(height: Design.spacing.md),
-                          _NewAtomAction(
-                            icon: Design.icons.clipboard,
-                            title: AppLocales.create.noteTitle.tr,
-                            subtitle: AppLocales.create.noteSub.tr,
-                            onTap: () {
-                              Get.back();
-                              AppRoutes.toAtomCreate(mode: 'note');
-                            },
-                          ),
-                          SizedBox(height: Design.spacing.md),
-                          _NewAtomAction(
-                            icon: Design.icons.shareIos,
-                            title: AppLocales.create.shareTitle.tr,
-                            subtitle: AppLocales.create.shareSub.tr,
-                            onTap: () {
-                              Get.back();
-                              AppRoutes.toAtomCreate(mode: 'share');
-                            },
-                          ),
-                        ],
-                        SizedBox(height: Design.spacing.xl),
-                        Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Design.icons.atomAdd,
-                                size: Design.spacing.iconSmall,
-                                color: colors.textMuted,
-                              ),
-                              SizedBox(width: Design.spacing.xs),
-                              Text(
-                                'AtomicOS',
-                                style: context.typo.labelLarge.copyWith(
-                                  color: colors.textMuted,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    SizedBox(height: Design.spacing.xs),
+                    Text(
+                      AppLocales.home.newAtomSheetSub.tr,
+                      style: context.typo.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                    SizedBox(height: Design.spacing.lg),
+                    _NewAtomAction(
+                      icon: Design.icons.mic,
+                      title: AppLocales.create.recordNow.tr,
+                      subtitle: AppLocales.create.recordNowSub.tr,
+                      iconColor: colors.onPrimary,
+                      featured: true,
+                      onTap: () {
+                        Get.back();
+                        AppRoutes.toLiveActivity();
+                      },
+                    ),
+                    SizedBox(height: Design.spacing.sm),
+                    _NewAtomAction(
+                      icon: Design.icons.clipboard,
+                      title: AppLocales.create.noteTitle.tr,
+                      subtitle: AppLocales.create.noteSub.tr,
+                      iconColor: colors.primary,
+                      onTap: () {
+                        Get.back();
+                        AppRoutes.toAtomCreate(mode: 'note');
+                      },
+                    ),
+                    SizedBox(height: Design.spacing.sm),
+                    _NewAtomAction(
+                      icon: Design.icons.folder,
+                      title: AppLocales.create.uploadFile.tr,
+                      subtitle: AppLocales.create.uploadFileSub.tr,
+                      iconColor: colors.primary,
+                      onTap: () {
+                        Get.back();
+                        AppRoutes.toAtomCreate(mode: 'upload');
+                      },
+                    ),
+                    SizedBox(height: Design.spacing.sm),
+                    _NewAtomAction(
+                      icon: Design.icons.shareIos,
+                      title: AppLocales.create.shareTitle.tr,
+                      subtitle: AppLocales.create.shareSub.tr,
+                      iconColor: colors.primary,
+                      onTap: () {
+                        Get.back();
+                        AppRoutes.toAtomCreate(mode: 'share');
+                      },
+                    ),
+                    SizedBox(height: Design.spacing.sm),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            ],
+          ),
+        ),
       ),
       isScrollControlled: true,
     );
@@ -706,23 +636,21 @@ class _MoleculeCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  InkWell(
+                  AppNeumoPressable(
                     onTap: () => AppRoutes.toMolecule(
                       moleculeId: molecule.id,
                       moleculeName: molecule.name,
                     ),
-                    customBorder: const CircleBorder(),
-                    child: AppNeumoSurface(
-                      circle: true,
-                      soft: true,
-                      width: 32,
-                      height: 32,
-                      padding: EdgeInsets.zero,
-                      child: Icon(
-                        Design.icons.rightArrow,
-                        size: Design.spacing.iconSmall,
-                        color: colors.primary,
-                      ),
+                    circle: true,
+                    soft: true,
+                    width: 40,
+                    height: 40,
+                    padding: EdgeInsets.zero,
+                    semanticLabel: AppLocales.molecule.open.tr,
+                    child: Icon(
+                      Design.icons.rightArrow,
+                      size: Design.spacing.iconSmall,
+                      color: colors.primary,
                     ),
                   ),
                   SizedBox(width: Design.spacing.sm),
@@ -976,6 +904,85 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
+class _RecentAtomCard extends StatelessWidget {
+  const _RecentAtomCard({required this.atom});
+
+  final AtomModel atom;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final date = atomShortDate(atom.createdAt);
+    final duration = atomCompactDuration(atom.durationSecs);
+    final statusColor = switch (atom.status.toLowerCase()) {
+      'completed' => colors.success,
+      'processing' => colors.warning,
+      'failed' => colors.error,
+      _ => colors.textMuted,
+    };
+
+    return AppNeumoPressable(
+      onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
+      width: 210,
+      radius: Design.spacing.radiusLarge,
+      padding: EdgeInsets.all(Design.spacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                atomSourceIcon(atom.source),
+                size: Design.spacing.iconSmall,
+                color: colors.primary,
+              ),
+              SizedBox(width: Design.spacing.xs),
+              Expanded(
+                child: Text(
+                  atom.source.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typo.caption.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: statusColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: Design.spacing.sm),
+          Text(
+            atom.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.typo.labelLarge.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            [if (date.isNotEmpty) date, if (duration.isNotEmpty) duration]
+                .join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.typo.caption.copyWith(color: colors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _NewAtomAction extends StatelessWidget {
   const _NewAtomAction({
     required this.icon,
@@ -983,6 +990,7 @@ class _NewAtomAction extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.iconColor,
+    this.featured = false,
   });
 
   final IconData icon;
@@ -990,108 +998,65 @@ class _NewAtomAction extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onTap;
   final Color? iconColor;
+  final bool featured;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return InkWell(
+    return AppNeumoPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: AppNeumoSurface(
-        radius: 999,
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.md,
-          vertical: Design.spacing.md,
-        ),
-        child: Row(
-          children: [
-            AppNeumoSurface(
-              circle: true,
-              soft: true,
-              width: 34,
-              height: 34,
-              padding: EdgeInsets.zero,
-              child: Icon(
-                icon,
-                size: Design.spacing.iconSmall,
-                color: iconColor ?? colors.textSecondary,
-              ),
+      radius: Design.spacing.radiusXLarge,
+      color: featured ? colors.primary.withValues(alpha: 0.12) : null,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.md,
+      ),
+      child: Row(
+        children: [
+          AppNeumoSurface(
+            circle: true,
+            soft: true,
+            width: 40,
+            height: 40,
+            padding: EdgeInsets.zero,
+            color: featured ? colors.primary : colors.primary.withValues(alpha: 0.12),
+            child: Icon(
+              icon,
+              size: Design.spacing.iconSmall,
+              color: iconColor ?? colors.primary,
             ),
-            SizedBox(width: Design.spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          ),
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: context.typo.labelLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  SizedBox(height: 2),
                   Text(
-                    title,
-                    style: context.typo.labelLarge.copyWith(
-                      fontWeight: FontWeight.w700,
+                    subtitle!,
+                    style: context.typo.bodySmall.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
-                  if (subtitle != null) ...[
-                    SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: context.typo.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Icon(
+            Design.icons.rightArrow,
+            size: Design.spacing.iconSmall,
+            color: featured ? colors.primary : colors.textMuted,
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _SheetTabButton extends StatelessWidget {
-  const _SheetTabButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      // The selected thumb lifts out of the groove it sits in.
-      child: selected
-          ? AppNeumoSurface(
-              soft: true,
-              radius: 999,
-              padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: context.typo.labelMedium.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
-          : Padding(
-              padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: context.typo.labelMedium.copyWith(
-                  color: colors.textSecondary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
     );
   }
 }
