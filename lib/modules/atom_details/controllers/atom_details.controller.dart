@@ -111,7 +111,7 @@ class AtomDetailsController extends GetxController {
 
     isRetryingSummary.value = true;
     try {
-      final result = await Get.find<RecordingService>().reprocess('$recordingId');
+      final result = await Get.find<RecordingService>().reprocess(recordingId);
       if (result.success) {
         AppSnackbar.success(result.message);
       } else {
