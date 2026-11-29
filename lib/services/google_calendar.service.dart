@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'device_calendar.service.dart';
+import 'google_calendar_api.service.dart';
 import 'meeting_reminder.service.dart';
 import 'storage.service.dart';
 
@@ -27,6 +28,10 @@ enum GoogleCalendarConnectResult {
   /// The app is present, calendar access granted, meetings fetched.
   connected,
 
+  /// Consent opened in the browser — the connection completes when the
+  /// browser bounces back to the app (“browserOpened” is not an error).
+  browserOpened,
+
   /// The app is not installed — the visitor was sent to the store.
   storeOpened,
 
@@ -45,16 +50,37 @@ typedef GoogleCalendarUrlLaunch = Future<bool> Function(Uri uri);
 typedef GoogleCalendarPackageCheck = Future<bool> Function(String package);
 typedef GoogleCalendarPackageLaunch = Future<bool> Function(String package);
 
-/// Bridges AtomicOS to the Google Calendar app: presence checks, the store
-/// hand-off when it is missing, and the connect flow that unlocks meeting
-/// fetch + upcoming-meeting reminders.
+/// Bridges AtomicOS to Google Calendar.
 ///
-/// TODO(business-workflow): the connected branch grows with the real workflow
-/// (server sync, event creation, etc.) once it is specified.
+/// Preferred path (both platforms): the **server-side Google connection**
+/// ([GoogleCalendarApiService]) — “Connect” opens Google's consent in the
+/// browser and the core reads/creates events through the Calendar API, so a
+/// real Google account is connected even when the device calendar has none
+/// synced (e.g. iOS without a Google account in Settings).
+///
+/// Fallback path (server credentials absent): the legacy device flow — the
+/// Google Calendar app presence check, the store hand-off when missing, and
+/// the on-device calendar read that arms meeting reminders.
 class GoogleCalendarService extends GetxService {
   late final StorageService _storage;
   late final DeviceCalendarService _deviceCalendar;
   late final MeetingReminderService _reminders;
+
+  /// Test override for the server-side connection service.
+  @visibleForTesting
+  GoogleCalendarApiService? debugApiService;
+
+  GoogleCalendarApiService? get _apiService =>
+      debugApiService ??
+      (Get.isRegistered<GoogleCalendarApiService>()
+          ? Get.find<GoogleCalendarApiService>()
+          : null);
+
+  /// Reactive mirror of the SERVER-side connection (real Google account).
+  final serverConnected = false.obs;
+
+  /// The email of the server-connected Google account (empty until known).
+  final serverEmail = ''.obs;
 
   /// Platform gate — tests flip this on.
   @visibleForTesting
@@ -101,6 +127,21 @@ class GoogleCalendarService extends GetxService {
   /// Reactive mirror of [isConnected] — the Settings status UI observes it.
   final connected = false.obs;
 
+  /// Pulls the server-side connection state into [serverConnected] /
+  /// [serverEmail] (and folds it into [connected]). Silent on failure.
+  Future<void> syncServerStatus() async {
+    final api = _apiService;
+    if (api == null) return;
+    await api.refreshStatus();
+    serverConnected.value = api.connected.value;
+    serverEmail.value = api.email.value;
+    if (serverConnected.value) {
+      _storage.setGoogleCalendarConnected(true);
+      connected.value = true;
+      await _reminders.ensureLiveSync();
+    }
+  }
+
   /// Is the Google Calendar app installed on this device?
   Future<bool> isInstalled() async {
     if (!_supported) return false;
@@ -130,11 +171,31 @@ class GoogleCalendarService extends GetxService {
   }
 
   /// The popup's “Connect” action:
-  /// - no Google Calendar app → route to the store;
-  /// - app present → request calendar access, fetch the upcoming meetings and
-  ///   arm the meeting reminders.
+  /// - server connection available → open Google's consent in the browser;
+  /// - otherwise the legacy flow: no Google Calendar app → route to the
+  ///   store; app present → request calendar access, fetch the upcoming
+  ///   meetings and arm the meeting reminders.
   Future<GoogleCalendarConnectResult> connect() async {
     if (!_supported) return GoogleCalendarConnectResult.unsupported;
+
+    // Preferred: the real Google connection via the server. “Configured”
+    // can be false in dev/test envs — then the device flow below applies.
+    final api = _apiService;
+    if (api != null) {
+      if (!api.configured.value) {
+        await syncServerStatus();
+      }
+      if (api.configured.value) {
+        final result = await api.authorizeUrl();
+        final url = result.data;
+        if (result.success && url != null && url.isNotEmpty) {
+          final opened = await _launchUrl(Uri.parse(url));
+          return opened
+              ? GoogleCalendarConnectResult.browserOpened
+              : GoogleCalendarConnectResult.failed;
+        }
+      }
+    }
 
     if (!await isInstalled()) {
       return await openStore()
@@ -157,8 +218,15 @@ class GoogleCalendarService extends GetxService {
     return GoogleCalendarConnectResult.connected;
   }
 
-  /// Forgets the connection and cancels every armed reminder.
+  /// Forgets the connection and cancels every armed reminder. Revokes the
+  /// server-side Google grant too when one exists.
   Future<void> disconnect() async {
+    final api = _apiService;
+    if (api != null && serverConnected.value) {
+      await api.disconnectServer();
+      serverConnected.value = false;
+      serverEmail.value = '';
+    }
     _storage.setGoogleCalendarConnected(false);
     connected.value = false;
     await _reminders.cancelAll();

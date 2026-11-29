@@ -393,6 +393,8 @@ class AppTranslations extends Translations {
       AppLocales.calendar.appTitle: 'Google Calendar',
       AppLocales.calendar.connected: 'Connected',
       AppLocales.calendar.connectedSub: 'Connected to Google Calendar.',
+      AppLocales.calendar.finishInBrowser:
+          'Almost there — approve Google access in your browser, then return to the app.',
       AppLocales.calendar.disconnect: 'Disconnect',
       AppLocales.calendar.disconnected: 'Google Calendar disconnected',
       AppLocales.calendar.alertsTitle: 'Meeting alerts',
@@ -1264,6 +1266,8 @@ class AppTranslations extends Translations {
       AppLocales.calendar.appTitle: 'Google Calendar',
       AppLocales.calendar.connected: 'ချိတ်ဆက်ပြီး',
       AppLocales.calendar.connectedSub: 'Google Calendar နှင့် ချိတ်ဆက်ထားသည်။',
+      AppLocales.calendar.finishInBrowser:
+          'နောက်ဆုံးအဆင့်ပါ — ဘရောက်ဇာတွင် Google ခွင့်ပြုချက် အတည်ပြုပြီး အက်ပ်ထဲ ပြန်လာပါ။',
       AppLocales.calendar.disconnect: 'ချိတ်ဆက်မှု ဖြုတ်မည်',
       AppLocales.calendar.disconnected: 'Google Calendar ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ',
       AppLocales.calendar.alertsTitle: 'အစည်းအဝေး သတိပေးချက်',

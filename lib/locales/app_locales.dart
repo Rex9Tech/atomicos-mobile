@@ -633,6 +633,7 @@ class _CalendarLocales {
   final appTitle = 'calendar.appTitle';
   final connected = 'calendar.connected';
   final connectedSub = 'calendar.connectedSub';
+  final finishInBrowser = 'calendar.finishInBrowser';
   final disconnect = 'calendar.disconnect';
   final disconnected = 'calendar.disconnected';
   final alertsTitle = 'calendar.alertsTitle';

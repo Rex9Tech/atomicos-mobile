@@ -34,6 +34,8 @@ Future<void> promptGoogleCalendarConnect(BuildContext context) async {
       AppSnackbar.info(AppLocales.calendar.storeOpened.tr);
     case GoogleCalendarConnectResult.permissionDenied:
       AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
+    case GoogleCalendarConnectResult.browserOpened:
+      AppSnackbar.info(AppLocales.calendar.finishInBrowser.tr);
     case GoogleCalendarConnectResult.unsupported:
     case GoogleCalendarConnectResult.failed:
       AppSnackbar.error(AppLocales.calendar.connectFailed.tr);

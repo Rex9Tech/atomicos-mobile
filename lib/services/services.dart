@@ -17,5 +17,6 @@ export 'share_intent.service.dart';
 export 'category.service.dart';
 export 'device_calendar.service.dart';
 export 'google_calendar.service.dart';
+export 'google_calendar_api.service.dart';
 export 'meeting_reminder.service.dart';
 export 'deep_link.service.dart';

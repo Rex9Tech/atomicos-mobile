@@ -91,6 +91,8 @@ class InitialBinding extends Bindings {
     Get.put(RecordingService(), permanent: true);
     Get.put(DeviceCalendarService(), permanent: true);
     Get.put(MeetingReminderService(), permanent: true);
+    // Must register before GoogleCalendarService (it looks this up lazily).
+    Get.put(GoogleCalendarApiService(), permanent: true);
     Get.put(GoogleCalendarService(), permanent: true);
     Get.put(CategoryService(), permanent: true);
 

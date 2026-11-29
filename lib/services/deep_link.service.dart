@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:rexone_mobile/design/design.dart';
+import 'package:rexone_mobile/locales/locales.dart';
+import 'package:rexone_mobile/modules/auth/auth.dart';
 import 'package:rexone_mobile/routes/routes.dart';
+import 'package:rexone_mobile/services/google_calendar.service.dart';
+import 'package:rexone_mobile/services/meeting_reminder.service.dart';
 
 class DeepLinkService extends GetxService {
   final AppLinks _appLinks = AppLinks();
@@ -47,7 +52,41 @@ class DeepLinkService extends GetxService {
   }
 
   void _handleUri(Uri uri) {
+    // Google Calendar OAuth return: `<scheme>://calendar-connected?status=…`
+    // (the core's callback bounces the browser back here once the user has
+    // approved — or denied — the Google consent).
+    if (uri.host == 'calendar-connected') {
+      unawaited(_handleCalendarReturn(uri));
+      return;
+    }
+
     AppRoutes.handleDeepLink(uri.toString());
+  }
+
+  Future<void> _handleCalendarReturn(Uri uri) async {
+    final status = uri.queryParameters['status'] ?? 'failed';
+    if (!Get.isRegistered<GoogleCalendarService>()) return;
+
+    // Only meaningful when signed in. On a cold start the connection is
+    // still stored server-side; the service re-syncs it when needed.
+    final auth =
+        Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
+    if (auth == null || !auth.isLoggedIn.value) return;
+
+    final calendar = Get.find<GoogleCalendarService>();
+    await calendar.syncServerStatus();
+
+    if (status == 'ok' && calendar.serverConnected.value) {
+      final reminders = Get.find<MeetingReminderService>();
+      await reminders.refresh();
+      AppSnackbar.success(
+        AppLocales.calendar.connectDone.trParams({
+          'count': '${reminders.armedCount}',
+        }),
+      );
+    } else {
+      AppSnackbar.error(AppLocales.calendar.connectFailed.tr);
+    }
   }
 
   @override
