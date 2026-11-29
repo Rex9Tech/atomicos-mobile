@@ -428,6 +428,22 @@ class AppTranslations extends Translations {
       AppLocales.create.pickFailed: 'Could not open the file picker',
       AppLocales.create.actionFailed:
           'Something went wrong. Please try again.',
+      // First-run welcome intro.
+      AppLocales.welcome.title: 'Welcome to AtomicOS',
+      AppLocales.welcome.subtitle: 'Three quick things, and you’re set.',
+      AppLocales.welcome.step1Title: 'Atoms are your captures',
+      AppLocales.welcome.step1Body:
+          'Every meeting, note, link or file you bring in becomes an Atom. Find them all on Home.',
+      AppLocales.welcome.step2Title: 'Molecules keep Atoms together',
+      AppLocales.welcome.step2Body:
+          'Group related Atoms into a Molecule so you can find them fast — and ask AI across all of them.',
+      AppLocales.welcome.step3Title: 'Ask your AI anything',
+      AppLocales.welcome.step3Body:
+          'Open any Molecule and ask questions across everything inside it. Your AI grows as your Atoms do.',
+      AppLocales.welcome.next: 'Next',
+      AppLocales.welcome.skip: 'Skip',
+      AppLocales.welcome.ctaRecord: 'Record your first meeting',
+      AppLocales.welcome.ctaNote: 'Write a quick note',
       AppLocales.calendar.disconnect: 'Disconnect',
       AppLocales.calendar.disconnected: 'Google Calendar disconnected',
       AppLocales.calendar.alertsTitle: 'Meeting alerts',
@@ -1335,6 +1351,22 @@ class AppTranslations extends Translations {
       AppLocales.create.pickFailed: 'ဖိုင်ရွေးချယ်မှု ဖွင့်၍မရပါ',
       AppLocales.create.actionFailed:
           'တစ်ခုခု မှားယွင်းသွားပါသည်။ ထပ်ကြိုးစားပါ။',
+      // First-run welcome intro.
+      AppLocales.welcome.title: 'AtomicOS မှ ကြိုဆိုပါသည်',
+      AppLocales.welcome.subtitle: 'အဆင့်သုံးဆင့် ကြည့်ပြီး စတင်လိုက်ပါ။',
+      AppLocales.welcome.step1Title: 'Atom များသည် သင့်မှတ်တမ်းများ',
+      AppLocales.welcome.step1Body:
+          'အစည်းအဝေး၊ မှတ်စု၊ လင့် သို့မဟုတ် ဖိုင် — သင်ထည့်လိုက်တိုင်း Atom တစ်ခု ဖြစ်လာပြီး Home တွင် အားလုံး တွေ့နိုင်ပါသည်။',
+      AppLocales.welcome.step2Title: 'Molecule များက Atom များကို စုစည်းပေးသည်',
+      AppLocales.welcome.step2Body:
+          'ဆက်စပ် Atom များကို Molecule တစ်ခုအဖြစ် စုစည်းပြီး လျင်မြန်စွာ ရှာနိုင်ပါသည် — AI ကိုလည်း အားလုံးအပေါ် မေးနိုင်ပါသည်။',
+      AppLocales.welcome.step3Title: 'သင့် AI ကို ဘာမဆို မေးပါ',
+      AppLocales.welcome.step3Body:
+          'Molecule တစ်ခုခုကို ဖွင့်ပြီး အတွင်းရှိ အရာအားလုံးအပေါ် မေးခွန်းများ မေးနိုင်ပါသည်။ Atom များ တိုးလာသည်နှင့်အမျှ AI လည်း ကြီးထွားလာပါသည်။',
+      AppLocales.welcome.next: 'ရှေ့သို့',
+      AppLocales.welcome.skip: 'ကျော်မည်',
+      AppLocales.welcome.ctaRecord: 'ပထမဆုံး အစည်းအဝေး မှတ်တမ်းတင်ပါ',
+      AppLocales.welcome.ctaNote: 'မှတ်စု အမြန်ရေးပါ',
       AppLocales.calendar.disconnect: 'ချိတ်ဆက်မှု ဖြုတ်မည်',
       AppLocales.calendar.disconnected: 'Google Calendar ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ',
       AppLocales.calendar.alertsTitle: 'အစည်းအဝေး သတိပေးချက်',

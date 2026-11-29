@@ -41,6 +41,18 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     // Ask for notification access on entry: the background-recording
     // notification (with its Pause/Stop controls) depends on it.
     Future<void>.delayed(const Duration(milliseconds: 900), _promptNotifications);
+    // First-run welcome — shown once ever, just after the notification prompt.
+    Future<void>.delayed(
+      const Duration(milliseconds: 1200),
+      _maybeShowWelcomeIntro,
+    );
+  }
+
+  /// Shows the first-run welcome intro exactly once per install — the
+  /// friendly "what is an Atom/Molecule" explainer with a guided action.
+  Future<void> _maybeShowWelcomeIntro() async {
+    if (_storage.getWelcomeIntroSeen()) return;
+    AppRoutes.toWelcomeIntro();
   }
 
   /// Prompts for notification permission once ever (persisted) — testers saw it

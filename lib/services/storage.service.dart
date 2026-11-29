@@ -188,6 +188,13 @@ class StorageService extends GetxService {
   void setMeetingAlertLeadMinutes(int minutes) =>
       _box.write(StorageKeys.meetingAlertLeadMinutes, minutes);
 
+  /// First-run welcome intro: shown once per install.
+  bool getWelcomeIntroSeen() =>
+      (_box.read(StorageKeys.welcomeIntroSeen) as bool?) ?? false;
+
+  void setWelcomeIntroSeen(bool seen) =>
+      _box.write(StorageKeys.welcomeIntroSeen, seen);
+
   /// Atoms the user was already asked to connect Google Calendar for (the
   /// summary mentioned a next meeting) — asked once per atom.
   Map<String, dynamic> getNextMeetingPrompts() {

@@ -63,6 +63,14 @@ class FakeStorageService extends StorageService {
       (memory[StorageKeys.captionsVisible] as bool?) ?? false;
 
   @override
+  bool getWelcomeIntroSeen() =>
+      (memory[StorageKeys.welcomeIntroSeen] as bool?) ?? false;
+
+  @override
+  void setWelcomeIntroSeen(bool seen) =>
+      memory[StorageKeys.welcomeIntroSeen] = seen;
+
+  @override
   void setUserEmail(String email) => memory[StorageKeys.userEmail] = email;
 
   @override

@@ -18,6 +18,7 @@ class AppLocales {
   static const calendar = _CalendarLocales();
   static const permission = _PermissionLocales();
   static const search = _SearchLocales();
+  static const welcome = _WelcomeLocales();
   static const recording = _RecordingLocales();
   static const create = _CreateLocales();
   static const home = _HomeLocales();
@@ -94,6 +95,23 @@ class _RecordingLocales {
   final speakerLabel = 'recording.speaker_label';
   final statusRecording = 'recording.status_recording';
   final statusPaused = 'recording.status_paused';
+}
+
+class _WelcomeLocales {
+  const _WelcomeLocales();
+
+  final title = 'welcome.title';
+  final subtitle = 'welcome.subtitle';
+  final step1Title = 'welcome.step1_title';
+  final step1Body = 'welcome.step1_body';
+  final step2Title = 'welcome.step2_title';
+  final step2Body = 'welcome.step2_body';
+  final step3Title = 'welcome.step3_title';
+  final step3Body = 'welcome.step3_body';
+  final next = 'welcome.next';
+  final skip = 'welcome.skip';
+  final ctaRecord = 'welcome.cta_record';
+  final ctaNote = 'welcome.cta_note';
 }
 
 class _SearchLocales {

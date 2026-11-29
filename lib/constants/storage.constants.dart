@@ -34,6 +34,7 @@ class StorageKeys {
 
   // Google Calendar connect + meeting reminders
   static const googleCalendarConnected = 'google_calendar_connected';
+  static const welcomeIntroSeen = 'welcome_intro_seen';
   static const meetingReminders = 'meeting_reminders';
   static const nextMeetingPrompts = 'next_meeting_prompts';
   static const meetingAlertsEnabled = 'meeting_alerts_enabled';
