@@ -76,18 +76,23 @@ class HomePage extends GetView<AuthController> {
         const Spacer(),
         Obx(() {
           final credits = controller.currentUser.value?.credits ?? 0;
-          return GestureDetector(
-            onTap: AppRoutes.toPayment,
-            child: Container(
+          return Tooltip(
+            message: AppLocales.payment.creditsLeft.trParams({
+              'count': '$credits',
+            }),
+            child: AppNeumoPressable(
+              onTap: AppRoutes.toPayment,
+              soft: true,
+              radius: 999,
               margin: EdgeInsets.only(right: Design.spacing.sm),
               padding: EdgeInsets.symmetric(
                 horizontal: Design.spacing.sm,
                 vertical: Design.spacing.xs,
               ),
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
-              ),
+              color: colors.primary.withValues(alpha: 0.12),
+              semanticLabel: AppLocales.payment.creditsLeft.trParams({
+                'count': '$credits',
+              }),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -604,6 +609,7 @@ class _MoleculeCard extends StatelessWidget {
 
       return InkWell(
         onTap: () => home.toggleMolecule(molecule.id),
+        onLongPress: () => _showMoleculeActions(context),
         borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
         child: AppNeumoSurface(
           radius: Design.spacing.radiusXLarge,
@@ -778,6 +784,89 @@ class _MoleculeCard extends StatelessWidget {
           style: context.typo.labelMedium.copyWith(
             color: colors.primary,
             fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Long-press menu on a molecule card: open it, ask AI about it, or delete
+  /// it without leaving Home.
+  void _showMoleculeActions(BuildContext context) {
+    final colors = context.colors;
+
+    Get.bottomSheet<void>(
+      AppNeumoSurface(
+        margin: EdgeInsets.all(Design.spacing.sm),
+        radius: Design.spacing.radiusXLarge,
+        padding: EdgeInsets.all(Design.spacing.lg),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                molecule.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.typo.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: Design.spacing.md),
+              _NewAtomAction(
+                icon: Design.icons.molecule,
+                title: AppLocales.molecule.open.tr,
+                iconColor: colors.primary,
+                onTap: () {
+                  Get.back();
+                  AppRoutes.toMolecule(
+                    moleculeId: molecule.id,
+                    moleculeName: molecule.name,
+                  );
+                },
+              ),
+              SizedBox(height: Design.spacing.sm),
+              _NewAtomAction(
+                icon: Design.icons.sparkles,
+                title: AppLocales.molecule.ask.tr,
+                iconColor: colors.primary,
+                onTap: () {
+                  Get.back();
+                  AppRoutes.toAi(
+                    mode: 'ask',
+                    moleculeId: molecule.id,
+                    moleculeName: molecule.name,
+                  );
+                },
+              ),
+              SizedBox(height: Design.spacing.sm),
+              _NewAtomAction(
+                icon: Design.icons.delete,
+                title: AppLocales.category.deleteTitle.tr,
+                iconColor: colors.error,
+                onTap: () async {
+                  Get.back();
+                  final ok = await AppDialog.confirm(
+                    context: context,
+                    title: AppLocales.category.deleteTitle.tr,
+                    message: AppLocales.category.deleteMessage.tr,
+                    confirmLabel: AppLocales.common.delete.tr,
+                    confirmColor: colors.error,
+                    destructive: true,
+                  );
+                  if (!ok) return;
+                  final categoryService = Get.find<CategoryService>();
+                  final res = await categoryService.delete(molecule.id);
+                  if (res.success) {
+                    await categoryService.refresh();
+                    AppSnackbar.success(AppLocales.category.deleted.tr);
+                  } else {
+                    AppSnackbar.error(res.error ?? res.message);
+                  }
+                },
+              ),
+            ],
           ),
         ),
       ),

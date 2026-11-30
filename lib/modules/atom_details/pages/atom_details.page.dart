@@ -459,7 +459,8 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (meetingAt != null)
-                AppNeumoSurface(
+                AppNeumoPressable(
+                  onTap: () => _pickMeetingDate(context, meetingAt),
                   soft: true,
                   radius: 999,
                   padding: EdgeInsets.symmetric(
@@ -724,86 +725,243 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     );
   }
 
+  Future<void> _pickMeetingDate(BuildContext context, DateTime current) async {
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (pickedDate == null || !context.mounted) return;
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current),
+    );
+    if (pickedTime == null) return;
+    final combined = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+    await controller.saveMeetingDate(combined);
+  }
+
   Widget _buildTranscript(BuildContext context, AtomModel atom) {
     if (atom.transcriptSegments.isEmpty) {
       return _emptyState(context, AppLocales.atom.noTranscript.tr);
     }
 
-    // Diarized atoms label every turn ("Speaker 1", "Speaker 2", ...); legacy
-    // atoms carry a single generic "Speaker" placeholder. Only the former get
-    // speaker chips — a placeholder must not read like a diarization result.
-    if (!_hasDiarization(atom.transcriptSegments)) {
-      return _scrollableCard(
-        context,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: atom.transcriptSegments.map((segment) {
-            final text = _segmentText(segment);
-            return Padding(
-              padding: EdgeInsets.only(bottom: Design.spacing.sm),
-              child: Text(
-                text,
-                style: context.typo.bodyMedium.copyWith(height: 1.4),
-              ),
-            );
-          }).toList(),
-        ),
-      );
-    }
-
-    final segments = atom.transcriptSegments;
     final colors = context.colors;
-    return _scrollableCard(
-      context,
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: segments.asMap().entries.map((entry) {
-          final index = entry.key;
-          final segment = entry.value;
-          final text = _segmentBody(segment);
-          final speaker = _segmentSpeaker(segment) ?? '';
-          final startsTurn =
-              speaker.isNotEmpty &&
-              (index == 0 || _segmentSpeaker(segments[index - 1]) != speaker);
+    final showSearch = atom.transcriptSegments.length > 3;
 
-          return Padding(
-            padding: EdgeInsets.only(
-              top: index == 0 ? 0 : Design.spacing.md,
-              bottom: Design.spacing.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (startsTurn) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _speakerLabel(speaker),
-                      style: context.typo.labelMedium.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
+    return Obx(() {
+      final query = controller.transcriptQuery.value.trim().toLowerCase();
+      final segments = query.isEmpty
+          ? atom.transcriptSegments
+          : atom.transcriptSegments
+                .where((s) => _segmentText(s).toLowerCase().contains(query))
+                .toList(growable: false);
+      final diarized = _hasDiarization(atom.transcriptSegments);
+      final hasAudio = controller.audioUrl.value != null;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (showSearch) ...[
+            AppNeumoSurface(
+              depth: ENeumoDepth.inset,
+              soft: true,
+              radius: Design.spacing.radiusLarge,
+              padding: EdgeInsets.symmetric(
+                horizontal: Design.spacing.md,
+                vertical: Design.spacing.xs,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Design.icons.search,
+                    size: Design.spacing.iconSmall,
+                    color: colors.textMuted,
+                  ),
+                  SizedBox(width: Design.spacing.sm),
+                  Expanded(
+                    child: TextField(
+                      controller: controller.transcriptSearchController,
+                      onChanged: controller.setTranscriptQuery,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.transparent,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        hintText: AppLocales.search.placeholder.tr,
+                        hintStyle: context.typo.bodySmall.copyWith(
+                          color: colors.textMuted,
+                        ),
                       ),
+                      style: context.typo.bodySmall,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  if (query.isNotEmpty)
+                    GestureDetector(
+                      onTap: controller.clearTranscriptQuery,
+                      child: Icon(
+                        Design.icons.close,
+                        size: Design.spacing.iconSmall,
+                        color: colors.textSecondary,
+                      ),
+                    ),
                 ],
-                Text(
-                  text,
-                  style: context.typo.bodyMedium.copyWith(height: 1.4),
-                ),
-              ],
+              ),
             ),
-          );
-        }).toList(),
+            SizedBox(height: Design.spacing.sm),
+          ],
+          Expanded(
+            child: segments.isEmpty
+                ? _emptyState(context, AppLocales.search.emptyTitle.tr)
+                : _scrollableCard(
+                    context,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: segments.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final segment = entry.value;
+                        final timestamp = _segmentTimestamp(segment);
+
+                        if (!diarized) {
+                          final text = _segmentText(segment);
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: Design.spacing.sm),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (timestamp != null && hasAudio)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: Design.spacing.xs / 2,
+                                    ),
+                                    child: _timestampPill(context, timestamp),
+                                  ),
+                                SelectableText(
+                                  text,
+                                  style: context.typo.bodyMedium.copyWith(
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        final text = _segmentBody(segment);
+                        final speaker = _segmentSpeaker(segment) ?? '';
+                        final startsTurn =
+                            speaker.isNotEmpty &&
+                            (index == 0 ||
+                                _segmentSpeaker(segments[index - 1]) !=
+                                    speaker);
+
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            top: index == 0 ? 0 : Design.spacing.md,
+                            bottom: Design.spacing.sm,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (startsTurn ||
+                                  (timestamp != null && hasAudio)) ...[
+                                Wrap(
+                                  spacing: Design.spacing.xs,
+                                  runSpacing: Design.spacing.xs / 2,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (startsTurn)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colors.primary.withValues(
+                                            alpha: 0.14,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          _speakerLabel(speaker),
+                                          style: context.typo.labelMedium
+                                              .copyWith(
+                                                color: colors.primary,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                    if (timestamp != null && hasAudio)
+                                      _timestampPill(context, timestamp),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                              ],
+                              SelectableText(
+                                text,
+                                style: context.typo.bodyMedium.copyWith(
+                                  height: 1.45,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _timestampPill(BuildContext context, Duration timestamp) {
+    final colors = context.colors;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        controller.seekTo(timestamp);
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: Design.spacing.xs,
+          vertical: 2,
+        ),
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          _timecode(timestamp),
+          style: context.typo.caption.copyWith(
+            color: colors.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
+  }
+
+  Duration? _segmentTimestamp(dynamic segment) {
+    if (segment is! Map) return null;
+    final ms = segment['start_ms'] ?? segment['startMs'];
+    if (ms is num && ms >= 0) return Duration(milliseconds: ms.round());
+    final sec = segment['start'] ?? segment['start_sec'] ?? segment['start_time'];
+    if (sec is num && sec >= 0) {
+      return Duration(milliseconds: (sec * 1000).round());
+    }
+    return null;
   }
 
   Widget _buildNote(BuildContext context, AtomModel atom) {
@@ -1191,15 +1349,20 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   Widget _scrollableCard(BuildContext context, Widget child) {
-    return SingleChildScrollView(
-      // Let the card take the scroll view's max width without forcing
-      // double.infinity through AppNeumoSurface (that can blow layout).
-      child: SizedBox(
-        width: double.infinity,
-        child: AppGlassCard(
-          padding: EdgeInsets.all(Design.spacing.lg),
-          radius: Design.spacing.radiusXLarge,
-          child: child,
+    return RefreshIndicator(
+      onRefresh: controller.loadAtom,
+      color: context.colors.primary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // Let the card take the scroll view's max width without forcing
+        // double.infinity through AppNeumoSurface (that can blow layout).
+        child: SizedBox(
+          width: double.infinity,
+          child: AppGlassCard(
+            padding: EdgeInsets.all(Design.spacing.lg),
+            radius: Design.spacing.radiusXLarge,
+            child: child,
+          ),
         ),
       ),
     );

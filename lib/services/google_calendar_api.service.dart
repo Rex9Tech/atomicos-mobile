@@ -107,6 +107,11 @@ class GoogleCalendarApiService extends GetxService {
       ServerRoutes.googleCalendar,
       showLoading: false,
     );
-    return _api.parseResponse<bool>(response, (_) => true);
+    final parsed = _api.parseResponse<bool>(response, (_) => true);
+    if (parsed.success) {
+      connected.value = false;
+      email.value = '';
+    }
+    return parsed;
   }
 }

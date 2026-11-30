@@ -132,7 +132,13 @@ class SocketController extends GetxController {
       case EWsEventType.recordingCompleted:
       case EWsEventType.atomUpdated:
       case EWsEventType.assetProcessed:
-        AppSnackbar.success(message);
+        final atomId = event.data?[AtomKeys.atomId]?.toString();
+        AppSnackbar.success(
+          message,
+          onTap: (atomId != null && atomId.isNotEmpty)
+              ? () => AppRoutes.toAtomDetail(atomId: atomId)
+              : null,
+        );
         break;
 
       case EWsEventType.aiResponseReady:
@@ -253,7 +259,9 @@ class SocketController extends GetxController {
       // their inline atom rows.
       Get.find<CategoryService>().refresh();
       if (Get.isRegistered<HomeController>()) {
-        unawaited(Get.find<HomeController>().refreshExpandedMolecules());
+        final home = Get.find<HomeController>();
+        unawaited(home.refreshExpandedMolecules());
+        unawaited(home.loadMeetings());
       }
     }
   }

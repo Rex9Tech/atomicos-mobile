@@ -10,6 +10,7 @@ import 'package:rexone_mobile/locales/app_locales.dart';
 import 'package:rexone_mobile/locales/app_translations.dart';
 
 import 'device_calendar.service.dart';
+import 'google_calendar_api.service.dart';
 import 'push_notification.service.dart';
 import 'storage.service.dart';
 
@@ -95,10 +96,20 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   /// How many reminders are currently armed.
   int get armedCount => _storage.getMeetingReminders().length;
 
+  /// True when the server-side Google Calendar API is connected.
+  bool get _hasServerConnection =>
+      Get.isRegistered<GoogleCalendarApiService>() &&
+      Get.find<GoogleCalendarApiService>().connected.value;
+
   /// Startup pass — silent: refreshes only when the user already connected
   /// and calendar access is in place. Never prompts for anything.
   Future<void> refreshFromStartup() async {
-    if (!isConnected || !_deviceCalendar.isSupported) return;
+    if (!isConnected && !_hasServerConnection) return;
+    if (_hasServerConnection) {
+      await refresh();
+      return;
+    }
+    if (!_deviceCalendar.isSupported) return;
     if (!await _deviceCalendar.hasPermissions()) return;
     await refresh();
     await ensureLiveSync();
@@ -113,11 +124,13 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
     await _deviceCalendar.scheduleBackgroundSync();
   }
 
-  /// Fetches upcoming meetings and (re)arms their reminders. Safe to call
-  /// often — it is idempotent and guards against overlapping runs.
+  /// Fetches upcoming meetings and (re)arms their reminders. Prefers the
+  /// server-side Google Calendar API when connected (no device calendar
+  /// permission required) and falls back to the on-device calendar otherwise.
   Future<void> refresh() async {
-    if (!isConnected || _refreshInFlight) return;
-    if (!_deviceCalendar.isSupported) return;
+    final useServer = _hasServerConnection;
+    if ((!isConnected && !useServer) || _refreshInFlight) return;
+    if (!useServer && !_deviceCalendar.isSupported) return;
     _refreshInFlight = true;
     try {
       // Alerts switched off: drop anything armed and stay out of the way
@@ -126,7 +139,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
         await _cancelArmed();
         return;
       }
-      if (!await _deviceCalendar.hasPermissions()) return;
+      if (!useServer && !await _deviceCalendar.hasPermissions()) return;
       if (!_push.isLocalNotificationsReady) return;
 
       Get.addTranslations(AppTranslations().keys);
@@ -139,8 +152,10 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
         ),
       );
 
-      final meetings = await _deviceCalendar.upcomingEvents(horizon: horizon);
       final now = DateTime.now();
+      final meetings = useServer
+          ? await _fetchServerMeetings(now)
+          : await _deviceCalendar.upcomingEvents(horizon: horizon);
 
       // Events AtomicOS created itself (atom meeting dates, next meetings)
       // already carry a calendar reminder — skip them so the user never gets
@@ -218,6 +233,36 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
     } finally {
       _refreshInFlight = false;
     }
+  }
+
+  /// Fetches upcoming events from the server-side Google Calendar API and
+  /// maps them into [CalendarMeeting] objects for local reminder arming.
+  Future<List<CalendarMeeting>> _fetchServerMeetings(DateTime now) async {
+    final api = Get.find<GoogleCalendarApiService>();
+    final result = await api.events(from: now, to: now.add(horizon));
+    final items = result.data;
+    if (!result.success || items == null) return const [];
+    final meetings = <CalendarMeeting>[];
+    for (final raw in items) {
+      final id = raw['id']?.toString() ?? '';
+      final title = raw['title']?.toString() ?? '';
+      final start = DateTime.tryParse(raw['start']?.toString() ?? '')?.toLocal();
+      if (id.isEmpty || start == null) continue;
+      final end =
+          DateTime.tryParse(raw['end']?.toString() ?? '')?.toLocal() ??
+          start.add(const Duration(minutes: 30));
+      meetings.add(
+        CalendarMeeting(
+          eventId: id,
+          calendarId: 'google_primary',
+          title: title,
+          start: start,
+          end: end,
+          allDay: raw['all_day'] == true,
+        ),
+      );
+    }
+    return meetings;
   }
 
   /// Cancels every armed reminder (disconnect, logout, …).

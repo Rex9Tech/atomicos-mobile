@@ -48,6 +48,18 @@ class AtomDetailsController extends GetxController {
   final RxBool isSavingNote = false.obs;
   final TextEditingController noteController = TextEditingController();
 
+  // ===== Transcript search =====
+  final TextEditingController transcriptSearchController =
+      TextEditingController();
+  final RxString transcriptQuery = ''.obs;
+
+  void setTranscriptQuery(String value) => transcriptQuery.value = value;
+
+  void clearTranscriptQuery() {
+    transcriptSearchController.clear();
+    transcriptQuery.value = '';
+  }
+
   // ===== Meeting date (stored on the atom) =====
   final Rxn<DateTime> meetingAt = Rxn<DateTime>();
   final RxBool isSavingDate = false.obs;
@@ -165,6 +177,7 @@ class AtomDetailsController extends GetxController {
     if (active == this) active = null;
     _player.dispose();
     noteController.dispose();
+    transcriptSearchController.dispose();
     super.onClose();
   }
 

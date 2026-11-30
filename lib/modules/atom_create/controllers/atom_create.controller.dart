@@ -332,14 +332,9 @@ class AtomCreateController extends GetxController {
       final result = await action();
       if (result.success) {
         AppSnackbar.success(result.message);
-        final atomId = result.data?.id ?? '';
-        if (atomId.isNotEmpty) {
-          // Swap the create screen out: Back from the atom returns to wherever
-          // the create flow was opened from, not to a stale create form.
-          AppRoutes.toAtomDetail(atomId: atomId, replace: true);
-        } else {
-          AppRoutes.toHome();
-        }
+        // Land back on Home while the atom finishes processing in the queue —
+        // a notification alerts the user once outputs are ready.
+        AppRoutes.toHome();
       } else {
         AppSnackbar.error(result.error ?? result.message);
       }

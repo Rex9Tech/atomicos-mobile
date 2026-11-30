@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:rexone_mobile/constants/constants.dart';
@@ -159,10 +161,23 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                 ),
                 SizedBox(width: Design.spacing.xs),
                 Obx(
-                  () => Text(
-                    controller.activeLanguageLabel,
-                    style: context.typo.labelMedium.copyWith(
-                      color: colors.textMuted,
+                  () => AppNeumoPressable(
+                    onTap: () => showRecordingLanguageSheet(
+                      title: AppLocales.recording.languageTitle.tr,
+                      subtitle: AppLocales.recording.languageSub.tr,
+                    ),
+                    soft: true,
+                    radius: 999,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.sm,
+                      vertical: Design.spacing.xs / 2,
+                    ),
+                    child: Text(
+                      controller.activeLanguageLabel,
+                      style: context.typo.caption.copyWith(
+                        color: colors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -179,79 +194,142 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                     ),
             ),
             SizedBox(height: Design.spacing.md),
-            Row(
-              children: [
-                Icon(
-                  Design.icons.note,
-                  size: Design.spacing.iconSmall,
-                  color: colors.textMuted,
-                ),
-                SizedBox(width: Design.spacing.xs),
-                Text(
-                  AppLocales.atom.note.tr,
-                  style: context.typo.labelMedium.copyWith(
-                    color: colors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: Design.spacing.xs),
-            AppInputField(
-              hint: AppLocales.recording.noteFieldHint.tr,
-              controller: controller.noteController,
-              minLines: 2,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-            ),
-            SizedBox(height: Design.spacing.sm),
-            Row(
-              children: [
-                Icon(
-                  Design.icons.attachment,
-                  size: Design.spacing.iconSmall,
-                  color: colors.textMuted,
-                ),
-                SizedBox(width: Design.spacing.xs),
-                Text(
-                  AppLocales.ai.attachments.tr,
-                  style: context.typo.labelMedium.copyWith(
-                    color: colors.textMuted,
-                  ),
-                ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: controller.pickAttachment,
-                  behavior: HitTestBehavior.opaque,
-                  child: Icon(
-                    Design.icons.add,
-                    size: Design.spacing.iconSmall,
-                    color: colors.primary,
-                  ),
-                ),
-              ],
-            ),
-            Obx(() {
-              if (controller.attachments.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: EdgeInsets.only(top: Design.spacing.xs),
-                child: Wrap(
-                  spacing: Design.spacing.xs,
-                  runSpacing: Design.spacing.xs,
-                  children: [
-                    for (final attachment in controller.attachments)
-                      _AttachmentChip(
-                        label: attachment.name,
-                        onRemove: () => controller.removeAttachment(attachment),
-                      ),
-                  ],
-                ),
-              );
-            }),
+            _buildNotesDrawer(context),
           ],
         ),
       ),
+    );
+  }
+
+  /// Collapsible live notes + attachments section so the live transcript keeps
+  /// full breathing room until the user chooses to jot a note or attach a file.
+  Widget _buildNotesDrawer(BuildContext context) {
+    final colors = context.colors;
+    final expanded = controller.notesExpanded.value;
+    final attachmentCount = controller.attachments.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: controller.toggleNotesExpanded,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Design.icons.note,
+                        size: Design.spacing.iconSmall,
+                        color: expanded ? colors.primary : colors.textMuted,
+                      ),
+                      SizedBox(width: Design.spacing.xs),
+                      Text(
+                        AppLocales.atom.note.tr,
+                        style: context.typo.labelMedium.copyWith(
+                          color: expanded
+                              ? colors.textPrimary
+                              : colors.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (attachmentCount > 0) ...[
+                        SizedBox(width: Design.spacing.xs),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Design.spacing.xs,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$attachmentCount',
+                            style: context.typo.caption.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                      SizedBox(width: Design.spacing.xs),
+                      AnimatedRotation(
+                        turns: expanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          Design.icons.chevronDown,
+                          size: Design.spacing.iconSmall,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            AppNeumoPressable(
+              onTap: () {
+                if (!controller.notesExpanded.value) {
+                  controller.notesExpanded.value = true;
+                }
+                controller.pickAttachment();
+              },
+              circle: true,
+              soft: true,
+              width: 36,
+              height: 36,
+              padding: EdgeInsets.zero,
+              semanticLabel: AppLocales.ai.attachments.tr,
+              child: Icon(
+                Design.icons.attachment,
+                size: Design.spacing.iconSmall,
+                color: colors.primary,
+              ),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: expanded
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(height: Design.spacing.xs),
+                    AppInputField(
+                      hint: AppLocales.recording.noteFieldHint.tr,
+                      controller: controller.noteController,
+                      minLines: 2,
+                      maxLines: 3,
+                      textCapitalization: TextCapitalization.sentences,
+                    ),
+                    if (controller.attachments.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: Design.spacing.xs),
+                        child: Wrap(
+                          spacing: Design.spacing.xs,
+                          runSpacing: Design.spacing.xs,
+                          children: [
+                            for (final attachment in controller.attachments)
+                              _AttachmentChip(
+                                label: attachment.name,
+                                onRemove: () =>
+                                    controller.removeAttachment(attachment),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 
@@ -274,16 +352,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
         blur: 22,
         child: Row(
           children: [
-            Container(
-              height: 8,
-              width: 8,
-              decoration: BoxDecoration(
-                color: controller.isRecording.value
-                    ? colors.error
-                    : colors.textMuted,
-                shape: BoxShape.circle,
-              ),
-            ),
+            _PulsingRecordDot(active: controller.isRecording.value),
             SizedBox(width: Design.spacing.xs),
             Text(
               controller.formattedElapsed,
@@ -488,19 +557,17 @@ class _GlassRoundButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
+    return AppNeumoPressable(
       onTap: onTap,
-      child: AppNeumoSurface(
-        circle: true,
-        soft: true,
-        width: 36,
-        height: 36,
-        padding: EdgeInsets.zero,
-        child: Icon(
-          icon,
-          size: Design.spacing.iconSmall,
-          color: colors.textSecondary,
-        ),
+      circle: true,
+      soft: true,
+      width: 40,
+      height: 40,
+      padding: EdgeInsets.zero,
+      child: Icon(
+        icon,
+        size: Design.spacing.iconSmall,
+        color: colors.textSecondary,
       ),
     );
   }
@@ -546,34 +613,169 @@ class _EndPill extends StatelessWidget {
   }
 }
 
-class _WaveformBar extends StatelessWidget {
+class _PulsingRecordDot extends StatefulWidget {
+  const _PulsingRecordDot({required this.active});
+
+  final bool active;
+
+  @override
+  State<_PulsingRecordDot> createState() => _PulsingRecordDotState();
+}
+
+class _PulsingRecordDotState extends State<_PulsingRecordDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _pulse.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PulsingRecordDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!widget.active && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    if (!widget.active) {
+      return Container(
+        height: 8,
+        width: 8,
+        decoration: BoxDecoration(
+          color: colors.textMuted,
+          shape: BoxShape.circle,
+        ),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final alpha = 0.45 + (_pulse.value * 0.55);
+        return Container(
+          height: 8,
+          width: 8,
+          decoration: BoxDecoration(
+            color: colors.error.withValues(alpha: alpha),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: colors.error.withValues(alpha: 0.35 * _pulse.value),
+                blurRadius: 6,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _WaveformBar extends StatefulWidget {
   const _WaveformBar({this.active = false});
 
   final bool active;
 
   @override
+  State<_WaveformBar> createState() => _WaveformBarState();
+}
+
+class _WaveformBarState extends State<_WaveformBar>
+    with SingleTickerProviderStateMixin {
+  static const _baseHeights = <double>[
+    10,
+    16,
+    22,
+    14,
+    26,
+    24,
+    18,
+    16,
+    22,
+    14,
+    12,
+    8,
+  ];
+
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _wave.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _WaveformBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !_wave.isAnimating) {
+      _wave.repeat();
+    } else if (!widget.active && _wave.isAnimating) {
+      _wave.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final bars = <double>[10, 16, 22, 14, 26, 30, 18, 16, 22, 14, 10, 8];
 
     return SizedBox(
       height: 26,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: bars
-            .map(
-              (height) => Container(
+      child: AnimatedBuilder(
+        animation: _wave,
+        builder: (context, _) {
+          final phase = _wave.value * 2 * math.pi;
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(_baseHeights.length, (i) {
+              final base = _baseHeights[i];
+              final height = widget.active
+                  ? (6 +
+                          ((base - 6) *
+                              (0.55 + 0.45 * math.sin(phase + i * 0.65))))
+                      .clamp(6.0, 26.0)
+                  : (base * 0.45).clamp(5.0, 14.0);
+              return Container(
                 width: 4,
                 height: height,
                 decoration: BoxDecoration(
-                  color: active
+                  color: widget.active
                       ? colors.primary
                       : colors.textMuted.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(999),
                 ),
-              ),
-            )
-            .toList(),
+              );
+            }),
+          );
+        },
       ),
     );
   }

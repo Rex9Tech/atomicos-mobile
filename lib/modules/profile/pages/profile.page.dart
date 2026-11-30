@@ -14,6 +14,7 @@ class ProfilePage extends GetView<ProfileController> {
     return AppPage(
       title: AppLocales.user.profile.tr,
       showBackButton: true,
+      showTimeZone: false,
       child: Center(
         child: SingleChildScrollView(
           child: Column(

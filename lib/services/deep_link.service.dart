@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:rexone_mobile/design/design.dart';
 import 'package:rexone_mobile/locales/locales.dart';
+import 'package:rexone_mobile/modules/agenda/agenda.dart';
 import 'package:rexone_mobile/modules/auth/auth.dart';
+import 'package:rexone_mobile/modules/home/home.dart';
 import 'package:rexone_mobile/routes/routes.dart';
 import 'package:rexone_mobile/services/google_calendar.service.dart';
 import 'package:rexone_mobile/services/meeting_reminder.service.dart';
@@ -79,6 +81,15 @@ class DeepLinkService extends GetxService {
     if (status == 'ok' && calendar.serverConnected.value) {
       final reminders = Get.find<MeetingReminderService>();
       await reminders.refresh();
+      if (Get.currentRoute != AppRoutes.home) {
+        AppRoutes.toHome();
+      }
+      if (Get.isRegistered<HomeController>()) {
+        unawaited(Get.find<HomeController>().loadMeetings());
+      }
+      if (Get.isRegistered<AgendaController>()) {
+        unawaited(Get.find<AgendaController>().load());
+      }
       AppSnackbar.success(
         AppLocales.calendar.connectDone.trParams({
           'count': '${reminders.armedCount}',

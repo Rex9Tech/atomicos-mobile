@@ -132,13 +132,20 @@ class GoogleCalendarService extends GetxService {
   Future<void> syncServerStatus() async {
     final api = _apiService;
     if (api == null) return;
-    await api.refreshStatus();
+    final res = await api.refreshStatus();
+    if (!res.success) return;
     serverConnected.value = api.connected.value;
     serverEmail.value = api.email.value;
     if (serverConnected.value) {
       _storage.setGoogleCalendarConnected(true);
       connected.value = true;
       await _reminders.ensureLiveSync();
+    } else if (api.configured.value) {
+      // Server is configured for Google OAuth and explicitly reports not
+      // connected (revoked, expired, or never connected) — keep local state
+      // in sync so Settings/Home/Agenda never disagree.
+      _storage.setGoogleCalendarConnected(false);
+      connected.value = false;
     }
   }
 
@@ -222,7 +229,8 @@ class GoogleCalendarService extends GetxService {
   /// server-side Google grant too when one exists.
   Future<void> disconnect() async {
     final api = _apiService;
-    if (api != null && serverConnected.value) {
+    if (api != null &&
+        (serverConnected.value || api.connected.value || api.configured.value)) {
       await api.disconnectServer();
       serverConnected.value = false;
       serverEmail.value = '';

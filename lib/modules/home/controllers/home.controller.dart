@@ -113,6 +113,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkVersionOnResume();
+      loadMeetings();
     }
   }
 
@@ -291,13 +292,25 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     try {
       await api.refreshStatus();
       calendarConnected.value = api.connected.value;
+      if (Get.isRegistered<GoogleCalendarService>()) {
+        final cal = Get.find<GoogleCalendarService>();
+        cal.serverConnected.value = api.connected.value;
+        cal.serverEmail.value = api.email.value;
+        if (api.connected.value) {
+          cal.connected.value = true;
+          _storage.setGoogleCalendarConnected(true);
+        } else if (api.configured.value) {
+          cal.connected.value = false;
+          _storage.setGoogleCalendarConnected(false);
+        }
+      }
       if (!api.connected.value) {
         upcomingMeetings.clear();
         return;
       }
       final now = DateTime.now();
       final result = await api.events(
-        from: now,
+        from: now.subtract(const Duration(minutes: 30)),
         to: now.add(const Duration(days: 7)),
       );
       if (result.success && result.data != null) {

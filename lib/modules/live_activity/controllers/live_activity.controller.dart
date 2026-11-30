@@ -42,7 +42,10 @@ class LiveActivityController extends GetxController {
   final RxInt elapsedSeconds = 0.obs;
   final RxnString recordingId = RxnString();
   final RxBool isFinishing = false.obs;
+  final RxBool notesExpanded = false.obs;
   final noteController = TextEditingController();
+
+  void toggleNotesExpanded() => notesExpanded.toggle();
 
   /// Files staged on the sheet while recording; every one is uploaded and
   /// attached to the atom when the session finishes.
@@ -396,13 +399,14 @@ class LiveActivityController extends GetxController {
               await Get.find<CategoryService>().refresh();
             }
           } catch (_) {}
-          // Replace the finished recording sheet so Back lands on the screen
-          // the recording was started from, not on a dead recording session.
-          AppRoutes.toAtomDetail(atomId: atomId, replace: true);
+          // Return to Home while the recording processes in the background
+          // queue — the user gets notified once transcription & summary land.
+          AppRoutes.toHome();
+          AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
           return;
         }
         Get.closeAllSnackbars();
-        Get.back();
+        AppRoutes.toHome();
       } else {
         AppSnackbar.error(result.error ?? result.message);
         isFinishing.value = false;
@@ -429,7 +433,8 @@ class LiveActivityController extends GetxController {
           .timeout(const Duration(seconds: 12));
       final atomId = result.data?.atomId ?? '';
       if (result.success && atomId.isNotEmpty) {
-        AppRoutes.toAtomDetail(atomId: atomId, replace: true);
+        AppRoutes.toHome();
+        AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
         return true;
       }
     } catch (error) {

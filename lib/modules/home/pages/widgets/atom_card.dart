@@ -1,11 +1,17 @@
 // lib/modules/home/pages/widgets/atom_card.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:get/get.dart';
+import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
 import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:rexone_mobile/modules/molecule/molecule.dart';
 import 'package:rexone_mobile/routes/routes.dart';
 
+import '../../controllers/home.controller.dart';
 import '../../data/models/atom.model.dart';
+import '../../services/home.service.dart';
 
 /// Summary card for one atom — shared by Home and Search results.
 ///
@@ -27,6 +33,7 @@ class AtomCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
+      onLongPress: () => _showQuickActions(context),
       behavior: HitTestBehavior.opaque,
       child: AppNeumoSurface(
         radius: Design.spacing.radiusXLarge,
@@ -123,6 +130,203 @@ class AtomCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// Long-press quick actions so users can organize, rename, or delete an atom
+  /// directly from a list without opening the details screen first.
+  void _showQuickActions(BuildContext context) {
+    if (!Get.isRegistered<HomeService>()) return;
+    HapticFeedback.mediumImpact();
+    final colors = context.colors;
+
+    Get.bottomSheet<void>(
+      AppNeumoSurface(
+        margin: EdgeInsets.all(Design.spacing.sm),
+        radius: Design.spacing.radiusXLarge,
+        padding: EdgeInsets.all(Design.spacing.lg),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                atom.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.typo.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: Design.spacing.md),
+              _QuickActionTile(
+                icon: Design.icons.molecule,
+                label: AppLocales.atom.setCategory.tr,
+                onTap: () async {
+                  Get.back();
+                  await _moveToMolecule();
+                },
+              ),
+              SizedBox(height: Design.spacing.sm),
+              _QuickActionTile(
+                icon: Design.icons.edit,
+                label: AppLocales.common.rename.tr,
+                onTap: () async {
+                  Get.back();
+                  await _promptRename(context);
+                },
+              ),
+              SizedBox(height: Design.spacing.sm),
+              _QuickActionTile(
+                icon: Design.icons.delete,
+                label: AppLocales.atom.deleteAtom.tr,
+                color: colors.error,
+                onTap: () async {
+                  Get.back();
+                  await _confirmDelete(context);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _moveToMolecule() async {
+    final pickedId = await showMoleculePickerSheet();
+    if (pickedId == null) return;
+    final res = await Get.find<HomeService>().setCategory(
+      atomId: atom.id,
+      categoryId: pickedId,
+    );
+    if (res.success) {
+      AppSnackbar.success(AppLocales.category.updated.tr);
+      _refreshLists();
+    } else {
+      AppSnackbar.error(res.error ?? res.message);
+    }
+  }
+
+  Future<void> _promptRename(BuildContext context) async {
+    final textController = TextEditingController(text: atom.title);
+    final next = await Get.dialog<String>(
+      AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
+        ),
+        title: Text(
+          AppLocales.common.rename.tr,
+          style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
+        ),
+        content: TextField(
+          controller: textController,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          onSubmitted: (v) {
+            Get.closeAllSnackbars();
+            Get.back(result: v.trim());
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Get.closeAllSnackbars();
+              Get.back();
+            },
+            child: Text(AppLocales.common.cancel.tr),
+          ),
+          TextButton(
+            onPressed: () {
+              Get.closeAllSnackbars();
+              Get.back(result: textController.text.trim());
+            },
+            child: Text(AppLocales.common.save.tr),
+          ),
+        ],
+      ),
+    );
+    final clean = next?.trim() ?? '';
+    if (clean.isEmpty || clean == atom.title) return;
+    final res = await Get.find<HomeService>().renameAtom(
+      atomId: atom.id,
+      title: clean,
+    );
+    if (res.success) {
+      AppSnackbar.success(AppLocales.atom.renamed.tr);
+      _refreshLists();
+    } else {
+      AppSnackbar.error(res.error ?? res.message);
+    }
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final ok = await AppDialog.confirm(
+      context: context,
+      title: AppLocales.atom.deleteTitle.tr,
+      message: AppLocales.atom.deleteConfirmMsg.trParams({'title': atom.title}),
+      confirmLabel: AppLocales.setting.confirmDelete.tr,
+      confirmColor: context.colors.error,
+      destructive: true,
+    );
+    if (!ok) return;
+    final res = await Get.find<HomeService>().deleteAtom(atom.id);
+    if (res.success) {
+      AppSnackbar.success(AppLocales.atom.deleted.tr);
+      _refreshLists();
+    } else {
+      AppSnackbar.error(res.error ?? AppLocales.atom.deleteFailed.tr);
+    }
+  }
+
+  void _refreshLists() {
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().refreshAll();
+    }
+    MoleculeController.active?.reload();
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tint = color ?? colors.textPrimary;
+
+    return AppNeumoPressable(
+      onTap: onTap,
+      radius: Design.spacing.radiusMedium,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.md,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: Design.spacing.iconSmall, color: tint),
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Text(
+              label,
+              style: context.typo.bodyMedium.copyWith(
+                color: tint,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

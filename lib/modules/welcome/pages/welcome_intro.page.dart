@@ -141,7 +141,9 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
             ),
             SizedBox(height: Design.spacing.sm),
             AppNeumoPressable(
-              onTap: () => _finish(then: AppRoutes.toAtomCreate),
+              onTap: () => _finish(
+                then: () => AppRoutes.toAtomCreate(mode: 'note'),
+              ),
               padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
               radius: Design.spacing.radiusMedium,
               child: Center(

@@ -8,7 +8,9 @@ import 'package:rexone_mobile/helpers/helpers.dart';
 import 'package:rexone_mobile/routes/app.routes.dart';
 import 'package:rexone_mobile/services/google_calendar.service.dart';
 
+import '../../agenda/agenda.dart';
 import '../../auth/auth.dart';
+import '../../home/home.dart';
 import '../../profile/profile.dart';
 import '../setting.dart';
 
@@ -26,107 +28,176 @@ class SettingPage extends GetView<SettingController> {
       child: ListView(
         padding: EdgeInsets.all(Design.spacing.lg),
         children: [
-          // Theme Section
+          // 1. Preferences (Theme + Language grouped)
           _buildSectionHeader(context, AppLocales.setting.theme.tr),
-          _buildThemeTile(context),
+          _buildPreferencesCard(context),
 
-          SizedBox(height: Design.spacing.xxl),
+          SizedBox(height: Design.spacing.xl),
 
-          // Language Section
-          _buildSectionHeader(context, AppLocales.setting.language.tr),
-          _buildLanguageTile(context),
-
-          SizedBox(height: Design.spacing.xxl),
-
-          // Integrations Section — Google Calendar connect/status + meeting
-          // alerts (on/off + how early the reminder fires).
+          // 2. Integrations — Google Calendar + Meeting Alerts
           _buildSectionHeader(context, AppLocales.setting.integrations.tr),
           _buildGoogleCalendarTile(context),
-
           SizedBox(height: Design.spacing.sm),
-
           _buildMeetingAlertsCard(context),
 
-          SizedBox(height: Design.spacing.xxl),
+          SizedBox(height: Design.spacing.xl),
 
-          // Subscription Section — plans & MyanMyanPay (MMQR) checkout
+          // 3. Workspace & Billing (Molecules + Plans grouped)
           _buildSectionHeader(context, AppLocales.payment.plansPricing.tr),
-          _buildPlansTile(context),
+          _buildWorkspaceCard(context),
 
-          SizedBox(height: Design.spacing.xxl),
+          SizedBox(height: Design.spacing.xl),
 
-          // Account Section
+          // 4. Account
           _buildSectionHeader(context, AppLocales.setting.account.tr),
           _buildAccountTile(context, authController),
 
-          SizedBox(height: Design.spacing.xxl),
+          SizedBox(height: Design.spacing.xl),
 
-          // Categories (personal — every user manages their own)
-          _buildSectionHeader(context, AppLocales.category.title.tr),
-          _buildCategoriesTile(context),
-
-          SizedBox(height: Design.spacing.xxl),
-
-          // Feedback Section
-          _buildSectionHeader(context, AppLocales.feedback.title.tr),
-          _buildFeedbackTile(context),
-
-          SizedBox(height: Design.spacing.xxl),
-
-          // App Info Section
+          // 5. Support & App Info (Feedback + Version grouped)
           _buildSectionHeader(context, AppLocales.setting.appInfo.tr),
-          _buildAppInfoTile(context),
+          _buildSupportCard(context),
         ],
       ),
     );
   }
 
-  Widget _buildFeedbackTile(BuildContext context) {
+  Widget _buildPreferencesCard(BuildContext context) {
     return AppCard(
       borderRadius: Design.spacing.radiusLarge,
       padding: EdgeInsets.zero,
-      child: AppListTile(
-        leading: Icon(Icons.feedback_outlined, color: context.colors.primary),
-        title: Text(AppLocales.feedback.title.tr),
-        subtitle: Text(AppLocales.feedback.description.tr),
-        trailing:
-            Icon(Design.icons.rightArrow, color: context.colors.textSecondary),
-        onTap: () => Get.toNamed(AppRoutes.feedback),
+      child: Column(
+        children: [
+          Obx(
+            () => AppListTile(
+              leading: Icon(controller.themeIcon, color: context.colors.primary),
+              title: Text(AppLocales.setting.theme.tr),
+              subtitle: Text(controller.themeLabel),
+              trailing: AppToggle(
+                value: controller.isDarkMode.value,
+                onChanged: (_) => controller.toggleTheme(),
+                activeColor: context.colors.primary,
+              ),
+              onTap: controller.toggleTheme,
+            ),
+          ),
+          Divider(
+            color: context.colors.divider,
+            indent: Design.spacing.lg,
+            endIndent: Design.spacing.lg,
+          ),
+          AppListTile(
+            leading: _buildFlagIcon(context),
+            title: Text(AppLocales.setting.language.tr),
+            subtitle: Obx(() => Text(controller.currentLanguageName)),
+            trailing: PopupMenuButton<String>(
+              icon: Icon(
+                Design.icons.downArrow,
+                color: context.colors.textSecondary,
+              ),
+              onSelected: controller.changeLocale,
+              itemBuilder: (context) => controller.supportedLocales
+                  .map(
+                    (entry) => PopupMenuItem<String>(
+                      value: entry.key,
+                      child: Obx(
+                        () => Row(
+                          children: [
+                            _buildFlagIcon(context, locale: entry.key),
+                            SizedBox(width: Design.spacing.sm),
+                            Text(
+                              entry.value,
+                              style: context.typo.bodyMedium.copyWith(
+                                color: controller.isLocale(entry.key)
+                                    ? context.colors.primary
+                                    : context.colors.textPrimary,
+                              ),
+                            ),
+                            if (controller.isLocale(entry.key))
+                              Icon(
+                                Design.icons.check,
+                                size: Design.spacing.iconSmall,
+                                color: context.colors.primary,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// Plans & Pricing — product list + MyanMyanPay (MMQR) / store checkout.
-  Widget _buildPlansTile(BuildContext context) {
+  Widget _buildWorkspaceCard(BuildContext context) {
     return AppCard(
       borderRadius: Design.spacing.radiusLarge,
       padding: EdgeInsets.zero,
-      child: AppListTile(
-        leading: Icon(
-          Icons.workspace_premium_outlined,
-          color: context.colors.primary,
-        ),
-        title: Text(AppLocales.payment.plansPricing.tr),
-        subtitle: Text(AppLocales.payment.choosePlanSub.tr),
-        trailing:
-            Icon(Design.icons.rightArrow, color: context.colors.textSecondary),
-        onTap: AppRoutes.toPayment,
+      child: Column(
+        children: [
+          AppListTile(
+            leading: Icon(Design.icons.category, color: context.colors.primary),
+            title: Text(AppLocales.category.manage.tr),
+            subtitle: Text(AppLocales.category.manageSub.tr),
+            trailing: Icon(
+              Design.icons.rightArrow,
+              color: context.colors.textSecondary,
+            ),
+            onTap: AppRoutes.toAdminCategories,
+          ),
+          Divider(
+            color: context.colors.divider,
+            indent: Design.spacing.lg,
+            endIndent: Design.spacing.lg,
+          ),
+          AppListTile(
+            leading: Icon(
+              Icons.workspace_premium_outlined,
+              color: context.colors.primary,
+            ),
+            title: Text(AppLocales.payment.plansPricing.tr),
+            subtitle: Text(AppLocales.payment.choosePlanSub.tr),
+            trailing: Icon(
+              Design.icons.rightArrow,
+              color: context.colors.textSecondary,
+            ),
+            onTap: AppRoutes.toPayment,
+          ),
+        ],
       ),
     );
   }
 
-  /// Admin-only entry: create/remove the categories users attach to atoms.
-  Widget _buildCategoriesTile(BuildContext context) {
+  Widget _buildSupportCard(BuildContext context) {
     return AppCard(
       borderRadius: Design.spacing.radiusLarge,
       padding: EdgeInsets.zero,
-      child: AppListTile(
-        leading: Icon(Design.icons.category, color: context.colors.primary),
-        title: Text(AppLocales.category.manage.tr),
-        subtitle: Text(AppLocales.category.manageSub.tr),
-        trailing:
-            Icon(Design.icons.rightArrow, color: context.colors.textSecondary),
-        onTap: AppRoutes.toAdminCategories,
+      child: Column(
+        children: [
+          AppListTile(
+            leading: Icon(Icons.feedback_outlined, color: context.colors.primary),
+            title: Text(AppLocales.feedback.title.tr),
+            subtitle: Text(AppLocales.feedback.description.tr),
+            trailing: Icon(
+              Design.icons.rightArrow,
+              color: context.colors.textSecondary,
+            ),
+            onTap: () => Get.toNamed(AppRoutes.feedback),
+          ),
+          Divider(
+            color: context.colors.divider,
+            indent: Design.spacing.lg,
+            endIndent: Design.spacing.lg,
+          ),
+          AppListTile(
+            leading: Icon(Design.icons.info, color: context.colors.textSecondary),
+            title: Text(AppConfig.appName),
+            subtitle: Obx(() => Text('v${controller.appVersion.value}')),
+          ),
+        ],
       ),
     );
   }
@@ -228,6 +299,12 @@ class SettingPage extends GetView<SettingController> {
         await calendar.openApp();
       case 'disconnect':
         await calendar.disconnect();
+        if (Get.isRegistered<HomeController>()) {
+          Get.find<HomeController>().loadMeetings();
+        }
+        if (Get.isRegistered<AgendaController>()) {
+          Get.find<AgendaController>().load();
+        }
         AppSnackbar.success(AppLocales.calendar.disconnected.tr);
     }
   }
@@ -325,74 +402,6 @@ class SettingPage extends GetView<SettingController> {
     );
   }
 
-  Widget _buildThemeTile(BuildContext context) {
-    return Obx(
-      () => AppCard(
-        borderRadius: Design.spacing.radiusLarge,
-        padding: EdgeInsets.zero,
-        child: AppListTile(
-          leading: Icon(controller.themeIcon, color: context.colors.primary),
-          title: Text(AppLocales.setting.theme.tr),
-          subtitle: Text(controller.themeLabel),
-          trailing: AppToggle(
-            value: controller.isDarkMode.value,
-            onChanged: (_) => controller.toggleTheme(),
-            activeColor: context.colors.primary,
-          ),
-          onTap: controller.toggleTheme,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLanguageTile(BuildContext context) {
-    return AppCard(
-      borderRadius: Design.spacing.radiusLarge,
-      padding: EdgeInsets.zero,
-      child: AppListTile(
-        leading: _buildFlagIcon(context),
-        title: Text(AppLocales.setting.language.tr),
-        subtitle: Obx(() => Text(controller.currentLanguageName)),
-        trailing: PopupMenuButton<String>(
-          icon: Icon(
-            Design.icons.downArrow,
-            color: context.colors.textSecondary,
-          ),
-          onSelected: controller.changeLocale,
-          itemBuilder: (context) => controller.supportedLocales
-              .map(
-                (entry) => PopupMenuItem<String>(
-                  value: entry.key,
-                  child: Obx(
-                    () => Row(
-                      children: [
-                        _buildFlagIcon(context, locale: entry.key),
-                        SizedBox(width: Design.spacing.sm),
-                        Text(
-                          entry.value,
-                          style: context.typo.bodyMedium.copyWith(
-                            color: controller.isLocale(entry.key)
-                                ? context.colors.primary
-                                : context.colors.textPrimary,
-                          ),
-                        ),
-                        if (controller.isLocale(entry.key))
-                          Icon(
-                            Design.icons.check,
-                            size: Design.spacing.iconSmall,
-                            color: context.colors.primary,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    );
-  }
-
   Widget _buildFlagIcon(BuildContext context, {String? locale}) {
     final String code = locale ?? controller.localeCode.value;
     return Text(
@@ -459,18 +468,6 @@ class SettingPage extends GetView<SettingController> {
             onTap: () => _showDeleteAccountDialog(context),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildAppInfoTile(BuildContext context) {
-    return AppCard(
-      borderRadius: Design.spacing.radiusLarge,
-      padding: EdgeInsets.zero,
-      child: AppListTile(
-        leading: Icon(Design.icons.info, color: context.colors.textSecondary),
-        title: Text(AppConfig.appName),
-        subtitle: Obx(() => Text('v${controller.appVersion.value}')),
       ),
     );
   }

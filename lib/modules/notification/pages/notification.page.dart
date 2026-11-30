@@ -70,23 +70,38 @@ class _NotificationPageState extends State<NotificationPage> {
     if (typeStr.isEmpty) return null;
 
     if (typeStr.contains('error') || typeStr.contains('fail')) {
-      return const AppBadge(text: 'Error', type: EBadgeVariant.error);
+      return AppBadge(
+        text: AppLocales.common.error.tr,
+        type: EBadgeVariant.error,
+      );
     }
     if (typeStr.contains('warn')) {
-      return const AppBadge(text: 'Warning', type: EBadgeVariant.warning);
+      return AppBadge(
+        text: AppLocales.common.warning.tr,
+        type: EBadgeVariant.warning,
+      );
     }
     if (typeStr.contains('success') ||
         typeStr.contains('complete') ||
         typeStr.contains('paid')) {
-      return const AppBadge(text: 'Success', type: EBadgeVariant.success);
+      return AppBadge(
+        text: AppLocales.common.success.tr,
+        type: EBadgeVariant.success,
+      );
     }
     if (typeStr.contains('marketing') || typeStr.contains('promo')) {
-      return const AppBadge(text: 'Promo', type: EBadgeVariant.secondary);
+      return AppBadge(
+        text: AppLocales.common.info.tr,
+        type: EBadgeVariant.secondary,
+      );
     }
     if (typeStr.contains('system') ||
         typeStr.contains('iam') ||
         typeStr.contains('broadcast')) {
-      return const AppBadge(text: 'System', type: EBadgeVariant.info);
+      return AppBadge(
+        text: AppLocales.common.info.tr,
+        type: EBadgeVariant.info,
+      );
     }
     return null;
   }
@@ -105,20 +120,15 @@ class _NotificationPageState extends State<NotificationPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(sheetContext).size.height * 0.85,
-        ),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(Design.spacing.radiusLarge),
+      builder: (sheetContext) => AppNeumoSurface(
+        margin: EdgeInsets.all(Design.spacing.sm),
+        radius: Design.spacing.radiusXLarge,
+        padding: EdgeInsets.all(Design.spacing.lg),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
           ),
-          border: Border.all(color: colors.border),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.all(Design.spacing.lg),
+          child: SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

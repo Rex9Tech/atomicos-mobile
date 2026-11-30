@@ -5,8 +5,10 @@ import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
 import 'package:rexone_mobile/locales/locales.dart';
 import 'package:rexone_mobile/routes/routes.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../home/widgets/meetings_block.dart';
+import '../../setting/helpers/google_calendar_connect.helper.dart';
 import '../controllers/agenda.controller.dart';
 
 /// Day-grouped meetings agenda: Upcoming (Google Calendar) | Past (recorded).
@@ -20,6 +22,7 @@ class AgendaPage extends GetView<AgendaController> {
     return AppPage(
       title: AppLocales.home.meetings.tr,
       showBackButton: true,
+      showTimeZone: false,
       backgroundColor: colors.background,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,28 +43,64 @@ class AgendaPage extends GetView<AgendaController> {
               } else {
                 _groupUpcoming(context, rows);
               }
+              if (controller.isLoading.value && rows.isEmpty) {
+                return const AppSkeletonList(itemCount: 4, itemHeight: 72);
+              }
               if (rows.isEmpty) {
-                rows.add(
-                  Padding(
-                    padding: EdgeInsets.only(top: Design.spacing.xl),
-                    child: Text(
-                      mode == 'past'
-                          ? AppLocales.home.noPastMeetings.tr
-                          : controller.calendarConnected.value
-                          ? AppLocales.home.noUpcomingMeetings.tr
-                          : AppLocales.home.connectForMeetings.tr,
-                      textAlign: TextAlign.center,
-                      style: context.typo.bodyMedium.copyWith(
-                        color: colors.textSecondary,
+                if (mode != 'past' && !controller.calendarConnected.value) {
+                  rows.add(
+                    Padding(
+                      padding: EdgeInsets.only(top: Design.spacing.md),
+                      child: AppNeumoPressable(
+                        onTap: () => promptGoogleCalendarConnect(context),
+                        padding: EdgeInsets.all(Design.spacing.md),
+                        radius: Design.spacing.radiusMedium,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                AppLocales.home.connectForMeetings.tr,
+                                style: context.typo.bodySmall.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Design.icons.rightArrow,
+                              size: Design.spacing.iconSmall,
+                              color: colors.primary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
+                  );
+                } else {
+                  rows.add(
+                    Padding(
+                      padding: EdgeInsets.only(top: Design.spacing.xl),
+                      child: Text(
+                        mode == 'past'
+                            ? AppLocales.home.noPastMeetings.tr
+                            : AppLocales.home.noUpcomingMeetings.tr,
+                        textAlign: TextAlign.center,
+                        style: context.typo.bodyMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }
               }
-              return ListView(
-                clipBehavior: Clip.hardEdge,
-                padding: EdgeInsets.only(bottom: Design.spacing.xxl),
-                children: rows,
+              return RefreshIndicator(
+                onRefresh: controller.load,
+                color: colors.primary,
+                child: ListView(
+                  clipBehavior: Clip.hardEdge,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: Design.spacing.xxl),
+                  children: rows,
+                ),
               );
             }),
           ),
@@ -81,16 +120,26 @@ class AgendaPage extends GetView<AgendaController> {
         _addHeader(context, rows, label);
         last = label;
       }
+      final link = event['link']?.toString();
       rows.add(
         Padding(
           padding: EdgeInsets.only(bottom: Design.spacing.sm),
           child: MeetingRow(
             title: event['title']?.toString() ?? '',
             timeLabel: start == null ? '--:--' : meetingTimeLabel(start),
+            onTap: (link != null && link.isNotEmpty)
+                ? () => _openEventLink(link)
+                : null,
           ),
         ),
       );
     }
+  }
+
+  Future<void> _openEventLink(String link) async {
+    final uri = Uri.tryParse(link);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   void _groupPast(BuildContext context, List<Widget> rows) {
