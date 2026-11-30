@@ -28,6 +28,7 @@ class GuardRoutes extends GetMiddleware {
       AppRoutes.mediaPlaylist,
       AppRoutes.audioPlayer,
       AppRoutes.videoPlayer,
+      AppRoutes.agenda,
     ];
 
     const authFlowRoutes = [
