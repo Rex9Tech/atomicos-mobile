@@ -560,8 +560,30 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                     height: 44,
                     width: 44,
                     decoration: BoxDecoration(
-                      color: colors.primary,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.lerp(colors.primary, Colors.white, 0.16) ??
+                              colors.primary,
+                          colors.primary,
+                          Color.lerp(colors.primary, Colors.black, 0.14) ??
+                              colors.primary,
+                        ],
+                      ),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.24),
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        ...colors.neumoShadowSoft,
+                        BoxShadow(
+                          color: colors.primary.withValues(alpha: 0.28),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: Icon(
                       controller.isPlaying.value

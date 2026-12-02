@@ -204,12 +204,19 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                           ],
                         ),
                         child: Center(
-                          child: AnimatedRotation(
-                            turns: _isOpen ? 0.125 : 0.0,
+                          child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
+                            transitionBuilder: (child, animation) =>
+                                ScaleTransition(
+                              scale: animation,
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              ),
+                            ),
                             child: Icon(
-                              Design.icons.add,
+                              _isOpen ? Design.icons.close : Design.icons.brain,
+                              key: ValueKey(_isOpen),
                               size: 26,
                               color: _isOpen
                                   ? colors.textPrimary

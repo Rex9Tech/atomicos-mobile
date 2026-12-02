@@ -45,6 +45,7 @@ class AppIcons {
   IconData get attachment => Icons.attach_file_rounded;
   IconData get note => Icons.sticky_note_2_outlined;
   IconData get sparkles => Icons.auto_awesome_rounded;
+  IconData get brain => Icons.psychology_rounded;
   IconData get audioWave => Icons.graphic_eq_rounded;
   IconData get pause => Icons.pause_rounded;
   IconData get clock => Icons.access_time_rounded;

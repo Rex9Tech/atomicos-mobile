@@ -43,13 +43,21 @@ class _MoleculePageState extends State<MoleculePage> {
 
     return AppPage(
       backgroundColor: colors.background,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildHeader(context),
-          SizedBox(height: Design.spacing.md),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.md,
+              Design.spacing.screenPadding,
+              0,
+            ),
+            child: _buildHeader(context),
+          ),
+          SizedBox(height: Design.spacing.sm),
           Expanded(child: Obx(() => _buildBody(context))),
-          SizedBox(height: Design.spacing.md),
           _buildBottomDock(context),
         ],
       ),
@@ -75,6 +83,20 @@ class _MoleculePageState extends State<MoleculePage> {
           ),
         ),
         SizedBox(width: Design.spacing.md),
+        AppNeumoSurface(
+          circle: true,
+          soft: true,
+          width: 40,
+          height: 40,
+          padding: EdgeInsets.zero,
+          color: colors.primary.withValues(alpha: 0.12),
+          child: Icon(
+            Design.icons.molecule,
+            size: Design.spacing.iconSmall,
+            color: colors.primary,
+          ),
+        ),
+        SizedBox(width: Design.spacing.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,7 +109,7 @@ class _MoleculePageState extends State<MoleculePage> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Obx(
                 () => Text(
                   (controller.atoms.length == 1
@@ -131,16 +153,18 @@ class _MoleculePageState extends State<MoleculePage> {
           return false;
         },
         child: ListView.separated(
-          // Same viewport clipping rule as the workspace lists: cards must not
-          // paint over the pinned header.
+          // Full-width viewport with inner horizontal padding so neumorphic
+          // side shadows on every AtomCard render cleanly without clipping.
           clipBehavior: Clip.hardEdge,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.only(
-            top: Design.spacing.md,
-            bottom: Design.spacing.xxl,
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.md,
+            Design.spacing.screenPadding,
+            Design.spacing.xxl,
           ),
           itemCount: atoms.length + (controller.hasMore.value ? 1 : 0),
-          separatorBuilder: (_, index) => SizedBox(height: Design.spacing.lg),
+          separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
           itemBuilder: (context, index) {
             if (index == atoms.length) {
               return _buildLoadMoreFooter(context);
@@ -173,7 +197,13 @@ class _MoleculePageState extends State<MoleculePage> {
   }
 
   Widget _buildLoading(BuildContext context) {
-    return const AppSkeletonList(itemCount: 3, itemHeight: 132);
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.screenPadding,
+        vertical: Design.spacing.md,
+      ),
+      child: const AppSkeletonList(itemCount: 3, itemHeight: 132),
+    );
   }
 
   Widget _buildEmpty(BuildContext context) {
@@ -181,32 +211,44 @@ class _MoleculePageState extends State<MoleculePage> {
 
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: Design.spacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Design.icons.emptyBox,
-              size: 44,
-              color: colors.textMuted,
-            ),
-            SizedBox(height: Design.spacing.md),
-            Text(
-              AppLocales.molecule.empty.tr,
-              textAlign: TextAlign.center,
-              style: context.typo.labelLarge.copyWith(
-                fontWeight: FontWeight.w700,
+        padding: EdgeInsets.symmetric(horizontal: Design.spacing.screenPadding),
+        child: AppNeumoSurface(
+          radius: Design.spacing.radiusXLarge,
+          padding: EdgeInsets.all(Design.spacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppNeumoSurface(
+                circle: true,
+                soft: true,
+                width: 56,
+                height: 56,
+                padding: EdgeInsets.zero,
+                color: colors.primary.withValues(alpha: 0.12),
+                child: Icon(
+                  Design.icons.emptyBox,
+                  size: 28,
+                  color: colors.primary,
+                ),
               ),
-            ),
-            SizedBox(height: Design.spacing.xs),
-            Text(
-              AppLocales.molecule.emptySub.tr,
-              textAlign: TextAlign.center,
-              style: context.typo.bodySmall.copyWith(
-                color: colors.textSecondary,
+              SizedBox(height: Design.spacing.md),
+              Text(
+                AppLocales.molecule.empty.tr,
+                textAlign: TextAlign.center,
+                style: context.typo.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+              SizedBox(height: Design.spacing.xs),
+              Text(
+                AppLocales.molecule.emptySub.tr,
+                textAlign: TextAlign.center,
+                style: context.typo.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -217,63 +259,62 @@ class _MoleculePageState extends State<MoleculePage> {
 
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: Design.spacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Design.icons.warning, size: 44, color: colors.textMuted),
-            SizedBox(height: Design.spacing.md),
-            Text(
-              AppLocales.molecule.loadFailed.tr,
-              textAlign: TextAlign.center,
-              style: context.typo.labelLarge.copyWith(
-                fontWeight: FontWeight.w700,
+        padding: EdgeInsets.symmetric(horizontal: Design.spacing.screenPadding),
+        child: AppNeumoSurface(
+          radius: Design.spacing.radiusXLarge,
+          padding: EdgeInsets.all(Design.spacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Design.icons.warning, size: 40, color: colors.textMuted),
+              SizedBox(height: Design.spacing.md),
+              Text(
+                AppLocales.molecule.loadFailed.tr,
+                textAlign: TextAlign.center,
+                style: context.typo.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            SizedBox(height: Design.spacing.xs),
-            Text(
-              AppLocales.molecule.loadFailedSub.tr,
-              textAlign: TextAlign.center,
-              style: context.typo.bodySmall.copyWith(
-                color: colors.textSecondary,
+              SizedBox(height: Design.spacing.xs),
+              Text(
+                AppLocales.molecule.loadFailedSub.tr,
+                textAlign: TextAlign.center,
+                style: context.typo.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
-            ),
-            SizedBox(height: Design.spacing.lg),
-            SizedBox(
-              width: 180,
-              height: Design.spacing.buttonHeight,
-              child: ElevatedButton(
-                onPressed: controller.reload,
-                child: Text(AppLocales.atom.retry.tr),
+              SizedBox(height: Design.spacing.lg),
+              SizedBox(
+                width: 180,
+                child: AppButton(
+                  text: AppLocales.atom.retry.tr,
+                  onPressed: controller.reload,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  /// Hands the whole molecule — every atom inside it — to the AI.
+  /// Hands the whole neuron — every atom inside it — to the AI.
   Widget _buildBottomDock(BuildContext context) {
-    final colors = context.colors;
-
-    return AppNeumoSurface(
-      radius: Design.spacing.radiusXLarge,
-      padding: EdgeInsets.all(Design.spacing.sm),
-      child: SizedBox(
-        height: Design.spacing.buttonHeight,
-        child: ElevatedButton.icon(
-          onPressed: () => AppRoutes.toAi(
-            mode: 'ask',
-            moleculeId: controller.moleculeId,
-            moleculeName: controller.moleculeName,
-          ),
-          icon: Icon(
-            Design.icons.sparkles,
-            size: Design.spacing.iconSmall,
-            color: colors.onPrimary,
-          ),
-          label: Text(AppLocales.molecule.ask.tr),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.screenPadding,
+        Design.spacing.sm,
+        Design.spacing.screenPadding,
+        Design.spacing.lg,
+      ),
+      child: AppButton(
+        text: AppLocales.molecule.ask.tr,
+        icon: Design.icons.sparkles,
+        isExpanded: true,
+        onPressed: () => AppRoutes.toAi(
+          mode: 'ask',
+          moleculeId: controller.moleculeId,
+          moleculeName: controller.moleculeName,
         ),
       ),
     );
