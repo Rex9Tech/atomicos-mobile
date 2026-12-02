@@ -463,7 +463,7 @@ class AiController extends GetxController {
       // note so the skeleton stays small and the water-filling below can
       // always give every atom real content.
       final noteCap =
-          (12000 ~/ (atoms.length < 1 ? 1 : atoms.length)).clamp(120, 1500).toInt();
+          (12000 ~/ (atoms.isEmpty ? 1 : atoms.length)).clamp(120, 1500).toInt();
       String capNote(String? note) {
         final trimmed = (note ?? '').trim();
         if (trimmed.isEmpty) return '';

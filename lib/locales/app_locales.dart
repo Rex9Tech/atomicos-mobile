@@ -61,6 +61,8 @@ class _MoleculeLocales {
   final seeAll = 'molecule.seeAll';
   final inlineEmpty = 'molecule.inlineEmpty';
   final open = 'molecule.open';
+  final collapse = 'molecule.collapse';
+  final expand = 'molecule.expand';
   final loadFailed = 'molecule.loadFailed';
   final loadFailedSub = 'molecule.loadFailedSub';
 }

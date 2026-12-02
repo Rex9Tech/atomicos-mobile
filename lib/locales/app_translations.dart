@@ -628,6 +628,8 @@ class AppTranslations extends Translations {
       AppLocales.molecule.seeAll: 'See all @count atoms',
       AppLocales.molecule.inlineEmpty: 'No atoms here yet',
       AppLocales.molecule.open: 'Open neuron',
+      AppLocales.molecule.collapse: 'Collapse',
+      AppLocales.molecule.expand: 'Expand',
       AppLocales.molecule.loadFailed: 'Could not load this neuron',
       AppLocales.molecule.loadFailedSub:
           'Check your connection and try again.',
@@ -1578,6 +1580,8 @@ class AppTranslations extends Translations {
       AppLocales.molecule.seeAll: 'အက်တမ် @count ခုလုံး ကြည့်ပါ',
       AppLocales.molecule.inlineEmpty: 'အက်တမ် မရှိသေးပါ',
       AppLocales.molecule.open: 'နျူရွန် ဖွင့်ပါ',
+      AppLocales.molecule.collapse: 'ခေါက်သိမ်းပါ',
+      AppLocales.molecule.expand: 'ချဲ့ပါ',
       AppLocales.molecule.loadFailed: 'ဤနျူရွန်ကို မဖွင့်နိုင်ပါ',
       AppLocales.molecule.loadFailedSub: 'ချိတ်ဆက်မှု စစ်ပြီး ထပ်စမ်းပါ။',
       AppLocales.create.pickSourceHint:

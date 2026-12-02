@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
@@ -541,110 +542,167 @@ class _MoleculeCard extends StatelessWidget {
       final expanded = home.expandedMolecules.contains(molecule.id);
       final loading = home.loadingMolecules.contains(molecule.id);
       final atoms = home.moleculeAtoms[molecule.id] ?? const <AtomModel>[];
+      final hasAtoms = molecule.atomsCount > 0;
 
-      return InkWell(
-        onTap: () => home.toggleMolecule(molecule.id),
-        onLongPress: () => _showMoleculeActions(context),
-        borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
-        child: AppNeumoSurface(
-          radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.lg,
-            vertical: Design.spacing.md,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  AppNeumoSurface(
-                    circle: true,
-                    soft: true,
-                    width: 40,
-                    height: 40,
-                    padding: EdgeInsets.zero,
-                    color: colors.primary.withValues(alpha: 0.12),
-                    child: Icon(
-                      Design.icons.molecule,
-                      size: Design.spacing.iconSmall,
-                      color: colors.primary,
+      void openNeuron() => AppRoutes.toMolecule(
+        moleculeId: molecule.id,
+        moleculeName: molecule.name,
+      );
+
+      return AppNeumoSurface(
+        radius: Design.spacing.radiusXLarge,
+        padding: EdgeInsets.symmetric(
+          horizontal: Design.spacing.lg,
+          vertical: Design.spacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                // Main card header: tap opens the Neuron, long-press opens quick actions.
+                Expanded(
+                  child: InkWell(
+                    onTap: openNeuron,
+                    onLongPress: () => _showMoleculeActions(context),
+                    borderRadius: BorderRadius.circular(
+                      Design.spacing.radiusLarge,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          AppNeumoSurface(
+                            circle: true,
+                            soft: true,
+                            width: 40,
+                            height: 40,
+                            padding: EdgeInsets.zero,
+                            color: colors.primary.withValues(alpha: 0.12),
+                            child: Icon(
+                              Design.icons.molecule,
+                              size: Design.spacing.iconSmall,
+                              color: colors.primary,
+                            ),
+                          ),
+                          SizedBox(width: Design.spacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  molecule.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.typo.labelLarge.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  (molecule.atomsCount == 1
+                                          ? AppLocales.molecule.atomsCountOne
+                                          : AppLocales.molecule.atomsCount)
+                                      .trParams({
+                                    'count': '${molecule.atomsCount}',
+                                  }),
+                                  style: context.typo.caption.copyWith(
+                                    color: colors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(width: Design.spacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                SizedBox(width: Design.spacing.sm),
+                // Single unambiguous trailing control:
+                // - When the neuron has atoms: a compact pill that toggles
+                //   the inline atom preview (expand / collapse).
+                // - When empty: a subtle chevron indicating tap-to-open.
+                if (hasAtoms)
+                  AppNeumoPressable(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      home.toggleMolecule(molecule.id);
+                    },
+                    soft: true,
+                    radius: 999,
+                    color: expanded
+                        ? colors.primary.withValues(alpha: 0.14)
+                        : null,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    semanticLabel: expanded
+                        ? AppLocales.molecule.collapse.tr
+                        : AppLocales.molecule.expand.tr,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          molecule.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.typo.labelLarge.copyWith(
+                          '${molecule.atomsCount}',
+                          style: context.typo.caption.copyWith(
+                            color: expanded
+                                ? colors.primary
+                                : colors.textSecondary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(height: 2),
-                        Text(
-                          (molecule.atomsCount == 1
-                                  ? AppLocales.molecule.atomsCountOne
-                                  : AppLocales.molecule.atomsCount)
-                              .trParams({
-                            'count': '${molecule.atomsCount}',
-                          }),
-                          style: context.typo.caption.copyWith(
-                            color: colors.textMuted,
+                        const SizedBox(width: 4),
+                        AnimatedRotation(
+                          turns: expanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          child: Icon(
+                            Design.icons.chevronDown,
+                            size: 16,
+                            color: expanded
+                                ? colors.primary
+                                : colors.textSecondary,
                           ),
                         ),
                       ],
                     ),
+                  )
+                else
+                  Icon(
+                    Design.icons.rightArrow,
+                    size: Design.spacing.iconSmall,
+                    color: colors.textMuted,
                   ),
-                  AppNeumoPressable(
-                    onTap: () => AppRoutes.toMolecule(
-                      moleculeId: molecule.id,
-                      moleculeName: molecule.name,
-                    ),
-                    circle: true,
-                    soft: true,
-                    width: 40,
-                    height: 40,
-                    padding: EdgeInsets.zero,
-                    semanticLabel: AppLocales.molecule.open.tr,
-                    child: Icon(
-                      Design.icons.rightArrow,
-                      size: Design.spacing.iconSmall,
-                      color: colors.primary,
-                    ),
-                  ),
-                  SizedBox(width: Design.spacing.sm),
-                  AnimatedRotation(
-                    turns: expanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Icon(
-                      Design.icons.chevronDown,
-                      size: Design.spacing.iconSmall,
-                      color: colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: expanded
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: _expandedAtoms(
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: expanded
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(top: Design.spacing.md),
+                          child: Divider(
+                            height: 1,
+                            color: colors.divider.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        ..._expandedAtoms(
                           context,
                           home,
                           loading,
                           atoms,
                         ),
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
-            ],
-          ),
+                      ],
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
         ),
       );
     });
@@ -713,13 +771,24 @@ class _MoleculeCard extends StatelessWidget {
       ),
       borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
-        child: Text(
-          label ?? AppLocales.molecule.open.tr,
-          style: context.typo.labelMedium.copyWith(
-            color: colors.primary,
-            fontWeight: FontWeight.w700,
-          ),
+        padding: EdgeInsets.only(top: Design.spacing.sm, bottom: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label ?? AppLocales.molecule.open.tr,
+              style: context.typo.labelMedium.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Design.icons.rightArrow,
+              size: 15,
+              color: colors.primary,
+            ),
+          ],
         ),
       ),
     );
