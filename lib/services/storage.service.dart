@@ -265,5 +265,9 @@ class StorageService extends GetxService {
   // ============================================================
   // UTILITY
   // ============================================================
-  void clearAll() => _box.erase();
+  void clearAll() {
+    final introSeen = getWelcomeIntroSeen();
+    _box.erase();
+    if (introSeen) setWelcomeIntroSeen(true);
+  }
 }

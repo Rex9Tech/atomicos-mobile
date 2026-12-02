@@ -74,7 +74,7 @@ void main() {
     expect(context, contains('Molecule cat-1'));
     expect(context, contains('contains 1 atom;'), reason: 'count missing');
     // TOON table: header row + one CSV-style row per atom.
-    expect(context, contains('atoms[1]{title,source,content}:'));
+    expect(context, contains('atoms[1]{title,source,note,content}:'));
     expect(context, contains('Alpha,note,alpha note'));
     expect(fakeHome.requestedCategoryIds, contains('cat-1'));
   });

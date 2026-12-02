@@ -53,7 +53,13 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppPage(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && Get.isRegistered<StorageService>()) {
+          Get.find<StorageService>().setWelcomeIntroSeen(true);
+        }
+      },
+      child: AppPage(
       backgroundColor: colors.background,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,6 +169,7 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
             ),
         ],
       ),
+    ),
     );
   }
 }

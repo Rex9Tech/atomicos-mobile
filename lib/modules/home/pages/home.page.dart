@@ -9,14 +9,14 @@ import 'package:rexone_mobile/services/services.dart';
 
 import '../../auth/auth.dart';
 import '../../setting/helpers/google_calendar_connect.helper.dart';
-import '../../search/search.dart';
 import '../controllers/home.controller.dart';
 import '../data/models/models.dart';
+import '../widgets/home_speed_dial.dart';
 import '../widgets/meetings_block.dart';
 import 'widgets/notification_bell.dart';
 
-/// The workspace home: the user's molecules. Each molecule card opens that
-/// molecule's atoms; the list of atoms itself lives on the molecule screen.
+/// The workspace home: the user's neurons. Each neuron card opens that
+/// neuron's atoms; the list of atoms itself lives on the neuron screen.
 class HomePage extends GetView<AuthController> {
   const HomePage({super.key});
 
@@ -26,18 +26,38 @@ class HomePage extends GetView<AuthController> {
 
     return AppPage(
       backgroundColor: colors.background,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: EdgeInsets.zero,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          _buildTopBar(context),
-          SizedBox(height: Design.spacing.md),
-          _buildGreeting(context),
-          SizedBox(height: Design.spacing.md),
-          _buildSearchBar(context),
-          SizedBox(height: Design.spacing.md),
-          Expanded(child: _buildWorkspaceBody(context)),
-          SizedBox(height: Design.spacing.md),
-          _buildBottomDock(context),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  Design.spacing.screenPadding,
+                  Design.spacing.md,
+                  Design.spacing.screenPadding,
+                  0,
+                ),
+                child: _buildTopBar(context),
+              ),
+              SizedBox(height: Design.spacing.md),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: Design.spacing.screenPadding,
+                ),
+                child: _buildGreeting(context),
+              ),
+              SizedBox(height: Design.spacing.sm),
+              Expanded(child: _buildWorkspaceBody(context)),
+            ],
+          ),
+          HomeSpeedDial(
+            onNewAtom: () => _showCreateSheet(context),
+            onAskAtom: () => askWithNeuronPicker(),
+            onSearch: AppRoutes.toSearch,
+          ),
         ],
       ),
     );
@@ -112,32 +132,22 @@ class HomePage extends GetView<AuthController> {
         }),
         const NotificationBell(),
         SizedBox(width: Design.spacing.sm),
-        GestureDetector(
-          onTap: AppRoutes.toSettings,
-          child: Obx(() {
-            final user = controller.currentUser.value;
-            if (user?.photo != null) {
-              return CircleAvatar(
-                radius: 16,
-                backgroundImage: NetworkImage(user!.photo!),
-              );
-            }
+        Obx(() {
+          final user = controller.currentUser.value;
+          final displayName =
+              (user?.name?.trim().isNotEmpty ?? false)
+                  ? user!.name
+                  : (user?.username?.trim().isNotEmpty ?? false)
+                  ? user!.username
+                  : user?.email;
 
-            return AppNeumoSurface(
-              circle: true,
-              soft: true,
-              width: 32,
-              height: 32,
-              padding: EdgeInsets.zero,
-              color: colors.primary.withValues(alpha: 0.12),
-              child: Icon(
-                Design.icons.person,
-                size: Design.spacing.iconSmall,
-                color: colors.primary,
-              ),
-            );
-          }),
-        ),
+          return AppAvatar(
+            url: user?.photo,
+            name: displayName,
+            radius: 16,
+            onTap: AppRoutes.toSettings,
+          );
+        }),
       ],
     );
   }
@@ -170,47 +180,6 @@ class HomePage extends GetView<AuthController> {
         ],
       );
     });
-  }
-
-  /// Tapping the bar opens the dedicated search screen; the pill morphs across
-  /// with its hero tag while the route fades.
-  Widget _buildSearchBar(BuildContext context) {
-    final colors = context.colors;
-
-    return GestureDetector(
-      onTap: AppRoutes.toSearch,
-      behavior: HitTestBehavior.opaque,
-      child: Hero(
-        tag: kSearchBarHeroTag,
-        child: Material(
-          type: MaterialType.transparency,
-          // The search field is a well, pressed into the page — the one place
-          // the inset pair reads most clearly against the raised cards.
-          child: AppNeumoSurface(
-            depth: ENeumoDepth.inset,
-            radius: Design.spacing.radiusLarge,
-            padding: EdgeInsets.symmetric(
-              horizontal: Design.spacing.md,
-              vertical: Design.spacing.md,
-            ),
-            child: Row(
-              children: [
-                Icon(Design.icons.search, color: colors.textMuted),
-                SizedBox(width: Design.spacing.sm),
-                Expanded(
-                  child: Text(
-                    AppLocales.search.placeholder.tr,
-                    style: context.typo.bodyMedium.copyWith(
-                      color: colors.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildMoleculesHeader(BuildContext context) {
@@ -336,13 +305,15 @@ class HomePage extends GetView<AuthController> {
             molecules.isEmpty;
 
         return ListView(
-          // Keep cards clipped cleanly below the search bar while still
-          // allowing pull-to-refresh even when the list is short.
+          // Full-width viewport with inner horizontal padding so neumorphic
+          // side shadows render cleanly without being clipped at card edges.
           clipBehavior: Clip.hardEdge,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.only(
-            top: Design.spacing.xs,
-            bottom: Design.spacing.xxl,
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.sm,
+            Design.spacing.screenPadding,
+            96,
           ),
           children: [
             _buildMeetingsSection(context),
@@ -449,42 +420,6 @@ class HomePage extends GetView<AuthController> {
       subtitle: AppLocales.home.noMoleculesSub.tr,
       primaryLabel: AppLocales.category.createNew.tr,
       onPrimaryTap: () => _showAddMoleculeDialog(context),
-    );
-  }
-
-  Widget _buildBottomDock(BuildContext context) {
-    final colors = context.colors;
-
-    return AppNeumoSurface(
-      radius: Design.spacing.radiusXLarge,
-      padding: EdgeInsets.all(Design.spacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextButton.icon(
-              onPressed: () async {
-                await askWithNeuronPicker();
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: colors.textSecondary,
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-              ),
-              icon: Icon(Design.icons.sparkles, size: Design.spacing.iconSmall),
-              label: Text(AppLocales.home.askAtom.tr),
-            ),
-          ),
-          SizedBox(width: Design.spacing.sm),
-          Expanded(
-            child: SizedBox(
-              height: Design.spacing.buttonHeight,
-              child: ElevatedButton(
-                onPressed: () => _showCreateSheet(context),
-                child: Text(AppLocales.home.newAtom.tr),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

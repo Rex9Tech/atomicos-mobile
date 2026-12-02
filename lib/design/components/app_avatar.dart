@@ -22,12 +22,15 @@ class AppAvatar extends StatelessWidget {
   });
 
   String get _initials {
-    if (name == null || name!.trim().isEmpty) return '';
-    final parts = name!.trim().split(RegExp(r'\s+'));
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isEmpty) return '';
+    final parts = trimmed.split(RegExp(r'\s+'));
     if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+      final first = parts[0].characters.first;
+      final second = parts[1].characters.first;
+      return '$first$second'.toUpperCase();
     }
-    return parts[0][0].toUpperCase();
+    return parts[0].characters.take(2).toString().toUpperCase();
   }
 
   @override

@@ -244,27 +244,49 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
   @override
   Widget build(BuildContext context) {
     final isEnabled = widget.onPressed != null;
+    final colors = context.colors;
+    final base = colors.primary;
+    final lighter = Color.lerp(base, Colors.white, 0.16) ?? base;
+    final darker = Color.lerp(base, Colors.black, 0.14) ?? base;
 
     return AnimatedScale(
       scale: (_isPressed && isEnabled) ? 0.97 : 1.0,
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: isEnabled
-              ? (_isPressed
-                    ? Design.colors.primary.withValues(alpha: 0.9)
-                    : Design.colors.primary)
-              : Design.colors.primary.withValues(alpha: 0.4),
+          gradient: isEnabled
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _isPressed
+                      ? [darker, base, lighter]
+                      : [lighter, base, darker],
+                )
+              : null,
+          color: isEnabled ? null : base.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+          border: isEnabled
+              ? Border.all(
+                  color: Colors.white.withValues(alpha: _isPressed ? 0.10 : 0.24),
+                  width: 1,
+                )
+              : null,
           boxShadow: isEnabled
               ? (_isPressed
-                    ? Design.colors.shadows.neon
-                    : [
+                    ? [
                         BoxShadow(
-                          color: Design.colors.primary.withValues(alpha: 0.30),
+                          color: Colors.black.withValues(alpha: 0.28),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : [
+                        ...colors.neumoShadowSoft,
+                        BoxShadow(
+                          color: base.withValues(alpha: 0.28),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -290,12 +312,19 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
                 child: DefaultTextStyle(
                   style: Design.typo.button.copyWith(
                     color: isEnabled
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.6),
+                        ? colors.onPrimary
+                        : colors.onPrimary.withValues(alpha: 0.6),
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+                    letterSpacing: 0.8,
                   ),
-                  child: widget.child,
+                  child: IconTheme(
+                    data: IconThemeData(
+                      color: isEnabled
+                          ? colors.onPrimary
+                          : colors.onPrimary.withValues(alpha: 0.6),
+                    ),
+                    child: widget.child,
+                  ),
                 ),
               ),
             ),

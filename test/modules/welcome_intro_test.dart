@@ -38,7 +38,7 @@ void main() {
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Molecules keep Atoms together'), findsOneWidget);
+    expect(find.text('Neurons keep Atoms together'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();

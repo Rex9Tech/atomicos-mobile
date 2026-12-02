@@ -597,6 +597,10 @@ class _AtomLocales {
   final setMeetingDate = 'atom.setMeetingDate';
   final setCategory = 'atom.setCategory';
   final addFiles = 'atom.addFiles';
+  final addFromPhotos = 'atom.addFromPhotos';
+  final addFromPhotosSub = 'atom.addFromPhotosSub';
+  final addFromFiles = 'atom.addFromFiles';
+  final addFromFilesSub = 'atom.addFromFilesSub';
   final name = 'atom.name';
 
   final title = 'atom.title';

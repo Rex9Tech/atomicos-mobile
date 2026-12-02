@@ -49,10 +49,23 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     );
   }
 
-  /// Shows the first-run welcome intro exactly once per install — the
-  /// friendly "what is an Atom/Molecule" explainer with a guided action.
+  /// Shows the first-run welcome intro strictly once for first-time users:
+  /// - Skips if already seen on this device.
+  /// - Skips (and marks seen) for returning users who already have atoms.
+  /// - Marks seen immediately on open so back-navigation or re-init never
+  ///   replays the onboarding screen.
   Future<void> _maybeShowWelcomeIntro() async {
     if (_storage.getWelcomeIntroSeen()) return;
+    if (Get.currentRoute == AppRoutes.welcomeIntro) return;
+
+    // Returning user logging in on a fresh install already has atoms — skip
+    // onboarding and persist the flag so they never see it.
+    if (recentAtoms.isNotEmpty) {
+      _storage.setWelcomeIntroSeen(true);
+      return;
+    }
+
+    _storage.setWelcomeIntroSeen(true);
     AppRoutes.toWelcomeIntro();
   }
 

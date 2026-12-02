@@ -397,7 +397,7 @@ void main() {
         final request = fakeAi.lastChatRequest;
         expect(request, isNotNull);
         expect(request!.context, isNotNull);
-        expect(request.context, contains('molecule "Work"'));
+        expect(request.context, contains('neuron "Work"'));
         expect(request.context, contains('Standup notes'));
         expect(request.context, contains('Launch plan'));
         expect(fakeHome.requestedCategoryIds, contains('mol-1'));

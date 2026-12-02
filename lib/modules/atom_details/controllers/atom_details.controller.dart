@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:rexone_mobile/constants/constants.dart';
@@ -572,9 +573,11 @@ class AtomDetailsController extends GetxController {
 
   // ===== Supporting files =====
 
-  /// Picks a file, uploads it, then attaches it to this atom
-  /// (`POST /v1/media/upload` → `POST /v1/atoms/:id/assets`).
-  Future<void> addAttachment() async {
+  /// Picks a document/file via the system file browser, uploads it, and
+  /// attaches it to this atom (`POST /v1/media/upload` → `POST /v1/atoms/:id/assets`).
+  Future<void> addAttachment() => addAttachmentFromFiles();
+
+  Future<void> addAttachmentFromFiles() async {
     if (isUploadingAsset.value) return;
     final id = atomId.value;
     if (id == null || id.isEmpty) return;
@@ -589,17 +592,52 @@ class AtomDetailsController extends GetxController {
       return;
     }
 
+    await _enqueueAttachment(atomId: id, filePath: path, filename: picked.name);
+  }
+
+  /// Picks a photo or video from the device Photo Library (essential on iOS,
+  /// where the system Files picker does not browse Photos).
+  Future<void> addAttachmentFromPhotos() async {
+    if (isUploadingAsset.value) return;
+    final id = atomId.value;
+    if (id == null || id.isEmpty) return;
+
+    try {
+      final picked = await ImagePicker().pickMedia();
+      if (picked == null) return;
+      final path = picked.path;
+      if (path.isEmpty) {
+        AppSnackbar.info(AppLocales.common.noFilePath.tr);
+        return;
+      }
+
+      await _enqueueAttachment(
+        atomId: id,
+        filePath: path,
+        filename: picked.name,
+      );
+    } catch (error) {
+      debugPrint('📎 [AtomDetailsController] addAttachmentFromPhotos error: $error');
+      AppSnackbar.error(AppLocales.atom.attachFailed.tr);
+    }
+  }
+
+  Future<void> _enqueueAttachment({
+    required String atomId,
+    required String filePath,
+    required String filename,
+  }) async {
     try {
       // Background queue: the file uploads (and attaches to this atom) while
       // the user keeps moving. The attachment list updates when the socket
       // broadcast lands; a notification reports the result.
       final entry = await Get.find<MediaUploadService>().enqueueUpload(
-        filePath: path,
-        filename: picked.name,
+        filePath: filePath,
+        filename: filename,
         type: AssetKeys.typeAttachment,
         folder: 'atoms',
         followUpType: MediaUploadConstants.followUpAttachToAtom,
-        atomId: id,
+        atomId: atomId,
       );
       if (entry.isFailed) {
         AppSnackbar.error(

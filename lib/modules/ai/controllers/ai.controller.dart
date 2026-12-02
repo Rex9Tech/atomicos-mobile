@@ -412,14 +412,21 @@ class AiController extends GetxController {
     final molecule = contextMolecule.value;
     if (molecule != null) {
       final digest = await _moleculeSnippet(molecule);
-      parts.add('Context — molecule "${molecule.name}":\n$digest');
+      parts.add('Context — neuron "${molecule.name}":\n$digest');
     }
     final atom = contextAtom.value;
     if (atom != null) {
       final snippet = _contextSnippet(atom);
+      final note = atom.note?.trim() ?? '';
+      final payload = <String, Object?>{
+        'title': atom.title,
+        'source': atom.source,
+        if (note.isNotEmpty) 'note': note,
+        'content': snippet,
+      };
       parts.add(
         'Context — atom:\n'
-        '${Toon.encode({'title': atom.title, 'source': atom.source, 'content': snippet})}',
+        '${Toon.encode(payload)}',
       );
     }
     final attachment = attachmentName.value;
@@ -440,21 +447,37 @@ class AiController extends GetxController {
       final atoms = result.records;
       final total = result.pagination?.totalCount ?? atoms.length;
       if (atoms.isEmpty) {
-        return 'The molecule "${molecule.name}" has 0 atoms so far — '
+        return 'The neuron "${molecule.name}" has 0 atoms so far — '
             'it is empty.';
       }
 
       final header = atoms.length < total
-          ? 'The molecule "${molecule.name}" contains $total atoms in '
+          ? 'The neuron "${molecule.name}" contains $total atoms in '
                 'total; the first ${atoms.length} of them follow.'
-          : 'The molecule "${molecule.name}" contains $total atom'
+          : 'The neuron "${molecule.name}" contains $total atom'
                 '${total == 1 ? '' : 's'}; every atom follows.';
+
+      // Notes ride along in the payload, so they must fit the budget too:
+      // long notes made the skeleton exceed _moleculeCharLimit on its own,
+      // which starved every atom's content (rows went out empty). Cap each
+      // note so the skeleton stays small and the water-filling below can
+      // always give every atom real content.
+      final noteCap =
+          (12000 ~/ (atoms.length < 1 ? 1 : atoms.length)).clamp(120, 1500).toInt();
+      String capNote(String? note) {
+        final trimmed = (note ?? '').trim();
+        if (trimmed.isEmpty) return '';
+        return trimmed.length <= noteCap
+            ? trimmed
+            : '${trimmed.substring(0, noteCap)}…';
+      }
 
       List<Map<String, Object?>> rows(List<String> bodies) => [
         for (var i = 0; i < atoms.length; i++)
           {
             'title': atoms[i].title,
             'source': atoms[i].source,
+            if (capNote(atoms[i].note).isNotEmpty) 'note': capNote(atoms[i].note),
             'content': bodies[i],
           },
       ];
@@ -476,7 +499,7 @@ class AiController extends GetxController {
       return '$header\n\n${Toon.encode({'atoms': rows(bodies)})}';
     } catch (error) {
       debugPrint('🤖 [AiController] molecule snippet error: $error');
-      return '(could not load this molecule\'s atoms)';
+      return '(could not load this neuron\'s atoms)';
     }
   }
 
@@ -526,27 +549,51 @@ class AiController extends GetxController {
   }
 
   /// Short, model-friendly digest of an atom used as conversation context:
-  /// note, summary blocks and transcript, trimmed to a sane length.
+  /// user note, summary blocks, transcript, and attached document text, clearly
+  /// labeled and trimmed to a sane length with the user's note prioritized first.
   String _contextSnippet(AtomModel atom) {
-    final parts = <String>[];
+    final sections = <String>[];
     final note = atom.note?.trim() ?? '';
-    if (note.isNotEmpty) parts.add(note);
+    if (note.isNotEmpty) {
+      sections.add('Note: $note');
+    }
+
+    final summaryParts = <String>[];
     for (final block in atom.summaryBlocks) {
-      _collectStrings(block, parts);
+      _collectStrings(block, summaryParts);
     }
-    for (final segment in atom.transcriptSegments) {
-      _collectStrings(segment, parts);
-    }
-    // Attached documents (PDF/DOCX/text) ship their extracted text from the
-    // backend — include it so the AI can read uploaded files too.
-    for (final asset in atom.assets) {
-      final text = asset.extractedText?.trim() ?? '';
-      if (text.isNotEmpty) parts.add(text);
-    }
-    final text = parts
+    final summaryText = summaryParts
         .map((part) => part.trim())
         .where((part) => part.isNotEmpty)
         .join(' ');
+    if (summaryText.isNotEmpty) {
+      sections.add('Summary: $summaryText');
+    }
+
+    final transcriptParts = <String>[];
+    for (final segment in atom.transcriptSegments) {
+      _collectStrings(segment, transcriptParts);
+    }
+    final transcriptText = transcriptParts
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .join(' ');
+    if (transcriptText.isNotEmpty) {
+      sections.add('Transcript: $transcriptText');
+    }
+
+    // Attached documents (PDF/DOCX/text) ship their extracted text from the
+    // backend — include it so the AI can read uploaded files too.
+    final assetParts = <String>[];
+    for (final asset in atom.assets) {
+      final text = asset.extractedText?.trim() ?? '';
+      if (text.isNotEmpty) assetParts.add(text);
+    }
+    if (assetParts.isNotEmpty) {
+      sections.add('Attachment: ${assetParts.join(' ')}');
+    }
+
+    final text = sections.join('\n');
     if (text.length <= _contextCharLimit) return text;
     return '${text.substring(0, _contextCharLimit)}…';
   }

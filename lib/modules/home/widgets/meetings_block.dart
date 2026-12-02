@@ -14,14 +14,55 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models/models.dart';
 
-/// Countdown label for the next meeting: "in 2h 15m" / "starting soon".
+const _shortMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// Compact user-friendly date label: "Dec 5" (or "Jan 4, 2027" for another year).
+String meetingDateLabel(DateTime date, DateTime now) {
+  final month = _shortMonths[date.month - 1];
+  if (date.year != now.year) {
+    return '$month ${date.day}, ${date.year}';
+  }
+  return '$month ${date.day}';
+}
+
+/// User-friendly label for the next meeting chip:
+/// - < 15 min away       -> "starting soon"
+/// - Tomorrow (next day) -> "Tomorrow"
+/// - Within 24h (today)  -> "in 2h 15m" / "in 2h" / "in 40m"
+/// - Further out         -> meeting date ("Dec 5" / "Jan 4, 2027")
 String meetingCountdown(DateTime start, DateTime now) {
   final diff = start.difference(now);
   if (diff.inMinutes < 15) return AppLocales.home.startingSoon.tr;
-  final hours = diff.inHours;
-  final minutes = diff.inMinutes % 60;
-  final time = hours > 0 ? '${hours}h ${minutes}m' : '${minutes}m';
-  return AppLocales.home.inTime.trParams({'time': time});
+
+  final today = DateTime(now.year, now.month, now.day);
+  final target = DateTime(start.year, start.month, start.day);
+  final dayDiff = target.difference(today).inDays;
+
+  if (dayDiff == 1) return AppLocales.home.tomorrow.tr;
+
+  if (diff.inHours < 24 && dayDiff == 0) {
+    final hours = diff.inHours;
+    final minutes = diff.inMinutes % 60;
+    final time = hours > 0
+        ? (minutes > 0 ? '${hours}h ${minutes}m' : '${hours}h')
+        : '${minutes}m';
+    return AppLocales.home.inTime.trParams({'time': time});
+  }
+
+  return meetingDateLabel(start, now);
 }
 
 /// "14:00" style label for a local DateTime.

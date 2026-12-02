@@ -31,18 +31,44 @@ AtomModel _atom(String id, String title, {bool summarised = true}) {
 }
 
 void main() {
-  testWidgets('meetingCountdown formats upcoming and imminent meetings', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap(const SizedBox()));
-    final now = DateTime(2026, 11, 30, 10, 0);
-    expect(meetingCountdown(DateTime(2026, 11, 30, 12, 15), now), 'in 2h 15m');
-    expect(meetingCountdown(DateTime(2026, 11, 30, 10, 40), now), 'in 40m');
-    expect(
-      meetingCountdown(DateTime(2026, 11, 30, 10, 5), now),
-      'starting soon',
-    );
-  });
+  testWidgets(
+    'meetingCountdown formats imminent, same-day hours, tomorrow, and future dates',
+    (tester) async {
+      await tester.pumpWidget(_wrap(const SizedBox()));
+      final now = DateTime(2026, 11, 30, 10, 0);
+      expect(
+        meetingCountdown(DateTime(2026, 11, 30, 10, 5), now),
+        'starting soon',
+      );
+      expect(meetingCountdown(DateTime(2026, 11, 30, 10, 40), now), 'in 40m');
+      expect(meetingCountdown(DateTime(2026, 11, 30, 12, 0), now), 'in 2h');
+      expect(
+        meetingCountdown(DateTime(2026, 11, 30, 12, 15), now),
+        'in 2h 15m',
+      );
+      // Tomorrow — both within 24h (e.g. evening -> next morning) and > 24h
+      expect(
+        meetingCountdown(
+          DateTime(2026, 12, 1, 9, 0),
+          DateTime(2026, 11, 30, 22, 0),
+        ),
+        'Tomorrow',
+      );
+      expect(
+        meetingCountdown(DateTime(2026, 12, 1, 14, 0), now),
+        'Tomorrow',
+      );
+      // Further out -> meeting date
+      expect(
+        meetingCountdown(DateTime(2026, 12, 5, 15, 0), now),
+        'Dec 5',
+      );
+      expect(
+        meetingCountdown(DateTime(2027, 1, 4, 10, 0), now),
+        'Jan 4, 2027',
+      );
+    },
+  );
 
   testWidgets('past mode renders meeting rows with state chips', (
     tester,

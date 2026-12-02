@@ -355,14 +355,11 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             ],
           ),
         ),
-        SizedBox(height: Design.spacing.lg),
+        SizedBox(height: Design.spacing.md),
         Expanded(
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: Design.spacing.screenPadding,
-            ),
-            child: _buildTabBody(context, atom),
-          ),
+          // Full-width viewport: each tab's scroll view carries its own
+          // horizontal padding so neumorphic side shadows are never clipped.
+          child: _buildTabBody(context, atom),
         ),
       ],
     );
@@ -1056,6 +1053,12 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     final files = controller.attachments;
 
     return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.screenPadding,
+        Design.spacing.xs,
+        Design.spacing.screenPadding,
+        Design.spacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1083,13 +1086,13 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                             height: 20,
                             width: 20,
                             decoration: BoxDecoration(
-                              color: colors.warning,
+                              color: colors.primary,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               Design.icons.add,
                               size: 14,
-                              color: colors.onWarning,
+                              color: colors.onPrimary,
                             ),
                           ),
                         ),
@@ -1125,7 +1128,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           GestureDetector(
             onTap: controller.isUploadingAsset.value
                 ? null
-                : controller.addAttachment,
+                : () => _showAddAssetSourceSheet(context),
             // Upload zone, not a card — it should read as a recess.
             child: AppNeumoSurface(
               depth: ENeumoDepth.inset,
@@ -1148,13 +1151,13 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                       height: 20,
                       width: 20,
                       decoration: BoxDecoration(
-                        color: colors.warning,
+                        color: colors.primary,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Design.icons.add,
                         size: 14,
-                        color: colors.onWarning,
+                        color: colors.onPrimary,
                       ),
                     ),
                   SizedBox(width: Design.spacing.sm),
@@ -1169,6 +1172,124 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Chooser sheet so iOS and Android users can pick either from their
+  /// Photo Library or from the system Files browser.
+  void _showAddAssetSourceSheet(BuildContext context) {
+    final colors = context.colors;
+
+    Get.bottomSheet(
+      AppNeumoSurface(
+        margin: EdgeInsets.all(Design.spacing.sm),
+        radius: Design.spacing.radiusXLarge,
+        padding: EdgeInsets.all(Design.spacing.md),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  height: 4,
+                  width: 44,
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              SizedBox(height: Design.spacing.md),
+              Text(
+                AppLocales.atom.addFiles.tr,
+                style: context.typo.headline4.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: Design.spacing.md),
+              _buildAssetSourceOption(
+                context: context,
+                icon: Icons.photo_library_outlined,
+                title: AppLocales.atom.addFromPhotos.tr,
+                subtitle: AppLocales.atom.addFromPhotosSub.tr,
+                onTap: () {
+                  Get.back();
+                  controller.addAttachmentFromPhotos();
+                },
+              ),
+              SizedBox(height: Design.spacing.sm),
+              _buildAssetSourceOption(
+                context: context,
+                icon: Design.icons.folder,
+                title: AppLocales.atom.addFromFiles.tr,
+                subtitle: AppLocales.atom.addFromFilesSub.tr,
+                onTap: () {
+                  Get.back();
+                  controller.addAttachmentFromFiles();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
+  Widget _buildAssetSourceOption({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final colors = context.colors;
+
+    return AppNeumoPressable(
+      onTap: onTap,
+      radius: Design.spacing.radiusLarge,
+      padding: EdgeInsets.all(Design.spacing.md),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 20, color: colors.primary),
+          ),
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: context.typo.labelLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: context.typo.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Design.icons.rightArrow,
+            size: Design.spacing.iconSmall,
+            color: colors.textMuted,
           ),
         ],
       ),
@@ -1256,11 +1377,26 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               child: Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: colors.primary,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.lerp(colors.primary, Colors.white, 0.16) ??
+                          colors.primary,
+                      colors.primary,
+                      Color.lerp(colors.primary, Colors.black, 0.14) ??
+                          colors.primary,
+                    ],
+                  ),
                   borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.24),
+                    width: 1,
+                  ),
                   boxShadow: [
+                    ...colors.neumoShadowSoft,
                     BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.30),
+                      color: colors.primary.withValues(alpha: 0.28),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -1354,6 +1490,12 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
       color: context.colors.primary,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.xs,
+          Design.spacing.screenPadding,
+          Design.spacing.md,
+        ),
         // Let the card take the scroll view's max width without forcing
         // double.infinity through AppNeumoSurface (that can blow layout).
         child: SizedBox(
@@ -1371,7 +1513,14 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   Widget _emptyState(BuildContext context, String message) {
     final colors = context.colors;
 
-    return AppGlassCard(
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.screenPadding,
+        Design.spacing.xs,
+        Design.spacing.screenPadding,
+        0,
+      ),
+      child: AppGlassCard(
       padding: EdgeInsets.all(Design.spacing.xl),
       radius: Design.spacing.radiusXLarge,
       child: Column(
@@ -1391,6 +1540,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             style: context.typo.bodySmall.copyWith(color: colors.textSecondary),
           ),
         ],
+      ),
       ),
     );
   }

@@ -29,7 +29,7 @@ void main() {
       expect(find.text('RN'), findsOneWidget);
     });
 
-    testWidgets('renders single initial for single-word name', (tester) async {
+    testWidgets('renders first two letters for a single-word name', (tester) async {
       await tester.pumpWidget(
         buildTestableWidget(
           const AppAvatar(
@@ -39,7 +39,7 @@ void main() {
         ),
       );
 
-      expect(find.text('R'), findsOneWidget);
+      expect(find.text('RE'), findsOneWidget);
     });
 
     testWidgets('renders person icon when name and url are null', (tester) async {

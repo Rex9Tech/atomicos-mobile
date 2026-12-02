@@ -883,49 +883,70 @@ class _AiPageState extends State<AiPage> {
   Widget _buildAskComposer(BuildContext context) {
     final colors = context.colors;
 
-    return AppNeumoSurface(
-      radius: Design.spacing.radiusXLarge,
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.screenPadding,
-        Design.spacing.sm,
-        Design.spacing.screenPadding,
-        Design.spacing.screenPadding,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Obx(() {
-              final atom = controller.contextAtom.value;
-              final molecule = controller.contextMolecule.value;
-              final attachment = controller.attachmentName.value;
-              if (molecule == null &&
-                  atom == null &&
-                  (attachment == null || attachment.isEmpty)) {
-                return const SizedBox.shrink();
-              }
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.md,
+          Design.spacing.xs,
+          Design.spacing.md,
+          Design.spacing.sm,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: colors.border.withValues(alpha: 0.65),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Obx(() {
+                final atom = controller.contextAtom.value;
+                final molecule = controller.contextMolecule.value;
+                final attachment = controller.attachmentName.value;
+                final hasContext =
+                    molecule != null ||
+                    atom != null ||
+                    (attachment != null && attachment.isNotEmpty);
 
-              return Padding(
-                padding: EdgeInsets.only(bottom: Design.spacing.sm),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Wrap(
-                    spacing: Design.spacing.sm,
-                    runSpacing: Design.spacing.sm,
+                if (!hasContext) return const SizedBox.shrink();
+
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+                  child: Row(
                     children: [
-                      if (molecule != null)
+                      if (molecule != null) ...[
                         _ComposerChip(
                           icon: Design.icons.molecule,
                           label: molecule.name,
                           onRemove: controller.clearContextMolecule,
                         ),
-                      if (atom != null)
+                        if (atom != null ||
+                            (attachment != null && attachment.isNotEmpty))
+                          const SizedBox(width: 8),
+                      ],
+                      if (atom != null) ...[
                         _ComposerChip(
                           icon: Design.icons.atomAdd,
                           label: atom.title,
                           onRemove: controller.clearContextAtom,
                         ),
+                        if (attachment != null && attachment.isNotEmpty)
+                          const SizedBox(width: 8),
+                      ],
                       if (attachment != null && attachment.isNotEmpty)
                         _ComposerChip(
                           icon: Design.icons.attachment,
@@ -934,94 +955,134 @@ class _AiPageState extends State<AiPage> {
                         ),
                     ],
                   ),
-                ),
-              );
-            }),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _ComposerIconButton(
-                  icon: Design.icons.add,
-                  onTap: () => _showAttachSheet(),
-                ),
-                SizedBox(width: Design.spacing.sm),
-                Expanded(
-                  // The field is a well pressed into the raised composer bar.
-                  child: AppNeumoSurface(
-                    depth: ENeumoDepth.inset,
-                    radius: Design.spacing.radiusXLarge,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.md,
-                      vertical: 10,
+                );
+              }),
+              Obx(() {
+                final hasContext =
+                    controller.contextMolecule.value != null ||
+                    controller.contextAtom.value != null ||
+                    (controller.attachmentName.value?.isNotEmpty ?? false);
+
+                return Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    hasContext ? 8 : 13,
+                    16,
+                    4,
+                  ),
+                  child: TextField(
+                    controller: controller.textController,
+                    onChanged: controller.updateAskDraft,
+                    // Tapping anywhere outside drops the keyboard — testers
+                    // could not dismiss it before sending.
+                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                    textCapitalization: TextCapitalization.sentences,
+                    minLines: 1,
+                    maxLines: 5,
+                    style: context.typo.bodyMedium.copyWith(
+                      color: colors.textPrimary,
+                      height: 1.4,
                     ),
-                    child: TextField(
-                      controller: controller.textController,
-                      onChanged: controller.updateAskDraft,
-                      // Tapping anywhere outside drops the keyboard — testers
-                      // could not dismiss it before sending.
-                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        isCollapsed: true,
-                        filled: true,
-                    fillColor: Colors.transparent,
-                    border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        hintText: AppLocales.ai.composerHint.tr,
-                        hintStyle: context.typo.bodyMedium.copyWith(
-                          color: colors.textMuted,
-                        ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      isCollapsed: true,
+                      filled: true,
+                      fillColor: Colors.transparent,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      hintText: AppLocales.ai.composerHint.tr,
+                      hintStyle: context.typo.bodyMedium.copyWith(
+                        color: colors.textMuted,
+                        height: 1.4,
                       ),
                     ),
                   ),
-                ),
-                SizedBox(width: Design.spacing.sm),
-                Obx(() {
-                  final busy = controller.isProcessing.value;
-                  return GestureDetector(
-                    onTap: busy
-                        ? controller.stopProcessing
-                        : controller.handleSend,
-                    child: busy
-                        ? AppNeumoSurface(
-                            circle: true,
-                            soft: true,
-                            width: 40,
-                            height: 40,
-                            padding: EdgeInsets.zero,
-                            child: Icon(
-                              Design.icons.stop,
-                              size: 18,
-                              color: colors.textPrimary,
-                            ),
-                          )
-                        : Container(
-                            height: 40,
-                            width: 40,
+                );
+              }),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+                child: Row(
+                  children: [
+                    _ComposerIconButton(
+                      icon: Design.icons.add,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        _showAttachSheet();
+                      },
+                    ),
+                    const Spacer(),
+                    Obx(() {
+                      final busy = controller.isProcessing.value;
+                      final hasContent =
+                          controller.askDraft.value.trim().isNotEmpty ||
+                          (controller.attachmentName.value?.isNotEmpty ??
+                              false);
+
+                      return Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: busy
+                              ? () {
+                                  HapticFeedback.lightImpact();
+                                  controller.stopProcessing();
+                                }
+                              : hasContent
+                              ? () {
+                                  HapticFeedback.lightImpact();
+                                  controller.handleSend();
+                                }
+                              : null,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOutCubic,
+                            height: 36,
+                            width: 36,
                             decoration: BoxDecoration(
-                              color: colors.primary,
+                              color: busy
+                                  ? colors.error.withValues(alpha: 0.14)
+                                  : hasContent
+                                  ? colors.primary
+                                  : colors.textPrimary.withValues(alpha: 0.07),
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colors.primary.withValues(alpha: 0.35),
-                                  blurRadius: 10,
-                                ),
-                              ],
+                              border: busy
+                                  ? Border.all(
+                                      color: colors.error.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    )
+                                  : null,
+                              boxShadow: !busy && hasContent
+                                  ? [
+                                      BoxShadow(
+                                        color: colors.primary.withValues(
+                                          alpha: 0.32,
+                                        ),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ]
+                                  : null,
                             ),
                             child: Icon(
-                              Design.icons.send,
-                              size: 18,
-                              color: colors.onPrimary,
+                              busy ? Design.icons.stop : Design.icons.send,
+                              size: 17,
+                              color: busy
+                                  ? colors.error
+                                  : hasContent
+                                  ? colors.onPrimary
+                                  : colors.textMuted,
                             ),
                           ),
-                  );
-                }),
-              ],
-            ),
-          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -3086,25 +3147,30 @@ class _ComposerIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AppNeumoSurface(
-        circle: true,
-        soft: true,
-        width: 40,
-        height: 40,
-        padding: EdgeInsets.zero,
-        child: Icon(
-          icon,
-          size: Design.spacing.iconMedium,
-          color: colors.textSecondary,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: colors.textPrimary.withValues(alpha: 0.06),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            icon,
+            size: 20,
+            color: colors.textSecondary,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Removable chip showing pinned context (an atom) or a picked file.
+/// Removable chip showing pinned context (a neuron, an atom, or a picked file).
 class _ComposerChip extends StatelessWidget {
   const _ComposerChip({
     required this.icon,
@@ -3121,18 +3187,18 @@ class _ComposerChip extends StatelessWidget {
     final colors = context.colors;
 
     return Container(
-      constraints: const BoxConstraints(maxWidth: 240),
-      padding: EdgeInsets.symmetric(horizontal: Design.spacing.sm, vertical: 6),
+      constraints: const BoxConstraints(maxWidth: 220),
+      padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
       decoration: BoxDecoration(
-        color: colors.neumo,
+        color: colors.primary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.30)),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: colors.primary),
-          SizedBox(width: 6),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
@@ -3144,10 +3210,18 @@ class _ComposerChip extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: 6),
+          const SizedBox(width: 4),
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: onRemove,
-            child: Icon(Design.icons.close, size: 14, color: colors.textMuted),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Icon(
+                Design.icons.close,
+                size: 14,
+                color: colors.textSecondary,
+              ),
+            ),
           ),
         ],
       ),
