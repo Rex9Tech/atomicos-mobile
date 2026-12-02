@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
@@ -102,6 +103,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
             icon: controller.captionsVisible.value
                 ? Design.icons.captionsActive
                 : Design.icons.captions,
+            iconColor: controller.captionsVisible.value ? colors.primary : null,
             onTap: () => controller.toggleCaptions(),
           ),
           SizedBox(width: Design.spacing.xs),
@@ -473,31 +475,162 @@ class _CaptionsOffPanel extends StatelessWidget {
     return AppNeumoSurface(
       depth: ENeumoDepth.inset,
       width: double.infinity,
-      padding: EdgeInsets.all(Design.spacing.md),
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.lg,
+        vertical: Design.spacing.xl,
+      ),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Design.icons.captions,
-              size: Design.spacing.iconSmall,
-              color: colors.textMuted,
-            ),
-            SizedBox(height: Design.spacing.xs),
-            Text(
-              AppLocales.recording.captionsOff.tr,
-              textAlign: TextAlign.center,
-              style: context.typo.bodyMedium.copyWith(
-                color: colors.textMuted,
-                height: 1.5,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 270),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppNeumoSurface(
+                circle: true,
+                soft: true,
+                width: 56,
+                height: 56,
+                padding: EdgeInsets.zero,
+                child: Center(
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Design.icons.captions,
+                      size: 22,
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
               ),
+              SizedBox(height: Design.spacing.md),
+              Text(
+                AppLocales.recording.captionsOff.tr,
+                textAlign: TextAlign.center,
+                style: context.typo.bodyMedium.copyWith(
+                  color: colors.textSecondary,
+                  height: 1.5,
+                ),
+              ),
+              SizedBox(height: Design.spacing.lg),
+              _EnableLiveTranscriptButton(
+                label: AppLocales.recording.captionsTurnOn.tr,
+                onTap: onEnable,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tactile neumorphic green pill CTA to turn live captions on from the
+/// recording sheet.
+class _EnableLiveTranscriptButton extends StatefulWidget {
+  const _EnableLiveTranscriptButton({
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_EnableLiveTranscriptButton> createState() =>
+      _EnableLiveTranscriptButtonState();
+}
+
+class _EnableLiveTranscriptButtonState
+    extends State<_EnableLiveTranscriptButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: () {
+        HapticFeedback.lightImpact();
+        widget.onTap();
+      },
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.lg,
+            vertical: Design.spacing.sm + 4,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(colors.primary, Colors.white, 0.14)!,
+                colors.primary,
+                Color.lerp(colors.primary, Colors.black, 0.08)!,
+              ],
             ),
-            SizedBox(height: Design.spacing.md),
-            AppButton(
-              text: AppLocales.recording.captionsTurnOn.tr,
-              onPressed: onEnable,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.28),
+              width: 1,
             ),
-          ],
+            boxShadow: _pressed
+                ? [
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: 0.24),
+                      offset: const Offset(0, 2),
+                      blurRadius: 6,
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: 0.36),
+                      offset: const Offset(0, 6),
+                      blurRadius: 14,
+                      spreadRadius: -2,
+                    ),
+                    BoxShadow(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      offset: const Offset(-2, -2),
+                      blurRadius: 6,
+                    ),
+                  ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Design.icons.captionsActive,
+                size: 18,
+                color: colors.onPrimary,
+              ),
+              SizedBox(width: Design.spacing.xs + 2),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typo.labelLarge.copyWith(
+                    color: colors.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -548,10 +681,15 @@ class _LiveBadge extends StatelessWidget {
 }
 
 class _GlassRoundButton extends StatelessWidget {
-  const _GlassRoundButton({required this.icon, required this.onTap});
+  const _GlassRoundButton({
+    required this.icon,
+    required this.onTap,
+    this.iconColor,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -567,7 +705,7 @@ class _GlassRoundButton extends StatelessWidget {
       child: Icon(
         icon,
         size: Design.spacing.iconSmall,
-        color: colors.textSecondary,
+        color: iconColor ?? colors.textSecondary,
       ),
     );
   }

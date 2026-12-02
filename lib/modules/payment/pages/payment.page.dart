@@ -1,5 +1,6 @@
-// lib/modules/payment/pages/payment_page.dart
+// lib/modules/payment/pages/payment.page.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
@@ -13,42 +14,34 @@ class PaymentPage extends GetView<PaymentController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return AppPage(
       title: AppLocales.payment.plansPricing.tr,
       showBackButton: true,
       showTimeZone: false,
+      backgroundColor: colors.background,
       padding: Design.spacing.zero,
       child: Obx(() {
-        final filterOptions = [
-          AppDropdownOption<String>(
-            value: PaymentController.filterAll,
-            label: AppLocales.payment.allPlans.tr,
-          ),
-          AppDropdownOption<String>(
-            value: PaymentController.filterSubscription,
-            label: AppLocales.payment.subscriptions.tr,
-            icon: Icons.repeat_rounded,
-          ),
-          AppDropdownOption<String>(
-            value: PaymentController.filterOneTime,
-            label: AppLocales.payment.oneTime.tr,
-            icon: Icons.flash_on_rounded,
-          ),
-        ];
-
         final searchHeader = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
+            // Hero header
             Text(
               AppLocales.payment.choosePlan.tr,
-              style: context.typo.headline1,
+              style: context.typo.headline3.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.textPrimary,
+              ),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: Design.spacing.xs),
             Text(
               AppLocales.payment.choosePlanSub.tr,
-              style: context.typo.bodyMedium,
+              style: context.typo.bodyMedium.copyWith(
+                color: colors.textSecondary,
+                height: 1.4,
+              ),
               textAlign: TextAlign.center,
             ),
             Obx(() {
@@ -58,30 +51,66 @@ class PaymentPage extends GetView<PaymentController> {
               final credits =
                   Get.find<AuthController>().currentUser.value?.credits ?? 0;
               return Padding(
-                padding: EdgeInsets.only(top: Design.spacing.sm),
-                child: Text(
-                  AppLocales.payment.creditsLeft.trParams({'count': '$credits'}),
-                  style: context.typo.labelMedium.copyWith(
-                    color: context.colors.primary,
-                    fontWeight: FontWeight.w600,
+                padding: EdgeInsets.only(top: Design.spacing.md),
+                child: Center(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
+                      vertical: Design.spacing.xs + 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.neumo,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: colors.primary.withValues(alpha: 0.22),
+                      ),
+                      boxShadow: colors.neumoShadowSoft,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Design.icons.bolt,
+                            size: 14,
+                            color: colors.primary,
+                          ),
+                        ),
+                        SizedBox(width: Design.spacing.xs + 2),
+                        Text(
+                          AppLocales.payment.creditsLeft.trParams({
+                            'count': '$credits',
+                          }),
+                          style: context.typo.labelLarge.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  textAlign: TextAlign.center,
                 ),
               );
             }),
             SizedBox(height: Design.spacing.lg),
 
-            // Search and Filter Bar
-            AppSearchBar(
+            // Plan filter pills
+            _buildFilterTabs(context),
+            SizedBox(height: Design.spacing.md),
+
+            // Sleek neumorphic search field
+            _PaymentSearchBar(
               hint: AppLocales.payment.searchHint.tr,
               initialQuery: controller.searchQuery.value,
-              onSearchChanged: controller.onSearchChanged,
               isSearching:
                   controller.isLoading.value && controller.items.isNotEmpty,
-              filterOptions: filterOptions,
-              selectedFilterId: controller.selectedFilterId,
-              onFilterChanged: (id) =>
-                  controller.selectFilterId(id ?? PaymentController.filterAll),
+              onSearchChanged: controller.onSearchChanged,
             ),
           ],
         );
@@ -104,10 +133,23 @@ class PaymentPage extends GetView<PaymentController> {
               children: [
                 _buildProductCard(context, controller, product),
                 if (isLast && controller.purchases.isNotEmpty) ...[
-                  SizedBox(height: Design.spacing.xxxl),
-                  Text(
-                    AppLocales.payment.purchases.tr,
-                    style: context.typo.headline3,
+                  SizedBox(height: Design.spacing.xl),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.receipt_long_rounded,
+                        size: 20,
+                        color: colors.primary,
+                      ),
+                      SizedBox(width: Design.spacing.xs + 2),
+                      Text(
+                        AppLocales.payment.purchases.tr,
+                        style: context.typo.headline4.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
                   SizedBox(height: Design.spacing.md),
                   ...controller.purchases.map(
@@ -123,11 +165,51 @@ class PaymentPage extends GetView<PaymentController> {
     );
   }
 
+  Widget _buildFilterTabs(BuildContext context) {
+    final filters = [
+      (
+        id: PaymentController.filterAll,
+        label: AppLocales.payment.allPlans.tr,
+        icon: null,
+      ),
+      (
+        id: PaymentController.filterSubscription,
+        label: AppLocales.payment.subscriptions.tr,
+        icon: Icons.repeat_rounded,
+      ),
+      (
+        id: PaymentController.filterOneTime,
+        label: AppLocales.payment.oneTime.tr,
+        icon: Icons.flash_on_rounded,
+      ),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          for (var i = 0; i < filters.length; i++) ...[
+            if (i > 0) SizedBox(width: Design.spacing.sm),
+            _PaymentFilterPill(
+              label: filters[i].label,
+              icon: filters[i].icon,
+              selected: controller.selectedFilterId == filters[i].id,
+              onTap: () => controller.selectFilterId(filters[i].id),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildProductCard(
     BuildContext context,
     PaymentController controller,
     ProductModel product,
   ) {
+    final colors = context.colors;
     final isFree = product.isFree;
     final hasAccess = controller.hasActiveAccess(product.id);
     final activeSub = controller.getActiveSubscription(product.id);
@@ -137,17 +219,52 @@ class PaymentPage extends GetView<PaymentController> {
     );
     final purchaseCount = controller.getPurchaseCount(product.id);
 
-    return AppCard(
-      margin: EdgeInsets.only(bottom: Design.spacing.lg),
+    return Container(
+      margin: EdgeInsets.only(bottom: Design.spacing.sm),
+      padding: EdgeInsets.all(Design.spacing.lg),
+      decoration: BoxDecoration(
+        color: colors.neumo,
+        borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
+        border: hasAccess
+            ? Border.all(
+                color: colors.primary.withValues(alpha: 0.35),
+                width: 1.2,
+              )
+            : null,
+        boxShadow: colors.neumoShadow,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(product.name, style: context.typo.headline3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      style: context.typo.headline4.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    if (product.description.isNotEmpty) ...[
+                      SizedBox(height: Design.spacing.xs),
+                      Text(
+                        product.description,
+                        style: context.typo.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
+              SizedBox(width: Design.spacing.sm),
               if (isFree && hasAccess)
                 AppBadge(
                   text: AppLocales.payment.claimed.tr,
@@ -177,33 +294,51 @@ class PaymentPage extends GetView<PaymentController> {
                   text: AppLocales.payment.ended.tr,
                   type: BadgeType.error,
                   icon: Design.icons.canceledSubscription,
+                )
+              else
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm + 2,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    product.recurring
+                        ? AppLocales.payment.subscriptions.tr
+                        : AppLocales.payment.oneTime.tr,
+                    style: context.typo.caption.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
             ],
           ),
-          SizedBox(height: Design.spacing.xs),
-          Text(product.description, style: context.typo.bodyMedium),
-          SizedBox(height: Design.spacing.lg),
 
           // Active plan status banner
           if (hasAccess) ...[
+            SizedBox(height: Design.spacing.md),
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: Design.spacing.md,
                 vertical: Design.spacing.sm,
               ),
               decoration: BoxDecoration(
-                color: context.colors.success.withValues(alpha: 0.1),
+                color: colors.success.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
                 border: Border.all(
-                  color: context.colors.success.withValues(alpha: 0.3),
+                  color: colors.success.withValues(alpha: 0.25),
                 ),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.verified_rounded,
-                    color: context.colors.success,
-                    size: 20,
+                    color: colors.success,
+                    size: 18,
                   ),
                   SizedBox(width: Design.spacing.sm),
                   Expanded(
@@ -212,15 +347,15 @@ class PaymentPage extends GetView<PaymentController> {
                       children: [
                         Text(
                           AppLocales.payment.active.tr,
-                          style: context.typo.bodySmall.copyWith(
-                            color: context.colors.success,
-                            fontWeight: FontWeight.bold,
+                          style: context.typo.labelMedium.copyWith(
+                            color: colors.success,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           AppLocales.payment.successDesc.tr,
                           style: context.typo.caption.copyWith(
-                            color: context.colors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -229,29 +364,37 @@ class PaymentPage extends GetView<PaymentController> {
                 ],
               ),
             ),
-            SizedBox(height: Design.spacing.md),
           ],
 
-          // Pricing
+          Divider(
+            height: Design.spacing.xl,
+            color: colors.border.withValues(alpha: 0.5),
+          ),
+
+          // Pricing row
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
                 product.price,
-                style: context.typo.headline1.copyWith(
-                  color: context.colors.primary,
-                  fontWeight: FontWeight.bold,
+                style: context.typo.headline2.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               SizedBox(width: Design.spacing.xs),
               Text(
-                product.recurring ? '/ ${product.periodLabel}' : ' (one-time)',
-                style: context.typo.bodySmall,
+                product.recurring
+                    ? '/ ${product.periodLabel}'
+                    : '· ${AppLocales.payment.oneTime.tr}',
+                style: context.typo.labelMedium.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
             ],
           ),
-          SizedBox(height: Design.spacing.xl),
+          SizedBox(height: Design.spacing.lg),
 
           // Actions
           _buildActionButtons(
@@ -281,17 +424,21 @@ class PaymentPage extends GetView<PaymentController> {
     SubscriptionModel? fullyCanceledSub,
     int purchaseCount,
   ) {
+    final colors = context.colors;
+
     // 1. Free Product Flow
     if (isFree) {
       if (hasAccess) {
         return AppButton(
           type: EButtonType.secondary,
+          isExpanded: true,
           text: AppLocales.payment.claimed.tr,
           onPressed: null,
         );
       }
 
       return AppButton(
+        isExpanded: true,
         text: AppLocales.payment.claimNow.tr,
         onPressed: () => controller.startCheckout(product.id),
       );
@@ -307,6 +454,7 @@ class PaymentPage extends GetView<PaymentController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
+            isExpanded: true,
             text: 'Access Unlocked 🎉',
             onPressed: () {
               AppSnackbar.success(
@@ -317,12 +465,13 @@ class PaymentPage extends GetView<PaymentController> {
           SizedBox(height: Design.spacing.sm),
           Text(
             AppLocales.payment.renewsOn.trParams({'date': periodEnd}),
-            style: context.typo.caption,
+            style: context.typo.caption.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: Design.spacing.xs),
+          SizedBox(height: Design.spacing.sm),
           AppButton(
             type: EButtonType.secondary,
+            isExpanded: true,
             text: AppLocales.payment.cancelSubscription.tr,
             onPressed: () async {
               final ok = await AppDialog.confirm(
@@ -349,6 +498,7 @@ class PaymentPage extends GetView<PaymentController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
+            isExpanded: true,
             text: 'Access Unlocked (Expiring)',
             onPressed: () {
               AppSnackbar.success(
@@ -360,13 +510,15 @@ class PaymentPage extends GetView<PaymentController> {
           Text(
             AppLocales.payment.accessUntil.trParams({'date': periodEnd}),
             style: context.typo.caption.copyWith(
-              color: Design.colors.warning,
+              color: colors.warning,
+              fontWeight: FontWeight.w600,
             ),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: Design.spacing.xs),
+          SizedBox(height: Design.spacing.sm),
           AppButton(
             type: EButtonType.secondary,
+            isExpanded: true,
             text: AppLocales.payment.resumeSubscription.tr,
             onPressed: () => controller.resumeSubscription(canceledSub.id),
           ),
@@ -377,6 +529,7 @@ class PaymentPage extends GetView<PaymentController> {
     // 4. Fully canceled / ended -> Subscribe again
     if (fullyCanceledSub != null) {
       return AppButton(
+        isExpanded: true,
         text: AppLocales.payment.subscribeAgain.tr,
         onPressed: () => controller.startCheckout(product.id),
       );
@@ -388,17 +541,19 @@ class PaymentPage extends GetView<PaymentController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
+            isExpanded: true,
             text: AppLocales.payment.buyAgain.tr,
             onPressed: () => controller.startCheckout(product.id),
           ),
           if (purchaseCount > 0) ...[
-            SizedBox(height: Design.spacing.xs),
+            SizedBox(height: Design.spacing.xs + 2),
             Text(
               purchaseCount > 1
-                  ? AppLocales.payment.purchasedTimes
-                      .trParams({'count': '$purchaseCount'})
+                  ? AppLocales.payment.purchasedTimes.trParams({
+                      'count': '$purchaseCount',
+                    })
                   : AppLocales.payment.purchasedOnce.tr,
-              style: context.typo.caption,
+              style: context.typo.caption.copyWith(color: colors.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -412,16 +567,18 @@ class PaymentPage extends GetView<PaymentController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
+            isExpanded: true,
             text: AppLocales.payment.buyAgain.tr,
             onPressed: () => controller.startCheckout(product.id),
           ),
-          SizedBox(height: Design.spacing.xs),
+          SizedBox(height: Design.spacing.xs + 2),
           Text(
             purchaseCount > 1
-                  ? AppLocales.payment.purchasedTimes
-                      .trParams({'count': '$purchaseCount'})
-                  : AppLocales.payment.purchasedOnce.tr,
-            style: context.typo.caption,
+                ? AppLocales.payment.purchasedTimes.trParams({
+                    'count': '$purchaseCount',
+                  })
+                : AppLocales.payment.purchasedOnce.tr,
+            style: context.typo.caption.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
         ],
@@ -430,36 +587,311 @@ class PaymentPage extends GetView<PaymentController> {
 
     // 7. Default Subscribe / Buy button
     return AppButton(
-      text: product.recurring ? AppLocales.payment.subscribeNow.tr : AppLocales.payment.buyNow.tr,
+      isExpanded: true,
+      text: product.recurring
+          ? AppLocales.payment.subscribeNow.tr
+          : AppLocales.payment.buyNow.tr,
       onPressed: () => controller.startCheckout(product.id),
     );
   }
 
   Widget _buildPurchaseTile(BuildContext context, PurchaseModel p) {
-    return AppCard(
+    final colors = context.colors;
+
+    return AppNeumoSurface(
+      soft: true,
+      radius: Design.spacing.radiusLarge,
       margin: EdgeInsets.only(bottom: Design.spacing.sm),
       padding: EdgeInsets.symmetric(
         horizontal: Design.spacing.md,
-        vertical: Design.spacing.sm,
+        vertical: Design.spacing.md,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.productName ?? AppLocales.payment.paymentLabel.tr, style: context.typo.bodyLarge),
-              if (p.createdAt != null)
-                Text(
-                  AppDateTime.formatLocalDate(p.createdAt),
-                  style: context.typo.caption,
-                ),
-            ],
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              p.paid ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
+              size: 20,
+              color: p.paid ? colors.primary : colors.warning,
+            ),
           ),
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.productName ?? AppLocales.payment.paymentLabel.tr,
+                  style: context.typo.labelLarge.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (p.createdAt != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    AppDateTime.formatLocalDate(p.createdAt),
+                    style: context.typo.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          SizedBox(width: Design.spacing.sm),
           AppBadge(
             text: p.paid ? AppLocales.payment.paid.tr : p.status,
             type: p.paid ? BadgeType.success : BadgeType.warning,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentFilterPill extends StatelessWidget {
+  const _PaymentFilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    if (selected) {
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(colors.primary, Colors.white, 0.14)!,
+                colors.primary,
+                Color.lerp(colors.primary, Colors.black, 0.08)!,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: [
+              BoxShadow(
+                color: colors.primary.withValues(alpha: 0.32),
+                offset: const Offset(0, 4),
+                blurRadius: 10,
+                spreadRadius: -1,
+              ),
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.55),
+                offset: const Offset(-2, -2),
+                blurRadius: 6,
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 15, color: colors.onPrimary),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: context.typo.labelMedium.copyWith(
+                  color: colors.onPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return AppNeumoPressable(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      soft: true,
+      radius: 999,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: 9,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 15, color: colors.textSecondary),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: context.typo.labelMedium.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentSearchBar extends StatefulWidget {
+  const _PaymentSearchBar({
+    required this.hint,
+    required this.initialQuery,
+    required this.isSearching,
+    required this.onSearchChanged,
+  });
+
+  final String hint;
+  final String initialQuery;
+  final bool isSearching;
+  final ValueChanged<String> onSearchChanged;
+
+  @override
+  State<_PaymentSearchBar> createState() => _PaymentSearchBarState();
+}
+
+class _PaymentSearchBarState extends State<_PaymentSearchBar> {
+  late final TextEditingController _textController;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.initialQuery);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PaymentSearchBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialQuery != oldWidget.initialQuery &&
+        _textController.text != widget.initialQuery) {
+      _textController.text = widget.initialQuery;
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final hasQuery = _textController.text.isNotEmpty;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      height: 46,
+      padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: hasQuery
+              ? colors.primary.withValues(alpha: 0.45)
+              : colors.border.withValues(alpha: 0.6),
+          width: hasQuery ? 1.2 : 1,
+        ),
+        boxShadow: colors.neumoShadowSoft,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Design.icons.search,
+            size: 19,
+            color: hasQuery ? colors.primary : colors.textMuted,
+          ),
+          SizedBox(width: Design.spacing.sm),
+          Expanded(
+            child: TextField(
+              controller: _textController,
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              onChanged: (value) {
+                setState(() {});
+                widget.onSearchChanged(value.trim());
+              },
+              cursorColor: colors.primary,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                filled: true,
+                fillColor: Colors.transparent,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: widget.hint,
+                hintStyle: context.typo.bodyMedium.copyWith(
+                  color: colors.textMuted,
+                  height: 1.4,
+                ),
+              ),
+              style: context.typo.bodyMedium.copyWith(
+                color: colors.textPrimary,
+                height: 1.4,
+              ),
+            ),
+          ),
+          if (widget.isSearching)
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: AppLoading(
+                size: LoadingSize.small,
+                color: colors.primary,
+              ),
+            )
+          else if (hasQuery)
+            Material(
+              color: colors.card,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _textController.clear();
+                  setState(() {});
+                  widget.onSearchChanged('');
+                },
+                child: SizedBox(
+                  height: 24,
+                  width: 24,
+                  child: Icon(
+                    Design.icons.close,
+                    size: 14,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

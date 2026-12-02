@@ -343,12 +343,12 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 SizedBox(height: Design.spacing.lg),
                 _buildPlayerCard(context),
               ],
-              if (summaryPending) ...[
-                SizedBox(height: Design.spacing.lg),
-                _buildSummaryPendingCard(context),
-              ] else if (processing) ...[
+              if (processing) ...[
                 SizedBox(height: Design.spacing.lg),
                 _buildProcessingCard(context),
+              ] else if (summaryPending) ...[
+                SizedBox(height: Design.spacing.lg),
+                _buildSummaryPendingCard(context),
               ],
               SizedBox(height: Design.spacing.lg),
               _buildTabs(context, atom),

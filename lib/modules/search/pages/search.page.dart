@@ -1,5 +1,6 @@
 // lib/modules/search/pages/search.page.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
@@ -23,13 +24,22 @@ class SearchPage extends GetView<AtomSearchController> {
 
     return AppPage(
       backgroundColor: colors.background,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildTopBar(context),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.md,
+              Design.spacing.screenPadding,
+              0,
+            ),
+            child: _buildTopBar(context),
+          ),
           SizedBox(height: Design.spacing.md),
           _buildFilterRow(context),
-          SizedBox(height: Design.spacing.md),
+          SizedBox(height: Design.spacing.xs),
           Expanded(child: _buildBody(context)),
         ],
       ),
@@ -45,8 +55,8 @@ class SearchPage extends GetView<AtomSearchController> {
           onTap: Get.back,
           circle: true,
           soft: true,
-          width: 44,
-          height: 44,
+          width: 46,
+          height: 46,
           padding: EdgeInsets.zero,
           child: Icon(
             Design.icons.backArrow,
@@ -67,62 +77,94 @@ class SearchPage extends GetView<AtomSearchController> {
       tag: kSearchBarHeroTag,
       child: Material(
         type: MaterialType.transparency,
-        child: AppNeumoSurface(
-          depth: ENeumoDepth.inset,
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.md,
-            vertical: Design.spacing.sm,
-          ),
-          child: Row(
-            children: [
-              Icon(Design.icons.search, color: colors.textMuted),
-              SizedBox(width: Design.spacing.sm),
-              Expanded(
-                child: TextField(
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  controller: controller.searchController,
-                  onChanged: controller.onQueryChanged,
-                  autofocus: true,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: true,
-                    fillColor: Colors.transparent,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    hintText: AppLocales.search.placeholder.tr,
-                    hintStyle: context.typo.bodyMedium.copyWith(
-                      color: colors.textMuted,
+        child: Obx(() {
+          final hasQuery = controller.query.value.isNotEmpty;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 48,
+            padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: hasQuery
+                    ? colors.primary.withValues(alpha: 0.45)
+                    : colors.border.withValues(alpha: 0.6),
+                width: hasQuery ? 1.2 : 1,
+              ),
+              boxShadow: colors.neumoShadowSoft,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Design.icons.search,
+                  size: 20,
+                  color: hasQuery ? colors.primary : colors.textMuted,
+                ),
+                SizedBox(width: Design.spacing.sm),
+                Expanded(
+                  child: TextField(
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    controller: controller.searchController,
+                    onChanged: controller.onQueryChanged,
+                    autofocus: true,
+                    cursorColor: colors.primary,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                      filled: true,
+                      fillColor: Colors.transparent,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      hintText: AppLocales.search.placeholder.tr,
+                      hintStyle: context.typo.bodyMedium.copyWith(
+                        color: colors.textMuted,
+                        height: 1.4,
+                      ),
+                    ),
+                    style: context.typo.bodyMedium.copyWith(
+                      color: colors.textPrimary,
+                      height: 1.4,
                     ),
                   ),
-                  style: context.typo.bodyMedium,
                 ),
-              ),
-              Obx(
-                () => controller.query.value.isEmpty
-                    ? const SizedBox.shrink()
-                    : GestureDetector(
-                        onTap: controller.clear,
-                        child: Container(
-                          height: 26,
-                          width: 26,
-                          decoration: BoxDecoration(
-                            color: colors.card,
-                            shape: BoxShape.circle,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  transitionBuilder: (child, anim) => ScaleTransition(
+                    scale: anim,
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
+                  child: hasQuery
+                      ? Material(
+                          key: const ValueKey('clear'),
+                          color: colors.card,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              controller.clear();
+                            },
+                            child: SizedBox(
+                              height: 26,
+                              width: 26,
+                              child: Icon(
+                                Design.icons.close,
+                                size: 15,
+                                color: colors.textSecondary,
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            Design.icons.close,
-                            size: 16,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('empty')),
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
@@ -134,9 +176,13 @@ class SearchPage extends GetView<AtomSearchController> {
       () => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
+        padding: EdgeInsets.symmetric(
+          horizontal: Design.spacing.screenPadding,
+          vertical: 6,
+        ),
         child: Row(
           children: [
-            // 'All' is fixed; the rest are the current user's own molecules.
+            // 'All' is fixed; the rest are the current user's own neurons.
             _SearchChip(
               label: AppLocales.home.filterAll.tr,
               selected: controller.selectedFilter.value == 'all',
@@ -159,19 +205,26 @@ class SearchPage extends GetView<AtomSearchController> {
   Widget _buildBody(BuildContext context) {
     return Obx(() {
       if (controller.isLoading.value && controller.results.isEmpty) {
-        return const AppSkeletonList();
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.screenPadding,
+            vertical: Design.spacing.sm,
+          ),
+          child: const AppSkeletonList(),
+        );
       }
       if (controller.isEmptyResult) {
         return _buildEmptyState(context);
       }
       return ListView.separated(
-        // Clip to the viewport: with Clip.none, results scrolled out of the
-        // list kept painting over the search field / filters above. The
-        // top/bottom padding keeps the first/last card's shadow visible.
+        // Clip to the viewport vertically while keeping horizontal screen
+        // padding inside the list so AtomCard side shadows are never clipped.
         clipBehavior: Clip.hardEdge,
-        padding: EdgeInsets.only(
-          top: Design.spacing.md,
-          bottom: Design.spacing.xxl,
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.sm,
+          Design.spacing.screenPadding,
+          Design.spacing.xxl,
         ),
         itemCount: controller.results.length,
         separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
@@ -184,54 +237,73 @@ class SearchPage extends GetView<AtomSearchController> {
     final colors = context.colors;
 
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Stack(
-            alignment: Alignment.bottomRight,
-            clipBehavior: Clip.none,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: Design.spacing.screenPadding),
+        child: AppNeumoSurface(
+          soft: true,
+          radius: Design.spacing.radiusXLarge,
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.xl,
+            vertical: Design.spacing.xxxl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Design.icons.emptyBox,
-                size: 72,
-                color: colors.textMuted.withValues(alpha: 0.4),
+              Stack(
+                alignment: Alignment.bottomRight,
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Design.icons.emptyBox,
+                      size: 36,
+                      color: colors.primary.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: colors.border.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    child: Icon(
+                      Design.icons.search,
+                      size: 14,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-              Container(
-                padding: EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: colors.card,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colors.border),
+              SizedBox(height: Design.spacing.lg),
+              Text(
+                AppLocales.search.emptyTitle.tr,
+                style: context.typo.headline4.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
                 ),
-                child: Icon(
-                  Design.icons.search,
-                  size: 16,
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: Design.spacing.xs),
+              Text(
+                AppLocales.search.emptyMessage.tr,
+                textAlign: TextAlign.center,
+                style: context.typo.bodyMedium.copyWith(
                   color: colors.textSecondary,
+                  height: 1.45,
                 ),
               ),
             ],
           ),
-          SizedBox(height: Design.spacing.lg),
-          Text(
-            AppLocales.search.emptyTitle.tr,
-            style: context.typo.headline4.copyWith(
-              color: colors.textMuted,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          SizedBox(height: Design.spacing.xs),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: Design.spacing.xl),
-            child: Text(
-              AppLocales.search.emptyMessage.tr,
-              textAlign: TextAlign.center,
-              style: context.typo.bodyMedium.copyWith(
-                color: colors.textMuted,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -252,23 +324,69 @@ class _SearchChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.md,
-          vertical: 6,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? colors.primary : colors.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? colors.primary : colors.border),
-        ),
-        child: Text(
-          label,
-          style: context.typo.labelMedium.copyWith(
-            color: selected ? colors.onPrimary : colors.textSecondary,
+    if (selected) {
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md,
+            vertical: 8,
           ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(colors.primary, Colors.white, 0.14)!,
+                colors.primary,
+                Color.lerp(colors.primary, Colors.black, 0.08)!,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: [
+              BoxShadow(
+                color: colors.primary.withValues(alpha: 0.32),
+                offset: const Offset(0, 4),
+                blurRadius: 10,
+                spreadRadius: -1,
+              ),
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.55),
+                offset: const Offset(-2, -2),
+                blurRadius: 6,
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            style: context.typo.labelMedium.copyWith(
+              color: colors.onPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return AppNeumoPressable(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      soft: true,
+      radius: 999,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: 8,
+      ),
+      child: Text(
+        label,
+        style: context.typo.labelMedium.copyWith(
+          color: colors.textSecondary,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

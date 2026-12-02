@@ -101,10 +101,11 @@ class AtomDetailsController extends GetxController {
   }
 
   /// True when the recording finished with a transcript but the AI summary
-  /// never landed — the retryable state (POST /v1/recordings/:id/reprocess).
+  /// genuinely failed / never landed (never shown while AI is still processing).
   bool get isSummaryPending {
     final current = atom.value;
     if (current == null) return false;
+    if (isAiProcessing) return false;
     if (!_isAudioBacked(current)) return false;
     return current.summaryBlocks.isEmpty &&
         current.transcriptSegments.isNotEmpty &&
@@ -127,6 +128,7 @@ class AtomDetailsController extends GetxController {
       final result = await Get.find<RecordingService>().reprocess(recordingId);
       if (result.success) {
         AppSnackbar.success(result.message);
+        await loadAtom();
       } else {
         AppSnackbar.error(result.error ?? result.message);
       }
