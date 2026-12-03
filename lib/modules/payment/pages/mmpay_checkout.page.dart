@@ -22,7 +22,7 @@ class MmpayCheckoutPage extends GetView<MmpayCheckoutController> {
 
           return AppPage(
             title: AppLocales.payment.mmpayTitle.tr,
-            showBackButton: false,
+            showBackButton: true,
             showTimeZone: false,
             backgroundColor: colors.background,
             actions: [

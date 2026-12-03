@@ -20,6 +20,9 @@ class PaymentKeys {
 
   // ===== Universal Provider Keys =====
   static const provider = 'provider';
+  static const providerStripe = 'stripe';
+  static const providerMyanmyanpay = 'myanmyanpay';
+  static const myanmyanpayEnabled = 'myanmyanpay_enabled';
   static const providerPaymentId = 'provider_payment_id';
   static const providerSubscriptionId = 'provider_subscription_id';
   static const providerPriceId = 'provider_price_id';
@@ -43,6 +46,9 @@ class PaymentKeys {
   static const description = 'description';
   static const price = 'price';
   static const unitAmount = 'unit_amount';
+  static const mmkAmount = 'mmk_amount';
+  static const mmkPrice = 'mmk_price';
+  static const availableOnMyanmyanpay = 'available_on_myanmyanpay';
   static const currency = 'currency';
   static const periodLabel = 'period_label';
   static const recurring = 'recurring';

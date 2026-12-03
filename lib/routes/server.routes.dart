@@ -123,6 +123,9 @@ class ServerRoutes {
   // Speech service api
   static String get textToSpeech => api('/speech/tts');
   static String get speechToText => api('/speech/stt');
+  // Settings
+  static String get publicSettings => api('/settings/public');
+
   // Feedback
   static String get feedbacks => api('/feedbacks');
 

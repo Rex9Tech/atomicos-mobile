@@ -21,6 +21,7 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
   final RxList<SubscriptionModel> subscriptions = <SubscriptionModel>[].obs;
   final RxList<PurchaseModel> purchases = <PurchaseModel>[].obs;
   final RxList<AccessModel> accesses = <AccessModel>[].obs;
+  final RxBool myanmyanpayEnabled = true.obs;
 
   // Filter Chip Constants
   static const filterAll = 'all';
@@ -175,6 +176,9 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
     try {
       await Future.wait([
         refreshList(),
+        _payment.fetchMyanmyanpayEnabled().then((enabled) {
+          myanmyanpayEnabled.value = enabled;
+        }),
         _payment.getSubscriptions(showLoading: false).then((res) {
           if (res.success) {
             subscriptions.assignAll(res.records);
@@ -222,13 +226,18 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
     await _iap!.restorePurchases();
   }
 
-  Future<void> startCheckout(String productId, {String? couponCode}) async {
+  Future<void> startCheckout(
+    String productId, {
+    String? couponCode,
+    String? provider,
+  }) async {
     try {
       final effectiveCode = couponCode ?? appliedCoupon.value?.code;
       final response = await _payment.createCheckout(
         CreateCheckoutRequest(
           productId: productId,
           couponCode: effectiveCode,
+          provider: provider,
         ),
       );
       if (response.success && response.data != null) {

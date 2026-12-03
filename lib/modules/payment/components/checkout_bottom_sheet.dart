@@ -32,14 +32,18 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
   late final TextEditingController _codeController;
   late final PaymentController _controller;
 
-  /// Checkout currency — MMK goes through the MMQR rail; USD is coming soon.
-  String _selectedCurrency = 'MMK';
+  /// Checkout currency — USD goes through Stripe; MMK goes through MyanMyanPay (MMQR).
+  late String _selectedCurrency;
+
+  bool get _canUseMmpay =>
+      _controller.myanmyanpayEnabled.value && widget.product.hasMmkPrice;
 
   @override
   void initState() {
     super.initState();
     _codeController = TextEditingController();
     _controller = Get.find<PaymentController>();
+    _selectedCurrency = _canUseMmpay ? 'MMK' : 'USD';
   }
 
   @override
@@ -370,6 +374,12 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
                         Text(
                           finalCents == 0
                               ? AppLocales.payment.free.tr
+                              : (_canUseMmpay &&
+                                    _selectedCurrency == 'MMK' &&
+                                    discountCents == 0 &&
+                                    (product.mmkPrice?.trim().isNotEmpty ??
+                                        false))
+                              ? 'MMK ${product.mmkPrice}'
                               : _formatMoney(finalCents, currency),
                           style: context.typo.headline3.copyWith(
                             fontWeight: FontWeight.bold,
@@ -387,12 +397,14 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
 
             SizedBox(height: Design.spacing.xl),
 
-            // Payment currency — MMK (MMQR scan-to-pay) or USD (coming soon)
+            // Payment currency — USD (Stripe) or MMK (MyanMyanPay MMQR)
             Obx(() {
               final applied = _controller.appliedCoupon.value;
               final isFree =
                   product.isFree || (applied != null && applied.isFree);
-              if (isFree) return const SizedBox.shrink();
+              final mmpayOn =
+                  _controller.myanmyanpayEnabled.value && product.hasMmkPrice;
+              if (isFree || !mmpayOn) return const SizedBox.shrink();
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -407,9 +419,9 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
                   SizedBox(height: Design.spacing.sm),
                   Row(
                     children: [
-                      _currencyOption(context, 'MMK'),
-                      SizedBox(width: Design.spacing.sm),
                       _currencyOption(context, 'USD'),
+                      SizedBox(width: Design.spacing.sm),
+                      _currencyOption(context, 'MMK'),
                     ],
                   ),
                   SizedBox(height: Design.spacing.lg),
@@ -422,6 +434,11 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
               final applied = _controller.appliedCoupon.value;
               final isFree =
                   product.isFree || (applied != null && applied.isFree);
+              final mmpayOn =
+                  _controller.myanmyanpayEnabled.value && product.hasMmkPrice;
+              final effectiveProvider = (mmpayOn && _selectedCurrency == 'MMK')
+                  ? PaymentKeys.providerMyanmyanpay
+                  : PaymentKeys.providerStripe;
 
               if (isFree) {
                 return AppButton(
@@ -462,16 +479,11 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
                       type: EButtonType.text,
                       isExpanded: true,
                       onPressed: () {
-                        if (_selectedCurrency == 'USD') {
-                          AppSnackbar.info(
-                            AppLocales.payment.usdComingSoon.tr,
-                          );
-                          return;
-                        }
                         Get.back();
                         _controller.startCheckout(
                           product.id,
                           couponCode: applied?.code,
+                          provider: effectiveProvider,
                         );
                       },
                     ),
@@ -484,14 +496,11 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
                 type: EButtonType.primary,
                 isExpanded: true,
                 onPressed: () {
-                  if (_selectedCurrency == 'USD') {
-                    AppSnackbar.info(AppLocales.payment.usdComingSoon.tr);
-                    return;
-                  }
                   Get.back();
                   _controller.startCheckout(
                     product.id,
                     couponCode: applied?.code,
+                    provider: effectiveProvider,
                   );
                 },
               );

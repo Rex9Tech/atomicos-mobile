@@ -375,7 +375,7 @@ class PaymentPage extends GetView<PaymentController> {
             color: colors.border.withValues(alpha: 0.5),
           ),
 
-          // Pricing row
+          // Pricing row (USD + optional MMK when MyanMyanPay is enabled)
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -398,6 +398,39 @@ class PaymentPage extends GetView<PaymentController> {
               ),
             ],
           ),
+          if (controller.myanmyanpayEnabled.value &&
+              product.hasMmkPrice &&
+              (product.mmkPrice?.trim().isNotEmpty ?? false)) ...[
+            SizedBox(height: Design.spacing.xs),
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'MMK ${product.mmkPrice}',
+                    style: context.typo.labelMedium.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                SizedBox(width: Design.spacing.xs),
+                Text(
+                  product.recurring ? '/ ${product.periodLabel}' : '',
+                  style: context.typo.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ],
           SizedBox(height: Design.spacing.lg),
 
           // Actions
@@ -535,7 +568,7 @@ class PaymentPage extends GetView<PaymentController> {
       return AppButton(
         isExpanded: true,
         text: AppLocales.payment.subscribeAgain.tr,
-        onPressed: () => controller.startCheckout(product.id),
+        onPressed: () => CheckoutBottomSheet.show(context, product),
       );
     }
 
@@ -547,7 +580,7 @@ class PaymentPage extends GetView<PaymentController> {
           AppButton(
             isExpanded: true,
             text: AppLocales.payment.buyAgain.tr,
-            onPressed: () => controller.startCheckout(product.id),
+            onPressed: () => CheckoutBottomSheet.show(context, product),
           ),
           if (purchaseCount > 0) ...[
             SizedBox(height: Design.spacing.xs + 2),
@@ -573,7 +606,7 @@ class PaymentPage extends GetView<PaymentController> {
           AppButton(
             isExpanded: true,
             text: AppLocales.payment.buyAgain.tr,
-            onPressed: () => controller.startCheckout(product.id),
+            onPressed: () => CheckoutBottomSheet.show(context, product),
           ),
           SizedBox(height: Design.spacing.xs + 2),
           Text(
@@ -589,13 +622,13 @@ class PaymentPage extends GetView<PaymentController> {
       );
     }
 
-    // 7. Default Subscribe / Buy button
+    // 7. Default Subscribe / Buy button -> open currency/checkout picker
     return AppButton(
       isExpanded: true,
       text: product.recurring
           ? AppLocales.payment.subscribeNow.tr
           : AppLocales.payment.buyNow.tr,
-      onPressed: () => controller.startCheckout(product.id),
+      onPressed: () => CheckoutBottomSheet.show(context, product),
     );
   }
 

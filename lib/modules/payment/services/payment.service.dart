@@ -18,6 +18,27 @@ class PaymentService extends GetxService {
   }
 
   // ============================================================
+  // PUBLIC SETTINGS (MyanMyanPay on/off)
+  // ============================================================
+  Future<bool> fetchMyanmyanpayEnabled() async {
+    try {
+      final response = await _api.get(
+        ServerRoutes.publicSettings,
+        showLoading: false,
+      );
+      final parsed = _api.parseResponse<bool>(response, (data) {
+        if (data is Map && data.containsKey(PaymentKeys.myanmyanpayEnabled)) {
+          return data[PaymentKeys.myanmyanpayEnabled] == true;
+        }
+        return true;
+      });
+      return parsed.success ? (parsed.data ?? true) : true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  // ============================================================
   // PRODUCTS
   // ============================================================
   Future<PaginatedResponse<ProductModel>> getProducts({

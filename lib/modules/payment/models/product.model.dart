@@ -9,6 +9,9 @@ class ProductModel {
   final String description;
   final String price;
   final int unitAmount;
+  final int? mmkAmount;
+  final String? mmkPrice;
+  final bool availableOnMyanmyanpay;
   final String currency;
   final String? interval;
   final String periodLabel;
@@ -27,6 +30,9 @@ class ProductModel {
     required this.description,
     required this.price,
     required this.unitAmount,
+    this.mmkAmount,
+    this.mmkPrice,
+    this.availableOnMyanmyanpay = false,
     required this.currency,
     this.interval,
     required this.periodLabel,
@@ -41,6 +47,10 @@ class ProductModel {
   });
 
   bool get isFree => free || unitAmount == 0;
+
+  bool get hasMmkPrice =>
+      availableOnMyanmyanpay &&
+      ((mmkAmount ?? 0) > 0 || (mmkPrice?.trim().isNotEmpty ?? false));
 
   /// Returns the native platform in-app store SKU:
   /// Google Play Product ID on Android, App Store Product ID on iOS/macOS.
@@ -70,12 +80,20 @@ class ProductModel {
         ? providersRaw.map((e) => e.toString()).toList()
         : <String>[];
 
+    final mmkRaw = json[PaymentKeys.mmkAmount];
+    final parsedMmkAmount = mmkRaw is int
+        ? mmkRaw
+        : int.tryParse(mmkRaw?.toString() ?? '');
+
     return ProductModel(
       id: json[ApiKeys.id]?.toString() ?? '',
       name: json[PaymentKeys.name]?.toString() ?? '',
       description: json[PaymentKeys.description]?.toString() ?? '',
       price: json[PaymentKeys.price]?.toString() ?? (amount == 0 ? 'Free' : '\$0.00'),
       unitAmount: amount,
+      mmkAmount: parsedMmkAmount,
+      mmkPrice: json[PaymentKeys.mmkPrice]?.toString(),
+      availableOnMyanmyanpay: json[PaymentKeys.availableOnMyanmyanpay] == true,
       currency: json[PaymentKeys.currency]?.toString() ?? 'usd',
       interval: json[PaymentKeys.interval]?.toString(),
       periodLabel: json[PaymentKeys.periodLabel]?.toString() ?? '',
