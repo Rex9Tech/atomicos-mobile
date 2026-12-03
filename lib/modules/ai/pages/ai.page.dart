@@ -83,17 +83,58 @@ class _AiPageState extends State<AiPage> {
                 child: _buildAskTopBar(context),
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  controller: controller.scrollController,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    Design.spacing.screenPadding,
-                    Design.spacing.md,
-                    Design.spacing.screenPadding,
-                    Design.spacing.lg,
-                  ),
-                  child: _buildAskFlow(context),
+                child: Stack(
+                  children: [
+                    SingleChildScrollView(
+                      controller: controller.scrollController,
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.fromLTRB(
+                        Design.spacing.screenPadding,
+                        Design.spacing.md,
+                        Design.spacing.screenPadding,
+                        Design.spacing.xl,
+                      ),
+                      child: _buildAskFlow(context),
+                    ),
+                    Positioned(
+                      right: Design.spacing.screenPadding,
+                      bottom: Design.spacing.md,
+                      child: Obx(() {
+                        final visible =
+                            controller.showAskResultPreview &&
+                            controller.showScrollToBottom.value;
+                        return IgnorePointer(
+                          ignoring: !visible,
+                          child: AnimatedOpacity(
+                            opacity: visible ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 180),
+                            child: AnimatedScale(
+                              scale: visible ? 1.0 : 0.85,
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              child: AppNeumoPressable(
+                                onTap: () =>
+                                    controller.scrollToBottom(force: true),
+                                circle: true,
+                                width: 42,
+                                height: 42,
+                                padding: EdgeInsets.zero,
+                                child: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 24,
+                                  color: context.colors.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
                 ),
               ),
               _buildAskComposer(context),

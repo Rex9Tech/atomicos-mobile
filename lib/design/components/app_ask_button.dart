@@ -54,92 +54,72 @@ class _AppAskButtonState extends State<AppAskButton> {
         scale: _pressed ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOutCubic,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+        child: AppNeumoSurface(
+          radius: 999,
+          depth: (_pressed && enabled)
+              ? ENeumoDepth.inset
+              : ENeumoDepth.raised,
           height: height,
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? Design.spacing.md : Design.spacing.lg,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: enabled
-                  ? [
-                      Color.lerp(colors.primary, Colors.white, 0.14)!,
-                      colors.primary,
-                      Color.lerp(colors.primary, Colors.black, 0.10)!,
-                    ]
-                  : [
-                      colors.textMuted.withValues(alpha: 0.35),
-                      colors.textMuted.withValues(alpha: 0.25),
-                    ],
+          padding: const EdgeInsets.all(4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: EdgeInsets.symmetric(
+              horizontal:
+                  widget.compact ? Design.spacing.md : Design.spacing.lg,
             ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: enabled ? 0.28 : 0.12),
-              width: 1,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              color: enabled
+                  ? colors.primary.withValues(alpha: _pressed ? 0.18 : 0.12)
+                  : colors.textMuted.withValues(alpha: 0.08),
+              border: Border.all(
+                color: enabled
+                    ? colors.primary.withValues(alpha: _pressed ? 0.40 : 0.28)
+                    : colors.border.withValues(alpha: 0.35),
+                width: 1,
+              ),
             ),
-            boxShadow: !enabled
-                ? null
-                : _pressed
-                ? [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.22),
-                      offset: const Offset(0, 2),
-                      blurRadius: 6,
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.34),
-                      offset: const Offset(0, 6),
-                      blurRadius: 16,
-                      spreadRadius: -2,
-                    ),
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      offset: const Offset(-2, -2),
-                      blurRadius: 6,
-                    ),
-                  ],
-          ),
-          child: Row(
-            mainAxisSize: widget.isExpanded
-                ? MainAxisSize.max
-                : MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: widget.compact ? 22 : 26,
-                height: widget.compact ? 22 : 26,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.18),
+            child: Row(
+              mainAxisSize: widget.isExpanded
+                  ? MainAxisSize.max
+                  : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: widget.compact ? 24 : 28,
+                  height: widget.compact ? 24 : 28,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: enabled
+                        ? colors.primary.withValues(alpha: 0.18)
+                        : colors.textMuted.withValues(alpha: 0.12),
+                  ),
+                  child: Icon(
+                    widget.icon ?? Design.icons.sparkles,
+                    size: widget.compact ? 14 : 16,
+                    color: enabled ? colors.primary : colors.textMuted,
+                  ),
                 ),
-                child: Icon(
-                  widget.icon ?? Design.icons.sparkles,
-                  size: widget.compact ? 13 : 15,
-                  color: colors.onPrimary,
+                SizedBox(width: Design.spacing.xs + 3),
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        (widget.compact
+                                ? context.typo.labelMedium
+                                : context.typo.labelLarge)
+                            .copyWith(
+                              color: enabled
+                                  ? colors.primary
+                                  : colors.textMuted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                  ),
                 ),
-              ),
-              SizedBox(width: Design.spacing.xs + 2),
-              Flexible(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      (widget.compact
-                              ? context.typo.labelMedium
-                              : context.typo.labelLarge)
-                          .copyWith(
-                            color: colors.onPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

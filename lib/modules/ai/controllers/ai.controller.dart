@@ -126,6 +126,7 @@ class AiController extends GetxController {
   void onInit() {
     super.onInit();
     active = this;
+    scrollController.addListener(_onScroll);
 
     final args = Get.arguments;
     if (args is Map && args['mode'] != null) {
@@ -205,6 +206,7 @@ class AiController extends GetxController {
     unawaited(_speech.stopListening());
     unawaited(_speech.stopPlayback());
     textController.dispose();
+    scrollController.removeListener(_onScroll);
     scrollController.dispose();
     searchContextController.dispose();
     super.onClose();
@@ -894,15 +896,42 @@ class AiController extends GetxController {
   // ============================================================
   // UI HELPERS
   // ============================================================
-  void scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scrollController.hasClients) {
+  void _onScroll() {
+    if (!scrollController.hasClients) return;
+    final pos = scrollController.position;
+    final distanceFromBottom = pos.maxScrollExtent - pos.pixels;
+    final shouldShow = pos.maxScrollExtent > 80 && distanceFromBottom > 120;
+    if (showScrollToBottom.value != shouldShow) {
+      showScrollToBottom.value = shouldShow;
+    }
+  }
+
+  void scrollToBottom({bool force = false, bool jump = false}) {
+    if (!force && showScrollToBottom.value) return;
+
+    void performScroll() {
+      if (!scrollController.hasClients) return;
+      final target = scrollController.position.maxScrollExtent;
+      if (jump) {
+        scrollController.jumpTo(target);
+      } else {
         scrollController.animateTo(
-          scrollController.position.maxScrollExtent,
-          duration: Design.timers.short,
-          curve: Curves.easeOut,
+          target,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
         );
       }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      performScroll();
+      // Tall Markdown replies can settle height one frame later; do a gentle
+      // follow-up pass when forced or near the bottom so the tail never clips.
+      Future<void>.delayed(const Duration(milliseconds: 90), () {
+        if (!isClosed && (force || !showScrollToBottom.value)) {
+          performScroll();
+        }
+      });
     });
   }
 
@@ -923,7 +952,7 @@ class AiController extends GetxController {
     askActionLines.clear();
     textController.clear();
     sendMessage(text);
-    scrollToBottom();
+    scrollToBottom(force: true);
   }
 
   void toggleAskAttachmentMenu() {
@@ -1196,7 +1225,7 @@ class AiController extends GetxController {
       // ephemeral card below the thread.
       askActionData.value = null;
       askActionLines.clear();
-      scrollToBottom();
+      scrollToBottom(force: true);
     } catch (e) {
       AppSnackbar.error(AppLocales.ai.runFailed.tr);
     } finally {

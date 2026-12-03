@@ -332,7 +332,7 @@ class _QuickActionTile extends StatelessWidget {
   }
 }
 
-/// Recessed source label — the "GOOGLE MEET" well from the soft-UI mock.
+/// Raised soft-UI source badge (e.g. MEETING, NOTE, ASSET).
 class _SourceChip extends StatelessWidget {
   const _SourceChip({required this.source});
 
@@ -343,11 +343,10 @@ class _SourceChip extends StatelessWidget {
     final colors = context.colors;
 
     return AppNeumoSurface(
-      depth: ENeumoDepth.inset,
       soft: true,
       radius: 999,
       padding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.sm,
+        horizontal: Design.spacing.sm + 2,
         vertical: Design.spacing.xs,
       ),
       child: Row(
@@ -356,7 +355,7 @@ class _SourceChip extends StatelessWidget {
           Icon(
             atomSourceIcon(source),
             size: Design.spacing.iconSmall,
-            color: colors.textSecondary,
+            color: colors.primary,
           ),
           SizedBox(width: Design.spacing.xs),
           Text(
