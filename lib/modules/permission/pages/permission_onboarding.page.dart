@@ -14,29 +14,59 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
 
     return AppPage(
       backgroundColor: colors.background,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildTopBar(context),
-          SizedBox(height: Design.spacing.lg),
-          Text(
-            AppLocales.permission.title.tr,
-            style: context.typo.headline3.copyWith(fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: Design.spacing.xs),
-          Text(
-            AppLocales.permission.subtitle.tr,
-            style: context.typo.bodyMedium.copyWith(
-              color: colors.textSecondary,
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.md,
+              Design.spacing.screenPadding,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildTopBar(context),
+                SizedBox(height: Design.spacing.lg),
+                Text(
+                  AppLocales.permission.title.tr,
+                  style: context.typo.headline3.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: Design.spacing.xs),
+                Text(
+                  AppLocales.permission.subtitle.tr,
+                  style: context.typo.bodyMedium.copyWith(
+                    color: colors.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: Design.spacing.lg),
+          SizedBox(height: Design.spacing.md),
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return const AppSkeletonList(itemCount: 3, itemHeight: 96);
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.screenPadding,
+                    vertical: Design.spacing.sm,
+                  ),
+                  child: const AppSkeletonList(itemCount: 3, itemHeight: 96),
+                );
               }
               return ListView(
+                padding: EdgeInsets.fromLTRB(
+                  Design.spacing.screenPadding,
+                  Design.spacing.sm,
+                  Design.spacing.screenPadding,
+                  Design.spacing.lg,
+                ),
                 children: [
                   _PermissionRow(
                     icon: Design.icons.micOutline,
@@ -65,8 +95,15 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
               );
             }),
           ),
-          SizedBox(height: Design.spacing.lg),
-          _buildActions(context),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.sm,
+              Design.spacing.screenPadding,
+              Design.spacing.lg,
+            ),
+            child: _buildActions(context),
+          ),
         ],
       ),
     );
@@ -102,43 +139,27 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
         children: [
           if (!controller.allGranted) ...[
             Expanded(
-              child: GestureDetector(
-                onTap: controller.isLoading.value
+              child: AppButton(
+                text: AppLocales.permission.grantAll.tr,
+                isExpanded: true,
+                onPressed: controller.isLoading.value
                     ? null
                     : controller.requestAll,
-                child: Container(
-                  padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Center(
-                    child: Text(
-                      AppLocales.permission.grantAll.tr,
-                      style: context.typo.labelLarge.copyWith(
-                        color: colors.onPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
               ),
             ),
             SizedBox(width: Design.spacing.md),
           ],
           Expanded(
-            child: GestureDetector(
+            child: AppNeumoPressable(
               onTap: Get.back,
-              child: AppNeumoSurface(
-                radius: 999,
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-                child: Center(
-                  child: Text(
-                    AppLocales.permission.done.tr,
-                    style: context.typo.labelLarge.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
+              radius: 999,
+              padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
+              child: Center(
+                child: Text(
+                  AppLocales.permission.done.tr,
+                  style: context.typo.labelLarge.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -169,12 +190,34 @@ class _PermissionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppNeumoSurface(
+    return AppNeumoPressable(
+      onTap: granted ? null : onRequest,
       radius: Design.spacing.radiusXLarge,
       padding: EdgeInsets.all(Design.spacing.lg),
       child: Row(
         children: [
-          Icon(icon, size: Design.spacing.iconMedium, color: colors.primary),
+          AppNeumoSurface(
+            circle: true,
+            soft: true,
+            width: 48,
+            height: 48,
+            padding: EdgeInsets.zero,
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.primary.withValues(alpha: 0.12),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+          ),
           SizedBox(width: Design.spacing.md),
           Expanded(
             child: Column(
@@ -182,27 +225,36 @@ class _PermissionRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: context.typo.bodyMedium.copyWith(
+                  style: context.typo.labelLarge.copyWith(
                     fontWeight: FontWeight.w700,
+                    color: colors.textPrimary,
                   ),
                 ),
-                SizedBox(height: Design.spacing.xs),
+                SizedBox(height: Design.spacing.xs / 2),
                 Text(
                   message,
                   style: context.typo.bodySmall.copyWith(
                     color: colors.textSecondary,
+                    height: 1.4,
                   ),
                 ),
               ],
             ),
           ),
           SizedBox(width: Design.spacing.sm),
-          GestureDetector(
-            onTap: granted ? null : onRequest,
-            child: Icon(
-              granted ? Design.icons.check : Design.icons.rightArrow,
-              size: Design.spacing.iconSmall,
-              color: granted ? colors.primary : colors.textMuted,
+          AppNeumoSurface(
+            circle: true,
+            soft: true,
+            depth: granted ? ENeumoDepth.inset : ENeumoDepth.raised,
+            width: 34,
+            height: 34,
+            padding: EdgeInsets.zero,
+            child: Center(
+              child: Icon(
+                granted ? Design.icons.check : Design.icons.rightArrow,
+                size: Design.spacing.iconSmall,
+                color: granted ? colors.primary : colors.textSecondary,
+              ),
             ),
           ),
         ],

@@ -551,48 +551,9 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             SizedBox(height: Design.spacing.xs),
             Row(
               children: [
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    controller.togglePlayback();
-                  },
-                  child: Container(
-                    height: 44,
-                    width: 44,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.lerp(colors.primary, Colors.white, 0.16) ??
-                              colors.primary,
-                          colors.primary,
-                          Color.lerp(colors.primary, Colors.black, 0.14) ??
-                              colors.primary,
-                        ],
-                      ),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.24),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        ...colors.neumoShadowSoft,
-                        BoxShadow(
-                          color: colors.primary.withValues(alpha: 0.28),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      controller.isPlaying.value
-                          ? Design.icons.pause
-                          : Design.icons.play,
-                      size: Design.spacing.iconMedium,
-                      color: colors.onPrimary,
-                    ),
-                  ),
+                _NeumoPlayButton(
+                  isPlaying: controller.isPlaying.value,
+                  onTap: controller.togglePlayback,
                 ),
                 SizedBox(width: Design.spacing.sm),
                 _CircleButton(
@@ -1812,6 +1773,67 @@ class _CircleButton extends StatelessWidget {
           icon,
           size: Design.spacing.iconSmall,
           color: colors.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _NeumoPlayButton extends StatefulWidget {
+  const _NeumoPlayButton({required this.isPlaying, required this.onTap});
+
+  final bool isPlaying;
+  final VoidCallback onTap;
+
+  @override
+  State<_NeumoPlayButton> createState() => _NeumoPlayButtonState();
+}
+
+class _NeumoPlayButtonState extends State<_NeumoPlayButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap();
+      },
+      child: AnimatedScale(
+        scale: _pressed ? 0.94 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: AppNeumoSurface(
+          circle: true,
+          depth: _pressed ? ENeumoDepth.inset : ENeumoDepth.raised,
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.primary.withValues(
+                alpha: widget.isPlaying ? 0.18 : 0.11,
+              ),
+              border: Border.all(
+                color: colors.primary.withValues(
+                  alpha: widget.isPlaying ? 0.35 : 0.22,
+                ),
+                width: 1,
+              ),
+            ),
+            child: Icon(
+              widget.isPlaying ? Design.icons.pause : Design.icons.play,
+              size: Design.spacing.iconMedium,
+              color: colors.primary,
+            ),
+          ),
         ),
       ),
     );
