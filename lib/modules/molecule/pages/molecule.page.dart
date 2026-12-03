@@ -110,19 +110,18 @@ class _MoleculePageState extends State<MoleculePage> {
                 ),
               ),
               const SizedBox(height: 2),
-              Obx(
-                () => Text(
-                  (controller.atoms.length == 1
+              Obx(() {
+                final count = controller.totalCount.value;
+                return Text(
+                  (count == 1
                           ? AppLocales.molecule.atomsCountOne
                           : AppLocales.molecule.atomsCount)
-                      .trParams({
-                    'count': '${controller.atoms.length}',
-                  }),
+                      .trParams({'count': '$count'}),
                   style: context.typo.caption.copyWith(
                     color: colors.textSecondary,
                   ),
-                ),
-              ),
+                );
+              }),
             ],
           ),
         ),

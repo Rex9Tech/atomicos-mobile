@@ -214,14 +214,21 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                                 child: child,
                               ),
                             ),
-                            child: Icon(
-                              _isOpen ? Design.icons.close : Design.icons.brain,
-                              key: ValueKey(_isOpen),
-                              size: 26,
-                              color: _isOpen
-                                  ? colors.textPrimary
-                                  : colors.onPrimary,
-                            ),
+                            child: _isOpen
+                                ? Icon(
+                                    Design.icons.close,
+                                    key: const ValueKey('open'),
+                                    size: 26,
+                                    color: colors.textPrimary,
+                                  )
+                                : Image.asset(
+                                    'assets/icons/ai_brain.png',
+                                    key: const ValueKey('closed'),
+                                    width: 30,
+                                    height: 30,
+                                    color: colors.onPrimary,
+                                    filterQuality: FilterQuality.high,
+                                  ),
                           ),
                         ),
                       ),

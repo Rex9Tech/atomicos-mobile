@@ -122,6 +122,7 @@ flutter:
     - assets/images/
     - assets/images/payments/
     - assets/brand/
+    - assets/icons/
 
     # Environment Variables
     - .env.dev

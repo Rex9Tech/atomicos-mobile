@@ -128,10 +128,24 @@ class AiService extends GetxService {
   // ============================================================
   // AI ACTIONS (summarize / translate / analyze)
   // ============================================================
-  Future<ApiResponse<Map<String, dynamic>>> summarize(String text) async {
+  Future<ApiResponse<Map<String, dynamic>>> summarize(
+    String text, {
+    String? atomId,
+    String? categoryId,
+    String? roomId,
+    String? actionLabel,
+  }) async {
     final response = await _api.post(
       ServerRoutes.aiSummarize,
-      {'text': text},
+      {
+        if (text.isNotEmpty) 'text': text,
+        if (atomId != null && atomId.isNotEmpty) 'atom_id': atomId,
+        if (categoryId != null && categoryId.isNotEmpty)
+          'category_id': categoryId,
+        if (roomId != null && roomId.isNotEmpty) 'room_id': roomId,
+        if (actionLabel != null && actionLabel.isNotEmpty)
+          'action_label': actionLabel,
+      },
       showLoading: false,
     );
     return _api.parseResponse<Map<String, dynamic>>(
@@ -176,31 +190,66 @@ class AiService extends GetxService {
   Future<ApiResponse<Map<String, dynamic>>> extractDecisions(
     String text, {
     String? atomId,
-  }) =>
-      _structured(ServerRoutes.aiDecisions, text, atomId: atomId);
+    String? categoryId,
+    String? roomId,
+    String? actionLabel,
+  }) => _structured(
+    ServerRoutes.aiDecisions,
+    text,
+    atomId: atomId,
+    categoryId: categoryId,
+    roomId: roomId,
+    actionLabel: actionLabel,
+  );
 
   Future<ApiResponse<Map<String, dynamic>>> generateTasks(
     String text, {
     String? atomId,
-  }) =>
-      _structured(ServerRoutes.aiTasks, text, atomId: atomId);
+    String? categoryId,
+    String? roomId,
+    String? actionLabel,
+  }) => _structured(
+    ServerRoutes.aiTasks,
+    text,
+    atomId: atomId,
+    categoryId: categoryId,
+    roomId: roomId,
+    actionLabel: actionLabel,
+  );
 
   Future<ApiResponse<Map<String, dynamic>>> generateReport(
     String text, {
     String? atomId,
-  }) =>
-      _structured(ServerRoutes.aiReport, text, atomId: atomId);
+    String? categoryId,
+    String? roomId,
+    String? actionLabel,
+  }) => _structured(
+    ServerRoutes.aiReport,
+    text,
+    atomId: atomId,
+    categoryId: categoryId,
+    roomId: roomId,
+    actionLabel: actionLabel,
+  );
 
   Future<ApiResponse<Map<String, dynamic>>> _structured(
     String url,
     String text, {
     String? atomId,
+    String? categoryId,
+    String? roomId,
+    String? actionLabel,
   }) async {
     final response = await _api.post(
       url,
       {
-        'text': text,
+        if (text.isNotEmpty) 'text': text,
         if (atomId != null && atomId.isNotEmpty) 'atom_id': atomId,
+        if (categoryId != null && categoryId.isNotEmpty)
+          'category_id': categoryId,
+        if (roomId != null && roomId.isNotEmpty) 'room_id': roomId,
+        if (actionLabel != null && actionLabel.isNotEmpty)
+          'action_label': actionLabel,
       },
       showLoading: false,
     );

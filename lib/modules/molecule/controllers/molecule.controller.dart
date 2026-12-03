@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:rexone_mobile/modules/home/home.dart';
+import 'package:rexone_mobile/services/services.dart';
 
 /// Drives a single molecule's screen: the atoms organised into it, with
 /// infinite scroll. Page-owned (created by the MoleculePage State) so a quick
@@ -20,6 +21,7 @@ class MoleculeController extends GetxController {
   final HomeService _home = Get.find<HomeService>();
 
   final RxList<AtomModel> atoms = <AtomModel>[].obs;
+  final RxInt totalCount = 0.obs;
   final RxBool isLoading = true.obs;
   final RxBool isLoadingMore = false.obs;
   final RxBool hasMore = true.obs;
@@ -34,6 +36,13 @@ class MoleculeController extends GetxController {
   void onInit() {
     super.onInit();
     active = this;
+    if (Get.isRegistered<CategoryService>()) {
+      final cached = Get.find<CategoryService>().categories
+          .firstWhereOrNull((c) => c.id == moleculeId);
+      if (cached != null) {
+        totalCount.value = cached.atomsCount;
+      }
+    }
     if (Get.testMode) return;
     // Deferred one frame: the controller is created while the route's first
     // build is still running; Rx writes inside a build phase trip flutter's
@@ -70,6 +79,7 @@ class MoleculeController extends GetxController {
           categoryId: moleculeId,
         );
         atoms.assignAll(result.records);
+        totalCount.value = result.pagination?.totalCount ?? result.records.length;
         _currentPage = 1;
         hasMore.value =
             result.pagination?.hasNextPage ??
@@ -111,6 +121,11 @@ class MoleculeController extends GetxController {
       if (nextPage == _currentPage + 1) {
         atoms.addAll(result.records);
         _currentPage = nextPage;
+      }
+      if (result.pagination != null) {
+        totalCount.value = result.pagination!.totalCount;
+      } else if (atoms.length > totalCount.value) {
+        totalCount.value = atoms.length;
       }
       hasMore.value =
           result.pagination?.hasNextPage ??

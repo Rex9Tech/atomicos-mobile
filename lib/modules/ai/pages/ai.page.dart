@@ -441,8 +441,16 @@ class _AiPageState extends State<AiPage> {
         subtitle: item.subtitle,
         wide: wide,
         onTap: () {
-          controller.applyPromptSuggestion(item.label);
-          controller.handleSend();
+          final hasContext =
+              controller.contextMolecule.value != null ||
+              controller.contextAtom.value != null ||
+              (controller.currentMoleculeName.value?.isNotEmpty ?? false);
+          if (hasContext) {
+            controller.runAskAction(item.label);
+          } else {
+            controller.applyPromptSuggestion(item.label);
+            controller.handleSend();
+          }
         },
       );
     }
@@ -985,9 +993,12 @@ class _AiPageState extends State<AiPage> {
           }
           return Padding(
             padding: EdgeInsets.only(right: Design.spacing.xs),
-            child: _CircleIconButton(
-              icon: Design.icons.add,
-              onTap: controller.createNewRoom,
+            child: Tooltip(
+              message: AppLocales.ai.newChat.tr,
+              child: _CircleIconButton(
+                icon: Icons.edit_square,
+                onTap: controller.createNewRoom,
+              ),
             ),
           );
         }),

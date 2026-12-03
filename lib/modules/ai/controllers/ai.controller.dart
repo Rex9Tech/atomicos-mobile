@@ -120,6 +120,7 @@ class AiController extends GetxController {
   // UI controllers — owned here so no StatefulWidget is needed in AiPage.
   final textController = TextEditingController();
   final scrollController = ScrollController();
+  final RxBool showScrollToBottom = false.obs;
 
   @override
   void onInit() {
@@ -1093,7 +1094,14 @@ class AiController extends GetxController {
         ? draftText
         : inputText;
 
-    if (sourceText.isEmpty) {
+    final categoryId = contextMolecule.value?.id;
+    final atomId = contextAtom.value?.id;
+    final hasNeuronOrAtomContext =
+        (categoryId != null && categoryId.isNotEmpty) ||
+        (atomId != null && atomId.isNotEmpty) ||
+        (currentMoleculeName.value?.isNotEmpty ?? false);
+
+    if (sourceText.isEmpty && !hasNeuronOrAtomContext) {
       AppSnackbar.warning(AppLocales.ai.addPromptFirst.tr);
       return;
     }
@@ -1102,24 +1110,47 @@ class AiController extends GetxController {
     isRunningAskAction.value = true;
     askStage.value = 'prompt_result';
 
+    final roomId = currentRoomId.value;
+    final lower = label.trim().toLowerCase();
+
     try {
       late final ApiResponse<Map<String, dynamic>> response;
-      switch (label.toLowerCase()) {
-        case 'summary':
-          response = await _ai.summarize(sourceText);
-          break;
-        case 'fusion with':
-          response = await _ai.translate(sourceText);
-          break;
-        case 'generate tasks':
-          response = await _ai.generateTasks(sourceText);
-          break;
-        case 'decisions':
-          response = await _ai.extractDecisions(sourceText);
-          break;
-        default:
-          response = await _ai.generateReport(sourceText);
-          break;
+      if (lower == 'summary' ||
+          label == AppLocales.ai.resultSummary.tr) {
+        response = await _ai.summarize(
+          sourceText,
+          atomId: atomId,
+          categoryId: categoryId,
+          roomId: roomId,
+          actionLabel: label,
+        );
+      } else if (lower == 'generate tasks' ||
+          lower == 'tasks' ||
+          label == AppLocales.ai.actionTasks.tr) {
+        response = await _ai.generateTasks(
+          sourceText,
+          atomId: atomId,
+          categoryId: categoryId,
+          roomId: roomId,
+          actionLabel: label,
+        );
+      } else if (lower == 'decisions' ||
+          label == AppLocales.ai.resultDecisions.tr) {
+        response = await _ai.extractDecisions(
+          sourceText,
+          atomId: atomId,
+          categoryId: categoryId,
+          roomId: roomId,
+          actionLabel: label,
+        );
+      } else {
+        response = await _ai.generateReport(
+          sourceText,
+          atomId: atomId,
+          categoryId: categoryId,
+          roomId: roomId,
+          actionLabel: label,
+        );
       }
 
       if (!response.success) {
@@ -1127,14 +1158,45 @@ class AiController extends GetxController {
         return;
       }
 
-      askActionData.value = response.data;
+      final data = response.data ?? const <String, dynamic>{};
+      final lines = _extractResultLines(data);
+      final markdown = (data['markdown']?.toString().trim().isNotEmpty ?? false)
+          ? data['markdown'].toString().trim()
+          : (lines.isNotEmpty
+                ? lines.join('\n\n')
+                : 'No structured result was returned for this action yet.');
 
-      final lines = _extractResultLines(response.data ?? const {});
-      askActionLines.assignAll(
-        lines.isEmpty
-            ? ['No structured result was returned for this action yet.']
-            : lines,
+      final nowIso = AppDateTime.toUtcIso(DateTime.now())!;
+      final userMsgId =
+          data['user_message_id']?.toString() ??
+          'cmd_user_${DateTime.now().millisecondsSinceEpoch}';
+      final assistantMsgId =
+          data['assistant_message_id']?.toString() ??
+          'cmd_ai_${DateTime.now().millisecondsSinceEpoch}';
+
+      messages.removeWhere((m) => m.id == 'welcome');
+      messages.add(
+        AiMessageModel(
+          id: userMsgId,
+          role: EChatRole.user.name,
+          content: label,
+          createdAt: nowIso,
+        ),
       );
+      messages.add(
+        AiMessageModel(
+          id: assistantMsgId,
+          role: EChatRole.assistant.name,
+          content: markdown,
+          createdAt: nowIso,
+        ),
+      );
+
+      // Result is now persisted in chat history — no need for a separate
+      // ephemeral card below the thread.
+      askActionData.value = null;
+      askActionLines.clear();
+      scrollToBottom();
     } catch (e) {
       AppSnackbar.error(AppLocales.ai.runFailed.tr);
     } finally {
