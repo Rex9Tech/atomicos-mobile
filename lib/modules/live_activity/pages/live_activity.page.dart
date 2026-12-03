@@ -21,7 +21,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmFinish(context);
+        if (!didPop) _confirmDiscard(context);
       },
       child: Obx(
         () => AppPage(
@@ -39,8 +39,35 @@ class LiveActivityPage extends GetView<LiveActivityController> {
     );
   }
 
-  /// Guards End / system-Back while a session is live — testers stopped
-  /// recordings by accident and asked for a warning.
+  /// Guards the close button / system Back so the user can exit and discard
+  /// the recording without creating an atom.
+  Future<void> _confirmDiscard(BuildContext context) async {
+    if (controller.isFinishing.value) return;
+
+    final hasSession =
+        controller.isRecording.value ||
+        (controller.recordingId.value ?? '').isNotEmpty;
+    if (!hasSession) {
+      Get.back();
+      return;
+    }
+
+    final confirmed = await AppDialog.confirm(
+      context: context,
+      title: AppLocales.recording.discardTitle.tr,
+      message: AppLocales.recording.discardMessage.tr,
+      confirmLabel: AppLocales.recording.discardConfirm.tr,
+      confirmColor: context.colors.error,
+      cancelColor: context.colors.textSecondary,
+      destructive: true,
+    );
+    if (confirmed) {
+      await controller.discardRecording();
+    }
+  }
+
+  /// Guards End while a session is live — confirms before turning the
+  /// recording into an atom.
   Future<void> _confirmFinish(BuildContext context) async {
     if (controller.isFinishing.value) return;
 
@@ -109,7 +136,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
           SizedBox(width: Design.spacing.xs),
           _GlassRoundButton(
             icon: Design.icons.close,
-            onTap: () => _confirmFinish(context),
+            onTap: () => _confirmDiscard(context),
           ),
         ],
       ),

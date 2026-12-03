@@ -93,6 +93,9 @@ class _RecordingLocales {
   final endTitle = 'recording.end_title';
   final endMessage = 'recording.end_message';
   final endConfirm = 'recording.end_confirm';
+  final discardTitle = 'recording.discard_title';
+  final discardMessage = 'recording.discard_message';
+  final discardConfirm = 'recording.discard_confirm';
   final finishFailed = 'recording.finish_failed';
   final speakerLabel = 'recording.speaker_label';
   final statusRecording = 'recording.status_recording';

@@ -324,6 +324,44 @@ class LiveActivityController extends GetxController {
     attachments.removeWhere((item) => item.path == attachment.path);
   }
 
+  /// Tears down the active recording session and exits without calling
+  /// `/finish` or creating an atom. Deletes any local temp audio capture.
+  Future<void> discardRecording() async {
+    if (isFinishing.value) return;
+    isFinishing.value = true;
+    isRecording.value = false;
+    _ticker?.cancel();
+
+    try {
+      await _speech
+          .stopListening()
+          .timeout(teardownTimeout, onTimeout: () {});
+      isTranscriptLive.value = false;
+      _speech.allowBackgroundListening = false;
+      _socket.allowBackgroundReconnect = false;
+      await _background.stop();
+
+      final audioPath = await _speech.finishCapture();
+      if (audioPath != null && audioPath.isNotEmpty) {
+        try {
+          final file = File(audioPath);
+          if (await file.exists()) {
+            await file.delete();
+          }
+        } catch (_) {}
+      }
+
+      recordingId.value = null;
+      attachments.clear();
+    } catch (error) {
+      debugPrint('🎙️ [LiveActivity] discard teardown error: $error');
+    } finally {
+      isFinishing.value = false;
+      Get.closeAllSnackbars();
+      Get.back();
+    }
+  }
+
   Future<void> finishRecording() async {
     if (isFinishing.value) return;
     isFinishing.value = true;

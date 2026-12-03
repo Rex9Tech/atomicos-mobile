@@ -503,6 +503,10 @@ class AppTranslations extends Translations {
       AppLocales.recording.endMessage:
           'This stops the recording and turns the transcript into an atom. You can read and edit it afterwards.',
       AppLocales.recording.endConfirm: 'End & create atom',
+      AppLocales.recording.discardTitle: 'Discard recording?',
+      AppLocales.recording.discardMessage:
+          'This exits without creating an atom. The recorded audio will be discarded.',
+      AppLocales.recording.discardConfirm: 'Discard & exit',
       AppLocales.recording.finishFailed:
           'Couldn\'t finish the recording. Please try again.',
       AppLocales.recording.speakerLabel: 'Speaker',
@@ -1454,6 +1458,10 @@ class AppTranslations extends Translations {
       AppLocales.recording.endMessage:
           'ဖမ်းယူမှုကို ရပ်ပြီး စကားပြောစာသားမှ အက်တမ်တစ်ခု ဖန်တီးပါမည်။ နောက်မှ ဖတ်ရှု ပြင်ဆင်နိုင်ပါသည်။',
       AppLocales.recording.endConfirm: 'ရပ်ပြီး အက်တမ် ဖန်တီးမည်',
+      AppLocales.recording.discardTitle: 'အသံဖမ်းခြင်းကို ဖျက်ပစ်မည်လား?',
+      AppLocales.recording.discardMessage:
+          'အက်တမ် မဖန်တီးဘဲ ထွက်ပါမည်။ ဖမ်းထားသော အသံဖိုင်ကို ဖျက်ပစ်ပါမည်။',
+      AppLocales.recording.discardConfirm: 'ဖျက်ပြီး ထွက်မည်',
       AppLocales.recording.finishFailed:
           'အသံဖမ်းခြင်းကို ပြီးဆုံးအောင် မလုပ်ဆောင်နိုင်ပါ။ တစ်ခါထပ် ကြိုးစားပါ။',
       AppLocales.recording.speakerLabel: 'ပြောသူ',
