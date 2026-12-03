@@ -530,6 +530,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.renameAllTurns: 'Apply to all turns by this speaker',
       AppLocales.atom.speakerRenamed: 'Speaker renamed',
       AppLocales.atom.meLabel: 'Me',
+      AppLocales.atom.searchTranscript: 'Search transcript...',
       AppLocales.ai.askNamed: 'Ask @name',
       AppLocales.ai.askSubtitle:
           'Start with a question, attach context, and turn the answer into structured next steps.',
@@ -1492,6 +1493,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.renameAllTurns: 'ဤပြောသူ၏ စာပိုဒ်အားလုံးတွင် ပြောင်းမည်',
       AppLocales.atom.speakerRenamed: 'ပြောသူအမည် ပြောင်းပြီးပါပြီ',
       AppLocales.atom.meLabel: 'ကျွန်တော်/ကျွန်မ',
+      AppLocales.atom.searchTranscript: 'စာသားမှတ်တမ်းတွင် ရှာပါ...',
       AppLocales.ai.askNamed: '@name ကို မေးမြန်းပါ',
       AppLocales.ai.askSubtitle:
           'မေးခွန်းတစ်ခုဖြင့် စတင်ပါ၊ အကြောင်းအရာ ပူးတွဲပါ၊ အဖြေကို စနစ်တကျ နောက်ဆက်တွဲ အဆင့်များအဖြစ် ပြောင်းလဲပါ။',

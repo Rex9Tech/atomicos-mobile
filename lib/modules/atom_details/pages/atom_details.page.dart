@@ -764,118 +764,22 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     }
 
     final colors = context.colors;
-    final showSearch = atom.transcriptSegments.length > 3;
+    final segments = atom.transcriptSegments;
+    final diarized = _hasDiarization(segments);
 
     return Obx(() {
-      final query = controller.transcriptQuery.value.trim().toLowerCase();
-      final segments = query.isEmpty
-          ? atom.transcriptSegments
-          : atom.transcriptSegments
-                .where((s) => _segmentText(s).toLowerCase().contains(query))
-                .toList(growable: false);
-      final diarized = _hasDiarization(atom.transcriptSegments);
       final hasAudio = controller.audioUrl.value != null;
 
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (showSearch) ...[
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.screenPadding,
-              ),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                height: 44,
-                padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: query.isNotEmpty
-                        ? colors.primary.withValues(alpha: 0.45)
-                        : colors.border.withValues(alpha: 0.6),
-                    width: query.isNotEmpty ? 1.2 : 1,
-                  ),
-                  boxShadow: colors.neumoShadowSoft,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Design.icons.search,
-                      size: 18,
-                      color: query.isNotEmpty
-                          ? colors.primary
-                          : colors.textMuted,
-                    ),
-                    SizedBox(width: Design.spacing.sm),
-                    Expanded(
-                      child: TextField(
-                        controller: controller.transcriptSearchController,
-                        onChanged: controller.setTranscriptQuery,
-                        onTapOutside: (_) =>
-                            FocusManager.instance.primaryFocus?.unfocus(),
-                        cursorColor: colors.primary,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                          filled: true,
-                          fillColor: Colors.transparent,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintText: AppLocales.search.placeholder.tr,
-                          hintStyle: context.typo.bodySmall.copyWith(
-                            color: colors.textMuted,
-                            height: 1.4,
-                          ),
-                        ),
-                        style: context.typo.bodySmall.copyWith(
-                          color: colors.textPrimary,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                    if (query.isNotEmpty)
-                      Material(
-                        color: colors.card,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            controller.clearTranscriptQuery();
-                          },
-                          child: SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: Icon(
-                              Design.icons.close,
-                              size: 14,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(height: Design.spacing.sm),
-          ],
-          Expanded(
-            child: segments.isEmpty
-                ? _emptyState(context, AppLocales.search.emptyTitle.tr)
-                : _scrollableCard(
-                    context,
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: segments.asMap().entries.map((entry) {
-                        final index = entry.key;
-                        final segment = entry.value;
-                        final timestamp = _segmentTimestamp(segment);
+      return _scrollableCard(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: segments.asMap().entries.map((entry) {
+            final index = entry.key;
+            final segment = entry.value;
+            final timestamp = _segmentTimestamp(segment);
 
-                        if (!diarized) {
+            if (!diarized) {
                           final text = _segmentText(segment);
                           return Padding(
                             padding: EdgeInsets.only(bottom: Design.spacing.sm),
@@ -985,10 +889,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                           ),
                         );
                       }).toList(),
-                    ),
-                  ),
-          ),
-        ],
+        ),
       );
     });
   }

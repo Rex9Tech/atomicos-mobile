@@ -5,10 +5,8 @@ import 'package:get/get.dart';
 import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
 import 'package:rexone_mobile/modules/home/data/models/models.dart';
-import 'package:rexone_mobile/services/services.dart';
 
 import '../ai.dart';
-import 'widgets/molecule_pick_card.dart';
 
 class AiPage extends StatefulWidget {
   const AiPage({super.key});
@@ -670,11 +668,6 @@ class _AiPageState extends State<AiPage> {
                   padding: EdgeInsets.only(bottom: Design.spacing.md),
                   child: _ChatBubble(
                     message: message,
-                    speaking: controller.activeTtsMessageId.value == message.id,
-                    loadingTts:
-                        controller.isTtsLoading.value &&
-                        controller.activeTtsMessageId.value == message.id,
-                    onSpeak: () => controller.speakMessage(message),
                     onCopy: () => _copyMessage(message.content),
                     onRetry: () => controller.retryLastTurn(),
                   ),
@@ -1028,21 +1021,6 @@ class _AiPageState extends State<AiPage> {
             ),
           ),
         ),
-        Obx(() {
-          if (!controller.showAskResultPreview) {
-            return const SizedBox.shrink();
-          }
-          return Padding(
-            padding: EdgeInsets.only(right: Design.spacing.xs),
-            child: Tooltip(
-              message: AppLocales.ai.newChat.tr,
-              child: _CircleIconButton(
-                icon: Icons.edit_square,
-                onTap: controller.createNewRoom,
-              ),
-            ),
-          );
-        }),
         _CircleIconButton(
           icon: Design.icons.clock,
           onTap: () => _showRoomsBottomSheet(context),
@@ -1067,7 +1045,6 @@ class _AiPageState extends State<AiPage> {
           final hasContent =
               controller.askDraft.value.trim().isNotEmpty ||
               (controller.attachmentName.value?.isNotEmpty ?? false);
-          final listening = controller.isRecording.value;
 
           return AnimatedContainer(
             duration: const Duration(milliseconds: 180),
@@ -1075,9 +1052,7 @@ class _AiPageState extends State<AiPage> {
               color: colors.neumo,
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: listening
-                    ? colors.error.withValues(alpha: 0.45)
-                    : hasContent
+                color: hasContent
                     ? colors.primary.withValues(alpha: 0.32)
                     : colors.border.withValues(alpha: 0.35),
                 width: 1,
@@ -1193,37 +1168,6 @@ class _AiPageState extends State<AiPage> {
                         ),
                       ),
                       const Spacer(),
-                      Obx(() {
-                        final isListening = controller.isRecording.value;
-                        return AppNeumoPressable(
-                          onTap: controller.toggleListening,
-                          circle: true,
-                          soft: true,
-                          width: 36,
-                          height: 36,
-                          padding: isListening
-                              ? const EdgeInsets.all(3)
-                              : EdgeInsets.zero,
-                          child: isListening
-                              ? Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: colors.error.withValues(alpha: 0.16),
-                                  ),
-                                  child: Icon(
-                                    Design.icons.mic,
-                                    size: 17,
-                                    color: colors.error,
-                                  ),
-                                )
-                              : Icon(
-                                  Design.icons.micOutline,
-                                  size: 18,
-                                  color: colors.textSecondary,
-                                ),
-                        );
-                      }),
-                      SizedBox(width: Design.spacing.xs + 2),
                       Obx(() {
                         final busy = controller.isProcessing.value;
                         final ready =
@@ -2811,17 +2755,11 @@ class _RetryChip extends StatelessWidget {
 class _ChatBubble extends StatelessWidget {
   const _ChatBubble({
     required this.message,
-    required this.speaking,
-    required this.loadingTts,
-    required this.onSpeak,
     required this.onCopy,
     required this.onRetry,
   });
 
   final AiMessageModel message;
-  final bool speaking;
-  final bool loadingTts;
-  final VoidCallback onSpeak;
   final VoidCallback onCopy;
   final VoidCallback onRetry;
 
@@ -2880,12 +2818,6 @@ class _ChatBubble extends StatelessWidget {
           SizedBox(width: Design.spacing.sm),
           _RetryChip(onTap: onRetry),
         ] else if (!isUser && !pending) ...[
-          SizedBox(width: Design.spacing.sm),
-          _BubbleAction(
-            icon: loadingTts ? Design.icons.clock : Design.icons.speaker,
-            color: speaking ? colors.primary : colors.textMuted,
-            onTap: loadingTts ? null : onSpeak,
-          ),
           SizedBox(width: Design.spacing.sm),
           _BubbleAction(
             icon: Design.icons.clipboard,
@@ -3017,164 +2949,53 @@ class _AskActionChip extends StatelessWidget {
   }
 }
 
-/// Bottom sheet for the composer attach flow: Photo / Files / Neuron
-/// as full rows over the chat, with the neuron picker as a second panel.
-class _AskAttachSheet extends StatefulWidget {
+/// Bottom sheet for the composer attach flow: Photo / Files as full rows over
+/// the chat.
+class _AskAttachSheet extends StatelessWidget {
   const _AskAttachSheet({required this.controller});
 
   final AiController controller;
 
   @override
-  State<_AskAttachSheet> createState() => _AskAttachSheetState();
-}
-
-class _AskAttachSheetState extends State<_AskAttachSheet> {
-  bool _showMolecules = false;
-
-  AiController get controller => widget.controller;
-
-  @override
   Widget build(BuildContext context) {
     return _SheetShell(
-      child: _showMolecules
-          ? _buildMoleculesPanel(context)
-          : _buildOptionsPanel(context),
-    );
-  }
-
-  Widget _buildOptionsPanel(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          AppLocales.ai.attachSheetTitle.tr,
-          style: context.typo.labelLarge.copyWith(fontWeight: FontWeight.w700),
-        ),
-        SizedBox(height: Design.spacing.md),
-        _AttachOption(
-          icon: Design.icons.gallery,
-          title: AppLocales.ai.askSourcePhoto.tr,
-          subtitle: AppLocales.ai.sourcePhotoSub.tr,
-          onTap: () {
-            // GetX quirk: Get.back() closes an OPEN SNACKBAR instead of the
-            // route (get 4.7.3 back() returns early while a snackbar shows).
-            // Clear any lingering snackbar so the sheet always dismisses.
-            Get.closeAllSnackbars();
-            Get.back();
-            controller.selectAskAttachment('Photo');
-          },
-        ),
-        SizedBox(height: Design.spacing.sm),
-        _AttachOption(
-          icon: Design.icons.folder,
-          title: AppLocales.ai.askSourceFiles.tr,
-          subtitle: AppLocales.ai.sourceFilesSub.tr,
-          onTap: () {
-            Get.closeAllSnackbars();
-            Get.back();
-            controller.selectAskAttachment('Files');
-          },
-        ),
-        SizedBox(height: Design.spacing.sm),
-        _AttachOption(
-          icon: Design.icons.molecule,
-          title: AppLocales.ai.askSourceMolecule.tr,
-          subtitle: AppLocales.ai.sourceMoleculeSub.tr,
-          onTap: () {
-            setState(() => _showMolecules = true);
-            // The user's own neurons; silent refresh keeps the last state.
-            Get.find<CategoryService>().refresh();
-          },
-        ),
-      ],
-    );
-  }
-
-  /// The user's molecules — picking one grounds the conversation in the WHOLE
-  /// molecule: the AI receives every atom inside it.
-  Widget _buildMoleculesPanel(BuildContext context) {
-    final colors = context.colors;
-    final categoryService = Get.find<CategoryService>();
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            GestureDetector(
-              onTap: () => setState(() => _showMolecules = false),
-              child: Icon(
-                Design.icons.backArrow,
-                size: Design.spacing.iconSmall,
-                color: colors.textSecondary,
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            AppLocales.ai.attachSheetTitle.tr,
+            style: context.typo.labelLarge.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-            SizedBox(width: Design.spacing.sm),
-            Text(
-              AppLocales.ai.chooseMolecule.tr,
-              style: context.typo.labelLarge.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: Design.spacing.xs),
-        Text(
-          AppLocales.ai.chooseMoleculeSub.tr,
-          style: context.typo.caption.copyWith(color: colors.textSecondary),
-        ),
-        SizedBox(height: Design.spacing.md),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.40,
           ),
-          child: Obx(() {
-            final molecules = categoryService.categories;
-            if (molecules.isEmpty) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.xl),
-                child: Column(
-                  children: [
-                    Icon(
-                      Design.icons.molecule,
-                      size: 32,
-                      color: colors.textMuted,
-                    ),
-                    SizedBox(height: Design.spacing.sm),
-                    Text(
-                      AppLocales.ai.noMoleculesHere.tr,
-                      textAlign: TextAlign.center,
-                      style: context.typo.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return ListView.separated(
-              shrinkWrap: true,
-              itemCount: molecules.length,
-              separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
-              itemBuilder: (context, index) => MoleculePickCard(
-                molecule: molecules[index],
-                selected:
-                    controller.contextMolecule.value?.id == molecules[index].id,
-                onTap: () {
-                  // Close the sheet BEFORE attaching (GetX trap: an open
-                  // snackbar makes Get.back() close the snackbar instead).
-                  Get.closeAllSnackbars();
-                  Get.back();
-                  controller.attachContextMolecule(molecules[index]);
-                },
-              ),
-            );
-          }),
-        ),
-      ],
+          SizedBox(height: Design.spacing.md),
+          _AttachOption(
+            icon: Design.icons.gallery,
+            title: AppLocales.ai.askSourcePhoto.tr,
+            subtitle: AppLocales.ai.sourcePhotoSub.tr,
+            onTap: () {
+              // GetX quirk: Get.back() closes an OPEN SNACKBAR instead of the
+              // route (get 4.7.3 back() returns early while a snackbar shows).
+              // Clear any lingering snackbar so the sheet always dismisses.
+              Get.closeAllSnackbars();
+              Get.back();
+              controller.selectAskAttachment('Photo');
+            },
+          ),
+          SizedBox(height: Design.spacing.sm),
+          _AttachOption(
+            icon: Design.icons.folder,
+            title: AppLocales.ai.askSourceFiles.tr,
+            subtitle: AppLocales.ai.sourceFilesSub.tr,
+            onTap: () {
+              Get.closeAllSnackbars();
+              Get.back();
+              controller.selectAskAttachment('Files');
+            },
+          ),
+        ],
+      ),
     );
   }
 }

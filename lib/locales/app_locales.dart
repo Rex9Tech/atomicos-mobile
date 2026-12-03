@@ -602,6 +602,7 @@ class _AtomLocales {
   final renameAllTurns = 'atom.renameAllTurns';
   final speakerRenamed = 'atom.speakerRenamed';
   final meLabel = 'atom.meLabel';
+  final searchTranscript = 'atom.searchTranscript';
   final inPlanner = 'atom.inPlanner';
   final addFilesHint = 'atom.addFilesHint';
   final nothingHere = 'atom.nothingHere';
