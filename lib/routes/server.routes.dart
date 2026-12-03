@@ -95,6 +95,8 @@ class ServerRoutes {
   static String get atomFromAsset => api('/atoms/from-asset');
   static String get atomFromShare => api('/atoms/from-share');
   static String atomAssets(String id) => api('/atoms/$id/assets');
+  static String atomSpeakerSuggestions(String id) =>
+      api('/atoms/$id/speaker-suggestions');
 
   // ===== CATEGORIES =====
   static String get categories => api('/categories');

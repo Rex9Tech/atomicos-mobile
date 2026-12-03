@@ -1061,225 +1061,261 @@ class _AiPageState extends State<AiPage> {
           Design.spacing.screenPadding,
           Design.spacing.xs,
           Design.spacing.screenPadding,
-          Design.spacing.sm,
+          Design.spacing.sm + 2,
         ),
-        child: AppNeumoSurface(
-          radius: 26,
-          padding: EdgeInsets.zero,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Obx(() {
-                final atom = controller.contextAtom.value;
-                final molecule = controller.contextMolecule.value;
-                final attachment = controller.attachmentName.value;
-                final hasContext =
-                    molecule != null ||
-                    atom != null ||
-                    (attachment != null && attachment.isNotEmpty);
+        child: Obx(() {
+          final hasContent =
+              controller.askDraft.value.trim().isNotEmpty ||
+              (controller.attachmentName.value?.isNotEmpty ?? false);
+          final listening = controller.isRecording.value;
 
-                if (!hasContext) return const SizedBox.shrink();
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            decoration: BoxDecoration(
+              color: colors.neumo,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: listening
+                    ? colors.error.withValues(alpha: 0.45)
+                    : hasContent
+                    ? colors.primary.withValues(alpha: 0.32)
+                    : colors.border.withValues(alpha: 0.35),
+                width: 1,
+              ),
+              boxShadow: colors.neumoShadow,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Obx(() {
+                  final atom = controller.contextAtom.value;
+                  final molecule = controller.contextMolecule.value;
+                  final attachment = controller.attachmentName.value;
+                  final hasContext =
+                      molecule != null ||
+                      atom != null ||
+                      (attachment != null && attachment.isNotEmpty);
 
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+                  if (!hasContext) return const SizedBox.shrink();
+
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+                    child: Row(
+                      children: [
+                        if (molecule != null) ...[
+                          _ComposerChip(
+                            icon: Design.icons.molecule,
+                            label: molecule.name,
+                            onRemove: controller.clearContextMolecule,
+                          ),
+                          if (atom != null ||
+                              (attachment != null && attachment.isNotEmpty))
+                            const SizedBox(width: 8),
+                        ],
+                        if (atom != null) ...[
+                          _ComposerChip(
+                            icon: Design.icons.atomAdd,
+                            label: atom.title,
+                            onRemove: controller.clearContextAtom,
+                          ),
+                          if (attachment != null && attachment.isNotEmpty)
+                            const SizedBox(width: 8),
+                        ],
+                        if (attachment != null && attachment.isNotEmpty)
+                          _ComposerChip(
+                            icon: Design.icons.attachment,
+                            label: attachment,
+                            onRemove: controller.clearAskAttachment,
+                          ),
+                      ],
+                    ),
+                  );
+                }),
+                Obx(() {
+                  final hasContext =
+                      controller.contextMolecule.value != null ||
+                      controller.contextAtom.value != null ||
+                      (controller.attachmentName.value?.isNotEmpty ?? false);
+
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      hasContext ? 8 : 14,
+                      18,
+                      6,
+                    ),
+                    child: TextField(
+                      controller: controller.textController,
+                      onChanged: controller.updateAskDraft,
+                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                      textCapitalization: TextCapitalization.sentences,
+                      cursorColor: colors.primary,
+                      minLines: 1,
+                      maxLines: 5,
+                      style: context.typo.bodyMedium.copyWith(
+                        color: colors.textPrimary,
+                        height: 1.45,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        isCollapsed: true,
+                        filled: true,
+                        fillColor: Colors.transparent,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        hintText: AppLocales.ai.composerHint.tr,
+                        hintStyle: context.typo.bodyMedium.copyWith(
+                          color: colors.textMuted,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
                   child: Row(
                     children: [
-                      if (molecule != null) ...[
-                        _ComposerChip(
-                          icon: Design.icons.molecule,
-                          label: molecule.name,
-                          onRemove: controller.clearContextMolecule,
+                      AppNeumoPressable(
+                        onTap: _showAttachSheet,
+                        circle: true,
+                        soft: true,
+                        width: 36,
+                        height: 36,
+                        padding: EdgeInsets.zero,
+                        child: Icon(
+                          Design.icons.add,
+                          size: 20,
+                          color: colors.textSecondary,
                         ),
-                        if (atom != null ||
-                            (attachment != null && attachment.isNotEmpty))
-                          const SizedBox(width: 8),
-                      ],
-                      if (atom != null) ...[
-                        _ComposerChip(
-                          icon: Design.icons.atomAdd,
-                          label: atom.title,
-                          onRemove: controller.clearContextAtom,
-                        ),
-                        if (attachment != null && attachment.isNotEmpty)
-                          const SizedBox(width: 8),
-                      ],
-                      if (attachment != null && attachment.isNotEmpty)
-                        _ComposerChip(
-                          icon: Design.icons.attachment,
-                          label: attachment,
-                          onRemove: controller.clearAskAttachment,
-                        ),
-                    ],
-                  ),
-                );
-              }),
-              Obx(() {
-                final hasContext =
-                    controller.contextMolecule.value != null ||
-                    controller.contextAtom.value != null ||
-                    (controller.attachmentName.value?.isNotEmpty ?? false);
-
-                return AppNeumoSurface(
-                  depth: ENeumoDepth.inset,
-                  radius: 18,
-                  margin: EdgeInsets.fromLTRB(
-                    10,
-                    hasContext ? 8 : 10,
-                    10,
-                    6,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: TextField(
-                    controller: controller.textController,
-                    onChanged: controller.updateAskDraft,
-                    // Tapping anywhere outside drops the keyboard — testers
-                    // could not dismiss it before sending.
-                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                    textCapitalization: TextCapitalization.sentences,
-                    cursorColor: colors.primary,
-                    minLines: 1,
-                    maxLines: 5,
-                    style: context.typo.bodyMedium.copyWith(
-                      color: colors.textPrimary,
-                      height: 1.4,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      isCollapsed: true,
-                      filled: true,
-                      fillColor: Colors.transparent,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      hintText: AppLocales.ai.composerHint.tr,
-                      hintStyle: context.typo.bodyMedium.copyWith(
-                        color: colors.textMuted,
-                        height: 1.4,
                       ),
-                    ),
-                  ),
-                );
-              }),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 2, 10, 10),
-                child: Row(
-                  children: [
-                    AppNeumoPressable(
-                      onTap: _showAttachSheet,
-                      circle: true,
-                      soft: true,
-                      width: 38,
-                      height: 38,
-                      padding: EdgeInsets.zero,
-                      child: Icon(
-                        Design.icons.add,
-                        size: 20,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const Spacer(),
-                    Obx(() {
-                      final busy = controller.isProcessing.value;
-                      final hasContent =
-                          controller.askDraft.value.trim().isNotEmpty ||
-                          (controller.attachmentName.value?.isNotEmpty ??
-                              false);
-
-                      if (!busy && !hasContent) {
-                        return AppNeumoSurface(
-                          circle: true,
-                          soft: true,
-                          width: 38,
-                          height: 38,
-                          padding: EdgeInsets.zero,
-                          child: Icon(
-                            Design.icons.send,
-                            size: 17,
-                            color: colors.textMuted,
-                          ),
-                        );
-                      }
-
-                      if (busy) {
+                      const Spacer(),
+                      Obx(() {
+                        final isListening = controller.isRecording.value;
                         return AppNeumoPressable(
-                          onTap: controller.stopProcessing,
+                          onTap: controller.toggleListening,
                           circle: true,
                           soft: true,
-                          width: 38,
-                          height: 38,
-                          padding: const EdgeInsets.all(3),
+                          width: 36,
+                          height: 36,
+                          padding: isListening
+                              ? const EdgeInsets.all(3)
+                              : EdgeInsets.zero,
+                          child: isListening
+                              ? Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: colors.error.withValues(alpha: 0.16),
+                                  ),
+                                  child: Icon(
+                                    Design.icons.mic,
+                                    size: 17,
+                                    color: colors.error,
+                                  ),
+                                )
+                              : Icon(
+                                  Design.icons.micOutline,
+                                  size: 18,
+                                  color: colors.textSecondary,
+                                ),
+                        );
+                      }),
+                      SizedBox(width: Design.spacing.xs + 2),
+                      Obx(() {
+                        final busy = controller.isProcessing.value;
+                        final ready =
+                            controller.askDraft.value.trim().isNotEmpty ||
+                            (controller.attachmentName.value?.isNotEmpty ??
+                                false);
+
+                        if (busy) {
+                          return AppNeumoPressable(
+                            onTap: controller.stopProcessing,
+                            circle: true,
+                            soft: true,
+                            width: 36,
+                            height: 36,
+                            padding: const EdgeInsets.all(3),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.error.withValues(alpha: 0.14),
+                                border: Border.all(
+                                  color: colors.error.withValues(alpha: 0.32),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.stop_rounded,
+                                size: 16,
+                                color: colors.error,
+                              ),
+                            ),
+                          );
+                        }
+
+                        if (!ready) {
+                          return AppNeumoSurface(
+                            circle: true,
+                            soft: true,
+                            width: 36,
+                            height: 36,
+                            padding: EdgeInsets.zero,
+                            child: Icon(
+                              Icons.arrow_upward_rounded,
+                              size: 18,
+                              color: colors.textMuted,
+                            ),
+                          );
+                        }
+
+                        return GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            controller.handleSend();
+                          },
                           child: Container(
+                            height: 36,
+                            width: 36,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: colors.error.withValues(alpha: 0.14),
-                              border: Border.all(
-                                color: colors.error.withValues(alpha: 0.32),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color.lerp(
+                                    colors.primary,
+                                    Colors.white,
+                                    0.14,
+                                  )!,
+                                  colors.primary,
+                                ],
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.primary.withValues(alpha: 0.38),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
                             child: Icon(
-                              Design.icons.stop,
-                              size: 16,
-                              color: colors.error,
+                              Icons.arrow_upward_rounded,
+                              size: 19,
+                              color: colors.onPrimary,
                             ),
                           ),
                         );
-                      }
-
-                      return GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          controller.handleSend();
-                        },
-                        child: Container(
-                          height: 38,
-                          width: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color.lerp(colors.primary, Colors.white, 0.14)!,
-                                colors.primary,
-                                Color.lerp(colors.primary, Colors.black, 0.08)!,
-                              ],
-                            ),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: colors.primary.withValues(alpha: 0.36),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                              BoxShadow(
-                                color: Colors.white.withValues(alpha: 0.55),
-                                blurRadius: 6,
-                                offset: const Offset(-2, -2),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Design.icons.send,
-                            size: 17,
-                            color: colors.onPrimary,
-                          ),
-                        ),
-                      );
-                    }),
-                  ],
+                      }),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
@@ -2811,8 +2847,16 @@ class _ChatBubble extends StatelessWidget {
       ),
       padding: EdgeInsets.all(Design.spacing.md),
       decoration: BoxDecoration(
-        color: isUser ? colors.primary.withValues(alpha: 0.14) : colors.neumo,
-        boxShadow: isUser ? null : colors.neumoShadow,
+        color: isUser
+            ? Color.lerp(colors.neumo, colors.primary, 0.10)
+            : colors.neumo,
+        border: isUser
+            ? Border.all(
+                color: colors.primary.withValues(alpha: 0.25),
+                width: 1,
+              )
+            : null,
+        boxShadow: colors.neumoShadow,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(Design.spacing.radiusLarge),
           topRight: Radius.circular(Design.spacing.radiusLarge),
@@ -2973,8 +3017,8 @@ class _AskActionChip extends StatelessWidget {
   }
 }
 
-/// Bottom sheet for the composer attach flow: Photo / Files / context-atom
-/// as full rows over the chat, with the atom picker as a second panel.
+/// Bottom sheet for the composer attach flow: Photo / Files / Neuron
+/// as full rows over the chat, with the neuron picker as a second panel.
 class _AskAttachSheet extends StatefulWidget {
   const _AskAttachSheet({required this.controller});
 
@@ -2985,9 +3029,6 @@ class _AskAttachSheet extends StatefulWidget {
 }
 
 class _AskAttachSheetState extends State<_AskAttachSheet> {
-  static const _filters = <String>['All', 'Meetings', 'Links', 'Notes'];
-
-  bool _showContext = false;
   bool _showMolecules = false;
 
   AiController get controller => widget.controller;
@@ -2997,8 +3038,6 @@ class _AskAttachSheetState extends State<_AskAttachSheet> {
     return _SheetShell(
       child: _showMolecules
           ? _buildMoleculesPanel(context)
-          : _showContext
-          ? _buildContextPanel(context)
           : _buildOptionsPanel(context),
     );
   }
@@ -3039,184 +3078,14 @@ class _AskAttachSheetState extends State<_AskAttachSheet> {
         ),
         SizedBox(height: Design.spacing.sm),
         _AttachOption(
-          icon: Design.icons.atomAdd,
-          title: AppLocales.ai.askSourceAtom.tr,
-          subtitle: AppLocales.ai.sourceAtomSub.tr,
-          onTap: () {
-            setState(() => _showContext = true);
-            // Fresh canvas every time: drop any stale search so the picker
-            // shows the current selection alongside the full list.
-            controller.searchContextController.clear();
-            controller.loadContextAtoms();
-          },
-        ),
-        SizedBox(height: Design.spacing.sm),
-        _AttachOption(
           icon: Design.icons.molecule,
           title: AppLocales.ai.askSourceMolecule.tr,
           subtitle: AppLocales.ai.sourceMoleculeSub.tr,
           onTap: () {
-            setState(() {
-              _showContext = false;
-              _showMolecules = true;
-            });
-            // The user's own molecules; silent refresh keeps the last state.
+            setState(() => _showMolecules = true);
+            // The user's own neurons; silent refresh keeps the last state.
             Get.find<CategoryService>().refresh();
           },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildContextPanel(BuildContext context) {
-    final colors = context.colors;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            GestureDetector(
-              onTap: () => setState(() => _showContext = false),
-              child: Icon(
-                Design.icons.backArrow,
-                size: Design.spacing.iconSmall,
-                color: colors.textSecondary,
-              ),
-            ),
-            SizedBox(width: Design.spacing.sm),
-            Text(
-              AppLocales.ai.chooseContext.tr,
-              style: context.typo.labelLarge.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: Design.spacing.xs),
-        Text(
-          AppLocales.ai.chooseContextSub.tr,
-          style: context.typo.caption.copyWith(color: colors.textSecondary),
-        ),
-        SizedBox(height: Design.spacing.md),
-        AppNeumoSurface(
-          depth: ENeumoDepth.inset,
-          radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.md,
-            vertical: 10,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Design.icons.search,
-                size: Design.spacing.iconSmall,
-                color: colors.textMuted,
-              ),
-              SizedBox(width: Design.spacing.sm),
-              Expanded(
-                child: TextField(
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  controller: controller.searchContextController,
-                  onChanged: (value) => controller.loadContextAtoms(value),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    isCollapsed: true,
-                    filled: true,
-                    fillColor: Colors.transparent,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    hintText: AppLocales.ai.searchAtomsHint.tr,
-                    hintStyle: context.typo.bodySmall.copyWith(
-                      color: colors.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: Design.spacing.md),
-        Obx(() {
-          final filter = controller.contextFilter.value ?? 'All';
-          final labels = {
-            'All': AppLocales.ai.filterAll.tr,
-            'Meetings': AppLocales.ai.filterMeetings.tr,
-            'Links': AppLocales.ai.filterLinks.tr,
-            'Notes': AppLocales.ai.filterNotes.tr,
-          };
-          return Wrap(
-            spacing: Design.spacing.xs,
-            runSpacing: Design.spacing.xs,
-            children: _filters
-                .map(
-                  (key) => _AskFilterChip(
-                    label: labels[key] ?? key,
-                    selected: key == filter,
-                    onTap: () => controller.setContextFilter(key),
-                  ),
-                )
-                .toList(),
-          );
-        }),
-        SizedBox(height: Design.spacing.md),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.40,
-          ),
-          child: Obx(() {
-            if (controller.isLoadingContext.value) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.xxl),
-                child: const Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            final atoms = controller.filteredContextAtoms;
-            if (atoms.isEmpty) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.xl),
-                child: Column(
-                  children: [
-                    Icon(
-                      Design.icons.atomAdd,
-                      size: 32,
-                      color: colors.textMuted,
-                    ),
-                    SizedBox(height: Design.spacing.sm),
-                    Text(
-                      AppLocales.ai.noAtomsHere.tr,
-                      style: context.typo.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return ListView.separated(
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              itemCount: atoms.length,
-              separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
-              itemBuilder: (context, index) => _ContextAtomCard(
-                atom: atoms[index],
-                selected: controller.contextAtom.value?.id == atoms[index].id,
-                onTap: () {
-                  // Close the sheet BEFORE attaching: attachContextAtom fires a
-                  // snackbar, and Get.back() while a snackbar is open closes the
-                  // SNACKBAR and returns — the sheet used to stay hanging open.
-                  Get.closeAllSnackbars();
-                  Get.back();
-                  controller.attachContextAtom(atoms[index]);
-                },
-              ),
-            );
-          }),
         ),
       ],
     );
@@ -3491,12 +3360,10 @@ class _ContextAtomCard extends StatelessWidget {
   const _ContextAtomCard({
     required this.atom,
     required this.onTap,
-    this.selected = false,
   });
 
   final AtomModel atom;
   final VoidCallback onTap;
-  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -3506,16 +3373,6 @@ class _ContextAtomCard extends StatelessWidget {
       onTap: onTap,
       padding: EdgeInsets.all(Design.spacing.md),
       radius: Design.spacing.radiusLarge,
-      // The attached atom wears a soft primary glow so the picker always
-      // reflects what the conversation is currently grounded in.
-      shadow: selected
-          ? <BoxShadow>[
-              BoxShadow(
-                color: colors.primary.withValues(alpha: 0.30),
-                blurRadius: 16,
-              ),
-            ]
-          : null,
       child: Row(
         children: [
           Container(
@@ -3541,7 +3398,7 @@ class _ContextAtomCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.typo.labelMedium.copyWith(
-                    color: selected ? colors.primary : colors.textPrimary,
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -3559,37 +3416,11 @@ class _ContextAtomCard extends StatelessWidget {
               ],
             ),
           ),
-          if (selected)
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.sm,
-                vertical: 3,
-              ),
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Design.icons.check, size: 13, color: colors.primary),
-                  const SizedBox(width: 4),
-                  Text(
-                    AppLocales.ai.selected.tr,
-                    style: context.typo.caption.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            Icon(
-              Design.icons.rightArrow,
-              size: Design.spacing.iconSmall,
-              color: colors.textMuted,
-            ),
+          Icon(
+            Design.icons.rightArrow,
+            size: Design.spacing.iconSmall,
+            color: colors.textMuted,
+          ),
         ],
       ),
     );

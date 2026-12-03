@@ -1157,6 +1157,18 @@ class FakeHomeService extends GetxService implements HomeService {
     );
   }
 
+  /// Canned speaker suggestions per atom id for [getSpeakerSuggestions].
+  final Map<String, List<String>> speakerSuggestions = {};
+
+  /// Every atom id sent to [getSpeakerSuggestions], in call order.
+  final List<String> requestedSpeakerSuggestions = [];
+
+  @override
+  Future<List<String>> getSpeakerSuggestions(String atomId) async {
+    requestedSpeakerSuggestions.add(atomId);
+    return speakerSuggestions[atomId] ?? const <String>[];
+  }
+
   /// Every (atomId, segments) payload sent to [updateTranscriptSegments],
   /// in call order (speaker-rename assertions).
   final List<List<Object>> transcriptUpdateCalls = [];

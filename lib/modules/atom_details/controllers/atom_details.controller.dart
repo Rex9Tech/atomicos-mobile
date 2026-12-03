@@ -464,9 +464,35 @@ class AtomDetailsController extends GetxController {
     return false;
   }
 
-  /// Smart speaker-name suggestions derived from the signed-in user, existing
-  /// custom speakers in this transcript, and person names mentioned in the
-  /// atom's title, summary, and transcript (English & Burmese).
+  final RxList<String> aiSpeakerSuggestions = <String>[].obs;
+  final RxBool isLoadingSpeakerSuggestions = false.obs;
+  String? _loadedSpeakerSuggestionsAtomId;
+
+  /// Fetches AI-extracted speaker names/roles from the atom's transcript once
+  /// per atom (cached server-side).
+  Future<void> loadSpeakerSuggestions() async {
+    final id = atom.value?.id ?? '';
+    if (id.isEmpty ||
+        isLoadingSpeakerSuggestions.value ||
+        _loadedSpeakerSuggestionsAtomId == id) {
+      return;
+    }
+
+    isLoadingSpeakerSuggestions.value = true;
+    try {
+      final names = await _home.getSpeakerSuggestions(id);
+      if (atom.value?.id == id) {
+        aiSpeakerSuggestions.assignAll(names);
+        _loadedSpeakerSuggestionsAtomId = id;
+      }
+    } finally {
+      isLoadingSpeakerSuggestions.value = false;
+    }
+  }
+
+  /// Smart speaker-name suggestions: AI-extracted names/roles from the
+  /// transcript, signed-in user's name + "Me", and existing custom speakers
+  /// already present in this transcript.
   List<String> suggestedSpeakerNames(String currentSpeaker) {
     final suggestions = <String>[];
     final seen = <String>{currentSpeaker.trim().toLowerCase()};
@@ -484,7 +510,22 @@ class AtomDetailsController extends GetxController {
       }
     }
 
-    // 1. Current user's name + "Me"
+    // 1. AI-extracted names/roles directly from the transcript
+    for (final name in aiSpeakerSuggestions) {
+      addCandidate(name);
+    }
+
+    // 2. Already-renamed custom speakers in this transcript (helps merge turns)
+    final current = atom.value;
+    if (current != null) {
+      for (final seg in current.transcriptSegments) {
+        if (seg is Map) {
+          addCandidate(seg['speaker']?.toString());
+        }
+      }
+    }
+
+    // 3. Current user's name + "Me"
     if (Get.isRegistered<AuthController>()) {
       final userName = Get.find<AuthController>().currentUser.value?.name;
       if (userName != null && userName.trim().isNotEmpty) {
@@ -495,64 +536,7 @@ class AtomDetailsController extends GetxController {
     }
     addCandidate(AppLocales.atom.meLabel.tr);
 
-    final current = atom.value;
-    if (current != null) {
-      // 2. Already-renamed custom speakers in this transcript (helps merge turns)
-      for (final seg in current.transcriptSegments) {
-        if (seg is Map) {
-          addCandidate(seg['speaker']?.toString());
-        }
-      }
-
-      // 3. Extract mentioned names from title, summary, and transcript text
-      final corpus = StringBuffer()..writeln(current.title);
-      for (final block in current.summaryBlocks) {
-        if (block is Map) {
-          corpus.writeln(block['text']?.toString() ?? '');
-        } else if (block is String) {
-          corpus.writeln(block);
-        }
-      }
-      for (final seg in current.transcriptSegments) {
-        if (seg is Map) {
-          corpus.writeln(seg['text']?.toString() ?? '');
-        } else if (seg is String) {
-          corpus.writeln(seg);
-        }
-      }
-      final text = corpus.toString();
-
-      // English conversational & meeting-title name cues
-      final enCuePatterns = [
-        RegExp(
-          r'\b(?:with|from|hi|hello|hey|thanks|thank you|dear|mr\.?|ms\.?|mrs\.?|dr\.?|i am|i’m|my name is)\s+([A-Z][a-z]{1,18}(?:\s+[A-Z][a-z]{1,18})?)',
-          caseSensitive: false,
-        ),
-        RegExp(
-          r'\b([A-Z][a-z]{2,15})\s+(?:said|mentioned|asked|explained|confirmed|will|agreed|suggested)\b',
-        ),
-      ];
-      const stopWords = <String>{
-        'the', 'this', 'that', 'they', 'their', 'there', 'today', 'tomorrow',
-        'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
-        'sunday', 'meeting', 'summary', 'action', 'items', 'team', 'everyone',
-        'please', 'thanks', 'hello', 'project', 'client', 'next', 'week',
-        'month', 'year', 'agenda', 'notes', 'atom', 'neuron', 'speaker',
-      };
-      for (final pattern in enCuePatterns) {
-        for (final match in pattern.allMatches(text)) {
-          final candidate = match.group(1)?.trim() ?? '';
-          if (candidate.isEmpty) continue;
-          final first = candidate.split(' ').first.toLowerCase();
-          if (stopWords.contains(first)) continue;
-          // Ensure the first letter is capitalized to filter non-name phrases
-          if (candidate[0] != candidate[0].toUpperCase()) continue;
-          addCandidate(candidate);
-        }
-      }
-    }
-
-    return suggestions.take(6).toList();
+    return suggestions.take(8).toList();
   }
 
   /// Renames a speaker across all matching turns (or a single segment) and

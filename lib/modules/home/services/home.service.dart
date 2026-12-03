@@ -129,6 +129,28 @@ class HomeService extends GetxService {
     });
   }
 
+  /// GET /v1/atoms/:id/speaker-suggestions — AI-extracted speaker names/roles
+  /// from the atom's transcript (cached server-side).
+  Future<List<String>> getSpeakerSuggestions(String atomId) async {
+    try {
+      final response = await _api.get(
+        ServerRoutes.atomSpeakerSuggestions(atomId),
+      );
+      final parsed = _api.parseResponse<List<String>>(response, (data) {
+        if (data is Map && data['suggestions'] is List) {
+          return (data['suggestions'] as List)
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+        }
+        return const <String>[];
+      });
+      return parsed.success ? (parsed.data ?? const <String>[]) : const <String>[];
+    } catch (_) {
+      return const <String>[];
+    }
+  }
+
   /// PUT /v1/atoms/:id — updates transcript segments (e.g., speaker renames).
   Future<ApiResponse<AtomModel>> updateTranscriptSegments({
     required String atomId,

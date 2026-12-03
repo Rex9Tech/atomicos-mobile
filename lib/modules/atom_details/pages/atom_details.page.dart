@@ -999,7 +999,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     required int segmentIndex,
   }) {
     final textController = TextEditingController(text: _speakerLabel(speaker));
-    final suggestions = controller.suggestedSpeakerNames(speaker);
+    controller.loadSpeakerSuggestions();
     var applyToAll = true;
     var saving = false;
 
@@ -1124,65 +1124,94 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                           )
                         : null,
                   ),
-                  if (suggestions.isNotEmpty) ...[
-                    SizedBox(height: Design.spacing.md),
-                    Text(
-                      AppLocales.atom.suggestedSpeakers.tr,
-                      style: sheetCtx.typo.caption.copyWith(
-                        color: colors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    SizedBox(height: Design.spacing.sm),
-                    Wrap(
-                      spacing: Design.spacing.sm,
-                      runSpacing: Design.spacing.sm,
-                      children: suggestions.map((name) {
-                        final isSelected =
-                            textController.text.trim().toLowerCase() ==
-                            name.toLowerCase();
-                        return AppNeumoPressable(
-                          onTap: () {
-                            textController.text = name;
-                            textController.selection = TextSelection.collapsed(
-                              offset: name.length,
-                            );
-                            setSheetState(() {});
-                          },
-                          soft: true,
-                          radius: 999,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: Design.spacing.md,
-                            vertical: 7,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isSelected
-                                    ? Icons.check_circle_rounded
-                                    : Icons.person_outline_rounded,
-                                size: 14,
-                                color: colors.primary,
+                  Obx(() {
+                    final suggestions = controller.suggestedSpeakerNames(
+                      speaker,
+                    );
+                    final loadingSuggestions =
+                        controller.isLoadingSpeakerSuggestions.value;
+                    if (suggestions.isEmpty && !loadingSuggestions) {
+                      return const SizedBox.shrink();
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: Design.spacing.md),
+                        Row(
+                          children: [
+                            Text(
+                              AppLocales.atom.suggestedSpeakers.tr,
+                              style: sheetCtx.typo.caption.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w700,
                               ),
-                              const SizedBox(width: 5),
-                              Text(
-                                name,
-                                style: sheetCtx.typo.labelMedium.copyWith(
-                                  color: isSelected
-                                      ? colors.primary
-                                      : colors.textPrimary,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
+                            ),
+                            if (loadingSuggestions) ...[
+                              SizedBox(width: Design.spacing.xs),
+                              SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.8,
+                                  color: colors.primary,
                                 ),
                               ),
                             ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ],
+                          ],
+                        ),
+                        SizedBox(height: Design.spacing.sm),
+                        Wrap(
+                          spacing: Design.spacing.sm,
+                          runSpacing: Design.spacing.sm,
+                          children: suggestions.map((name) {
+                            final isSelected =
+                                textController.text.trim().toLowerCase() ==
+                                name.toLowerCase();
+                            return AppNeumoPressable(
+                              onTap: () {
+                                textController.text = name;
+                                textController.selection =
+                                    TextSelection.collapsed(
+                                      offset: name.length,
+                                    );
+                                setSheetState(() {});
+                              },
+                              soft: true,
+                              radius: 999,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Design.spacing.md,
+                                vertical: 7,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isSelected
+                                        ? Icons.check_circle_rounded
+                                        : Icons.person_outline_rounded,
+                                    size: 14,
+                                    color: colors.primary,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    name,
+                                    style: sheetCtx.typo.labelMedium.copyWith(
+                                      color: isSelected
+                                          ? colors.primary
+                                          : colors.textPrimary,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    );
+                  }),
                   SizedBox(height: Design.spacing.md),
                   AppNeumoPressable(
                     onTap: () => setSheetState(() => applyToAll = !applyToAll),

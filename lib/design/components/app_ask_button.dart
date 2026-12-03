@@ -38,7 +38,8 @@ class _AppAskButtonState extends State<AppAskButton> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final enabled = widget.onTap != null;
-    final height = widget.compact ? 44.0 : 50.0;
+    final height = widget.compact ? 44.0 : 52.0;
+    final orbSize = widget.compact ? 26.0 : 32.0;
 
     final button = GestureDetector(
       onTapDown: enabled ? (_) => _setPressed(true) : null,
@@ -51,7 +52,7 @@ class _AppAskButtonState extends State<AppAskButton> {
             }
           : null,
       child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
+        scale: (_pressed && enabled) ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOutCubic,
         child: AppNeumoSurface(
@@ -60,22 +61,20 @@ class _AppAskButtonState extends State<AppAskButton> {
               ? ENeumoDepth.inset
               : ENeumoDepth.raised,
           height: height,
-          padding: const EdgeInsets.all(4),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            padding: EdgeInsets.symmetric(
-              horizontal:
-                  widget.compact ? Design.spacing.md : Design.spacing.lg,
+          padding: EdgeInsets.zero,
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              widget.compact ? 8 : 10,
+              0,
+              widget.compact ? 14 : 16,
+              0,
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              color: enabled
-                  ? colors.primary.withValues(alpha: _pressed ? 0.18 : 0.12)
-                  : colors.textMuted.withValues(alpha: 0.08),
               border: Border.all(
                 color: enabled
-                    ? colors.primary.withValues(alpha: _pressed ? 0.40 : 0.28)
-                    : colors.border.withValues(alpha: 0.35),
+                    ? colors.primary.withValues(alpha: _pressed ? 0.42 : 0.24)
+                    : colors.border.withValues(alpha: 0.3),
                 width: 1,
               ),
             ),
@@ -86,21 +85,40 @@ class _AppAskButtonState extends State<AppAskButton> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: widget.compact ? 24 : 28,
-                  height: widget.compact ? 24 : 28,
+                  width: orbSize,
+                  height: orbSize,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
+                    gradient: enabled
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color.lerp(colors.primary, Colors.white, 0.16)!,
+                              colors.primary,
+                            ],
+                          )
+                        : null,
                     color: enabled
-                        ? colors.primary.withValues(alpha: 0.18)
-                        : colors.textMuted.withValues(alpha: 0.12),
+                        ? null
+                        : colors.textMuted.withValues(alpha: 0.2),
+                    boxShadow: enabled
+                        ? [
+                            BoxShadow(
+                              color: colors.primary.withValues(alpha: 0.35),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Icon(
                     widget.icon ?? Design.icons.sparkles,
                     size: widget.compact ? 14 : 16,
-                    color: enabled ? colors.primary : colors.textMuted,
+                    color: enabled ? colors.onPrimary : colors.textMuted,
                   ),
                 ),
-                SizedBox(width: Design.spacing.xs + 3),
+                SizedBox(width: Design.spacing.sm + 2),
                 Flexible(
                   child: Text(
                     widget.label,
@@ -112,12 +130,23 @@ class _AppAskButtonState extends State<AppAskButton> {
                                 : context.typo.labelLarge)
                             .copyWith(
                               color: enabled
-                                  ? colors.primary
+                                  ? colors.textPrimary
                                   : colors.textMuted,
                               fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
                             ),
                   ),
                 ),
+                if (widget.isExpanded) ...[
+                  SizedBox(width: Design.spacing.sm),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: enabled
+                        ? colors.primary.withValues(alpha: 0.85)
+                        : colors.textMuted,
+                  ),
+                ],
               ],
             ),
           ),
