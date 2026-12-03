@@ -21,7 +21,7 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
   final RxList<SubscriptionModel> subscriptions = <SubscriptionModel>[].obs;
   final RxList<PurchaseModel> purchases = <PurchaseModel>[].obs;
   final RxList<AccessModel> accesses = <AccessModel>[].obs;
-  final RxBool myanmyanpayEnabled = true.obs;
+  final RxBool myanmyanpayEnabled = false.obs;
 
   // Filter Chip Constants
   static const filterAll = 'all';
@@ -233,11 +233,16 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
   }) async {
     try {
       final effectiveCode = couponCode ?? appliedCoupon.value?.code;
+      final effectiveProvider =
+          (!myanmyanpayEnabled.value &&
+              provider == PaymentKeys.providerMyanmyanpay)
+          ? PaymentKeys.providerStripe
+          : provider;
       final response = await _payment.createCheckout(
         CreateCheckoutRequest(
           productId: productId,
           couponCode: effectiveCode,
-          provider: provider,
+          provider: effectiveProvider,
         ),
       );
       if (response.success && response.data != null) {

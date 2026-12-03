@@ -260,6 +260,7 @@ class AppTranslations extends Translations {
       AppLocales.payment.resumeFailed: 'Failed to resume subscription',
       AppLocales.payment.couponValidationFailed:
           'Failed to validate coupon: @error',
+      AppLocales.payment.noPurchases: 'No purchases yet.',
 
       // Payment - IAP
       AppLocales.payment.iap.failed: 'In-app purchase failed',
@@ -1221,6 +1222,7 @@ class AppTranslations extends Translations {
       AppLocales.payment.resumeFailed: 'စာရင်းသွင်းမှု ပြန်စရန် မအောင်မြင်ပါ',
       AppLocales.payment.couponValidationFailed:
           'ကူပွန် စစ်ဆေးရန် မအောင်မြင်ပါ: @error',
+      AppLocales.payment.noPurchases: 'ဝယ်ယူမှု မှတ်တမ်း မရှိသေးပါ',
 
       // Payment - IAP
       AppLocales.payment.iap.failed: 'အက်ပ်တွင်း ဝယ်ယူမှု မအောင်မြင်ပါ',

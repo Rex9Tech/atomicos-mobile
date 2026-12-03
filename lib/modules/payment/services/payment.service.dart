@@ -30,11 +30,11 @@ class PaymentService extends GetxService {
         if (data is Map && data.containsKey(PaymentKeys.myanmyanpayEnabled)) {
           return data[PaymentKeys.myanmyanpayEnabled] == true;
         }
-        return true;
+        return false;
       });
-      return parsed.success ? (parsed.data ?? true) : true;
+      return parsed.success ? (parsed.data ?? false) : false;
     } catch (_) {
-      return true;
+      return false;
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:rexone_mobile/config/config.dart';
 import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
+import 'package:rexone_mobile/routes/routes.dart';
 
 import '../profile.dart';
 
@@ -17,6 +18,7 @@ class ProfilePage extends GetView<ProfileController> {
       showTimeZone: false,
       child: Center(
         child: SingleChildScrollView(
+          clipBehavior: Clip.none,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -50,7 +52,9 @@ class ProfilePage extends GetView<ProfileController> {
                 isExpanded: true,
                 onPressed: controller.save,
               ),
-              SizedBox(height: Design.spacing.xxxl),
+              SizedBox(height: Design.spacing.xl),
+              _buildPurchaseHistoryButton(context),
+              SizedBox(height: Design.spacing.xl),
               Divider(color: context.colors.divider),
               SizedBox(height: Design.spacing.lg),
               AppCard(
@@ -107,6 +111,52 @@ class ProfilePage extends GetView<ProfileController> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPurchaseHistoryButton(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoPressable(
+      onTap: AppRoutes.toPurchaseHistory,
+      soft: true,
+      radius: Design.spacing.radiusLarge,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.md,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.receipt_long_rounded,
+              size: 20,
+              color: colors.primary,
+            ),
+          ),
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Text(
+              AppLocales.payment.purchases.tr,
+              style: context.typo.labelLarge.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 22,
+            color: colors.textSecondary,
+          ),
+        ],
       ),
     );
   }

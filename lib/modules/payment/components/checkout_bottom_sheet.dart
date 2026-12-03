@@ -377,9 +377,8 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
                               : (_canUseMmpay &&
                                     _selectedCurrency == 'MMK' &&
                                     discountCents == 0 &&
-                                    (product.mmkPrice?.trim().isNotEmpty ??
-                                        false))
-                              ? 'MMK ${product.mmkPrice}'
+                                    product.formattedMmkPrice != null)
+                              ? product.formattedMmkPrice!
                               : _formatMoney(finalCents, currency),
                           style: context.typo.headline3.copyWith(
                             fontWeight: FontWeight.bold,

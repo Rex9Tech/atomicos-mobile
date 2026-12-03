@@ -119,8 +119,13 @@ class PaymentPage extends GetView<PaymentController> {
           ],
         );
 
+        final mmpayEnabled = controller.myanmyanpayEnabled.value;
+        final visibleProducts = mmpayEnabled
+            ? controller.products.toList()
+            : controller.products.where((p) => !p.isMmkOnly).toList();
+
         return AppPagyListView<ProductModel>(
-          items: controller.products,
+          items: visibleProducts,
           isLoading: controller.isLoading.value,
           isLoadingMore: controller.isLoadingMore.value,
           hasMore: controller.hasMore,
@@ -131,37 +136,11 @@ class PaymentPage extends GetView<PaymentController> {
           emptyMessage:
               'No products available matching your search or filters.',
           itemBuilder: (context, product, index) {
-            final isLast = index == controller.products.length - 1;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildProductCard(context, controller, product),
-                if (isLast && controller.purchases.isNotEmpty) ...[
-                  SizedBox(height: Design.spacing.xl),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.receipt_long_rounded,
-                        size: 20,
-                        color: colors.primary,
-                      ),
-                      SizedBox(width: Design.spacing.xs + 2),
-                      Text(
-                        AppLocales.payment.purchases.tr,
-                        style: context.typo.headline4.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: Design.spacing.md),
-                  ...controller.purchases.map(
-                    (p) => _buildPurchaseTile(context, p),
-                  ),
-                  SizedBox(height: Design.spacing.xxl),
-                ],
-              ],
+            return _buildProductCard(
+              context,
+              controller,
+              product,
+              showMmkPrice: mmpayEnabled,
             );
           },
         );
@@ -211,8 +190,9 @@ class PaymentPage extends GetView<PaymentController> {
   Widget _buildProductCard(
     BuildContext context,
     PaymentController controller,
-    ProductModel product,
-  ) {
+    ProductModel product, {
+    required bool showMmkPrice,
+  }) {
     final colors = context.colors;
     final isFree = product.isFree;
     final hasAccess = controller.hasActiveAccess(product.id);
@@ -398,9 +378,9 @@ class PaymentPage extends GetView<PaymentController> {
               ),
             ],
           ),
-          if (controller.myanmyanpayEnabled.value &&
+          if (showMmkPrice &&
               product.hasMmkPrice &&
-              (product.mmkPrice?.trim().isNotEmpty ?? false)) ...[
+              product.formattedMmkPrice != null) ...[
             SizedBox(height: Design.spacing.xs),
             Row(
               children: [
@@ -414,7 +394,7 @@ class PaymentPage extends GetView<PaymentController> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    'MMK ${product.mmkPrice}',
+                    product.formattedMmkPrice!,
                     style: context.typo.labelMedium.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.w700,
@@ -629,66 +609,6 @@ class PaymentPage extends GetView<PaymentController> {
           ? AppLocales.payment.subscribeNow.tr
           : AppLocales.payment.buyNow.tr,
       onPressed: () => CheckoutBottomSheet.show(context, product),
-    );
-  }
-
-  Widget _buildPurchaseTile(BuildContext context, PurchaseModel p) {
-    final colors = context.colors;
-
-    return AppNeumoSurface(
-      soft: true,
-      radius: Design.spacing.radiusLarge,
-      margin: EdgeInsets.only(bottom: Design.spacing.sm),
-      padding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.md,
-        vertical: Design.spacing.md,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              p.paid ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
-              size: 20,
-              color: p.paid ? colors.primary : colors.warning,
-            ),
-          ),
-          SizedBox(width: Design.spacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  p.productName ?? AppLocales.payment.paymentLabel.tr,
-                  style: context.typo.labelLarge.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (p.createdAt != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    AppDateTime.formatLocalDate(p.createdAt),
-                    style: context.typo.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          SizedBox(width: Design.spacing.sm),
-          AppBadge(
-            text: p.paid ? AppLocales.payment.paid.tr : p.status,
-            type: p.paid ? BadgeType.success : BadgeType.warning,
-          ),
-        ],
-      ),
     );
   }
 }

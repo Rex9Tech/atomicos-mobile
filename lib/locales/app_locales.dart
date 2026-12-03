@@ -458,6 +458,7 @@ class _PaymentLocales {
   final title = 'payment.title';
   final subscriptions = 'payment.subscriptions';
   final purchases = 'payment.purchases';
+  final noPurchases = 'payment.no_purchases';
   final upgradePlan = 'payment.upgrade_plan';
   final active = 'payment.active';
   final canceled = 'payment.canceled';

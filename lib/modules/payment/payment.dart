@@ -2,11 +2,13 @@
 export './requests/requests.dart';
 export './models/models.dart';
 export './controllers/payment.controller.dart';
+export './controllers/purchase_history.controller.dart';
 export './controllers/checkout.controller.dart';
 export './controllers/mmpay_checkout.controller.dart';
 export './services/payment.service.dart';
 export './services/iap.service.dart';
 export './components/checkout_bottom_sheet.dart';
 export 'pages/payment.page.dart';
+export 'pages/purchase_history.page.dart';
 export 'pages/checkout_webview.page.dart';
 export 'pages/mmpay_checkout.page.dart';

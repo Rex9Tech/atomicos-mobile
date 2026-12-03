@@ -52,6 +52,25 @@ class ProductModel {
       availableOnMyanmyanpay &&
       ((mmkAmount ?? 0) > 0 || (mmkPrice?.trim().isNotEmpty ?? false));
 
+  bool get isMmkOnly =>
+      currency.toLowerCase() == 'mmk' && !supportsStripe && !isFree;
+
+  /// Returns the MMK price label with a single `MMK ` prefix (e.g. `MMK 35,000`),
+  /// avoiding duplication when Core's `display_mmk_price` already includes `MMK`.
+  String? get formattedMmkPrice {
+    final raw = mmkPrice?.trim();
+    if (raw != null && raw.isNotEmpty) {
+      if (raw.toUpperCase().startsWith('MMK')) {
+        return raw;
+      }
+      return 'MMK $raw';
+    }
+    if ((mmkAmount ?? 0) > 0) {
+      return 'MMK $mmkAmount';
+    }
+    return null;
+  }
+
   /// Returns the native platform in-app store SKU:
   /// Google Play Product ID on Android, App Store Product ID on iOS/macOS.
   String? get storeId {

@@ -50,6 +50,7 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String feedback = '/feedback';
   static const String payment = '/payment';
+  static const String purchaseHistory = '/purchase-history';
   static const String checkout = '/checkout';
   static const String mmpayCheckout = '/mmpay-checkout';
   static const String ai = '/ai';
@@ -187,6 +188,7 @@ class AppRoutes {
   /// morphs across via its hero tag.
   static void toSearch() => Get.toNamed(search);
   static void toProfile() => Get.toNamed(profile);
+  static void toPurchaseHistory() => Get.toNamed(purchaseHistory);
   static void toNotifications() => Get.toNamed(notifications);
   static void toPermissionOnboarding() => Get.toNamed(permissionOnboarding);
   static void toWelcomeIntro() => Get.toNamed(welcomeIntro);
@@ -448,6 +450,16 @@ class AppRoutes {
       page: () => const PaymentPage(),
       binding: BindingsBuilder(() {
         Get.lazyPut<PaymentController>(() => PaymentController());
+      }),
+      middlewares: [GuardRoutes()],
+    ),
+    GetPage(
+      name: purchaseHistory,
+      page: () => const PurchaseHistoryPage(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<PurchaseHistoryController>(
+          () => PurchaseHistoryController(),
+        );
       }),
       middlewares: [GuardRoutes()],
     ),
