@@ -235,51 +235,71 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   Widget _buildModePicker(BuildContext context) {
     final colors = context.colors;
 
-    // The strip is a recessed rail; the active mode is the raised thumb.
+    // Raised neumorphic segmented pill bar with a convex active mode tab.
     return AppNeumoSurface(
-      depth: ENeumoDepth.inset,
       radius: 999,
-      padding: EdgeInsets.all(4),
+      padding: const EdgeInsets.all(5),
       child: Obx(
         () => Row(
-          children: _modes
-              .map(
-                (mode) => Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: mode == _modes.last ? 0 : Design.spacing.xs,
+          children: _modes.map((mode) {
+            final selected = controller.selectedMode.value == mode;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: mode == _modes.last ? 0 : Design.spacing.xs,
+                ),
+                child: GestureDetector(
+                  onTap: () => controller.selectMode(mode),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 9,
                     ),
-                    child: GestureDetector(
-                      onTap: () => controller.selectMode(mode),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          vertical: Design.spacing.sm,
-                        ),
-                        decoration: BoxDecoration(
-                          color: controller.selectedMode.value == mode
-                              ? colors.primary
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: controller.selectedMode.value == mode
-                              ? colors.neumoShadowSoft
-                              : null,
-                        ),
-                        child: Text(
-                          _labelForMode(mode),
-                          textAlign: TextAlign.center,
-                          style: context.typo.labelMedium.copyWith(
-                            color: controller.selectedMode.value == mode
-                                ? colors.onPrimary
-                                : colors.textSecondary,
-                            fontWeight: FontWeight.w700,
-                          ),
+                    decoration: BoxDecoration(
+                      gradient: selected
+                          ? LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color.lerp(colors.primary, Colors.white, 0.14)!,
+                                colors.primary,
+                                Color.lerp(colors.primary, Colors.black, 0.08)!,
+                              ],
+                            )
+                          : null,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: selected
+                          ? [
+                              BoxShadow(
+                                color: colors.primary.withValues(alpha: 0.32),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _labelForMode(mode),
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        style: context.typo.labelMedium.copyWith(
+                          color: selected
+                              ? colors.onPrimary
+                              : colors.textSecondary,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ),
                 ),
-              )
-              .toList(),
+              ),
+            );
+          }).toList(),
         ),
       ),
     );
@@ -301,13 +321,6 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           title: AppLocales.create.noteTitle.tr,
           subtitle: AppLocales.create.noteSub.tr,
           onTap: () => controller.selectMode('note'),
-        ),
-        SizedBox(height: Design.spacing.sm),
-        _ImportActionTile(
-          icon: Design.icons.shareIos,
-          title: AppLocales.create.shareTitle.tr,
-          subtitle: AppLocales.create.shareSub.tr,
-          onTap: () => controller.selectMode('share'),
         ),
       ],
     );
@@ -628,7 +641,6 @@ class AtomCreatePage extends GetView<AtomCreateController> {
                   : null,
             ),
             child: AppNeumoSurface(
-              depth: ENeumoDepth.inset,
               radius: Design.spacing.radiusXLarge,
               padding: EdgeInsets.all(Design.spacing.xl),
               child: Column(

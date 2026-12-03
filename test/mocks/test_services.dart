@@ -1157,6 +1157,28 @@ class FakeHomeService extends GetxService implements HomeService {
     );
   }
 
+  /// Every (atomId, segments) payload sent to [updateTranscriptSegments],
+  /// in call order (speaker-rename assertions).
+  final List<List<Object>> transcriptUpdateCalls = [];
+
+  @override
+  Future<ApiResponse<AtomModel>> updateTranscriptSegments({
+    required String atomId,
+    required List<Map<String, dynamic>> segments,
+  }) async {
+    transcriptUpdateCalls.add([atomId, segments]);
+    return ApiResponse.success(
+      message: 'Transcript updated',
+      statusCode: 200,
+      data: AtomModel.fromJson({
+        ApiKeys.id: atomId,
+        AtomKeys.transcriptSegments: segments,
+        AtomKeys.createdAt: '2026-10-01T08:00:00Z',
+        AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
+      }),
+    );
+  }
+
   /// Every atom id sent to [deleteAtom], in call order.
   final List<String> deletedAtomIds = [];
 

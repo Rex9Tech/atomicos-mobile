@@ -307,11 +307,9 @@ class _MoleculePageState extends State<MoleculePage> {
         Design.spacing.screenPadding,
         Design.spacing.lg,
       ),
-      child: AppButton(
-        text: AppLocales.molecule.ask.tr,
-        icon: Design.icons.sparkles,
-        isExpanded: true,
-        onPressed: () => AppRoutes.toAi(
+      child: AppAskButton(
+        label: AppLocales.molecule.ask.tr,
+        onTap: () => AppRoutes.toAi(
           mode: 'ask',
           moleculeId: controller.moleculeId,
           moleculeName: controller.moleculeName,

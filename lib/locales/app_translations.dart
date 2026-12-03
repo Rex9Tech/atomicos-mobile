@@ -523,6 +523,13 @@ class AppTranslations extends Translations {
       AppLocales.ai.recordingPausedSub:
           'Notes stay editable while the mic is paused. Resume when the meeting continues.',
       AppLocales.ai.askTitle: 'Ask AtomicOS',
+      AppLocales.ai.filterAll: 'All',
+      AppLocales.atom.renameSpeakerTitle: 'Rename speaker',
+      AppLocales.atom.renameSpeakerHint: 'Enter speaker name',
+      AppLocales.atom.suggestedSpeakers: 'Suggested names',
+      AppLocales.atom.renameAllTurns: 'Apply to all turns by this speaker',
+      AppLocales.atom.speakerRenamed: 'Speaker renamed',
+      AppLocales.atom.meLabel: 'Me',
       AppLocales.ai.askNamed: 'Ask @name',
       AppLocales.ai.askSubtitle:
           'Start with a question, attach context, and turn the answer into structured next steps.',
@@ -1478,6 +1485,13 @@ class AppTranslations extends Translations {
       AppLocales.ai.recordingPausedSub:
           'မိုက်ခေတ္တရပ်ထားစဉ် မှတ်စုများ ရေးသားနိုင်သည်။ အစည်းအဝေး ဆက်လုပ်သည့်အခါ ပြန်စပါ။',
       AppLocales.ai.askTitle: 'AtomicOS ကို မေးမြန်းပါ',
+      AppLocales.ai.filterAll: 'အားလုံး',
+      AppLocales.atom.renameSpeakerTitle: 'ပြောသူအမည် ပြင်မည်',
+      AppLocales.atom.renameSpeakerHint: 'ပြောသူအမည် ထည့်ပါ',
+      AppLocales.atom.suggestedSpeakers: 'အကြံပြု အမည်များ',
+      AppLocales.atom.renameAllTurns: 'ဤပြောသူ၏ စာပိုဒ်အားလုံးတွင် ပြောင်းမည်',
+      AppLocales.atom.speakerRenamed: 'ပြောသူအမည် ပြောင်းပြီးပါပြီ',
+      AppLocales.atom.meLabel: 'ကျွန်တော်/ကျွန်မ',
       AppLocales.ai.askNamed: '@name ကို မေးမြန်းပါ',
       AppLocales.ai.askSubtitle:
           'မေးခွန်းတစ်ခုဖြင့် စတင်ပါ၊ အကြောင်းအရာ ပူးတွဲပါ၊ အဖြေကို စနစ်တကျ နောက်ဆက်တွဲ အဆင့်များအဖြစ် ပြောင်းလဲပါ။',

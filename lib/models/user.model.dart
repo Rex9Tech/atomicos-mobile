@@ -11,6 +11,7 @@ class UserModel {
   final String? provider;
   final String? photo;
   final int credits;
+  final double? customerCredits;
   final IamModel? iam;
   final List<AccessModel> accesses;
 
@@ -22,11 +23,27 @@ class UserModel {
     this.provider,
     this.photo,
     this.credits = 0,
+    this.customerCredits,
     this.iam,
     this.accesses = const [],
   });
 
+  /// Customer-facing credit balance (1 Customer Credit = 100 Actual Credits).
+  double get displayCredits => customerCredits ?? (credits / 100.0);
+
+  /// Clean string representation for UI badges (`100`, `98.5`, `99.96`).
+  String get formattedCredits {
+    final value = displayCredits;
+    if (value == value.roundToDouble()) return '${value.round()}';
+    return value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final rawCustomerCredits = json[AuthKeys.customerCredits];
+    final parsedCustomerCredits = rawCustomerCredits is num
+        ? rawCustomerCredits.toDouble()
+        : double.tryParse(rawCustomerCredits?.toString() ?? '');
+
     return UserModel(
       id: json[ApiKeys.id]?.toString() ?? '',
       email: json[AuthKeys.email]?.toString() ?? '',
@@ -37,6 +54,7 @@ class UserModel {
       credits: json[AuthKeys.credits] is int
           ? json[AuthKeys.credits] as int
           : int.tryParse(json[AuthKeys.credits]?.toString() ?? '') ?? 0,
+      customerCredits: parsedCustomerCredits,
       iam: json[AuthKeys.iam] is Map
           ? IamModel.fromJson(Map<String, dynamic>.from(json[AuthKeys.iam] as Map))
           : null,
@@ -57,6 +75,7 @@ class UserModel {
     AuthKeys.provider: provider,
     AuthKeys.avatarUrl: photo,
     AuthKeys.credits: credits,
+    if (customerCredits != null) AuthKeys.customerCredits: customerCredits,
     AuthKeys.iam: iam?.toJson(),
     PaymentKeys.accesses: accesses.map((e) => e.toJson()).toList(),
   };

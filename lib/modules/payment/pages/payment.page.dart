@@ -48,8 +48,12 @@ class PaymentPage extends GetView<PaymentController> {
               if (!Get.isRegistered<AuthController>()) {
                 return const SizedBox.shrink();
               }
-              final credits =
-                  Get.find<AuthController>().currentUser.value?.credits ?? 0;
+              final creditsLabel =
+                  Get.find<AuthController>()
+                      .currentUser
+                      .value
+                      ?.formattedCredits ??
+                  '0';
               return Padding(
                 padding: EdgeInsets.only(top: Design.spacing.md),
                 child: Center(
@@ -85,7 +89,7 @@ class PaymentPage extends GetView<PaymentController> {
                         SizedBox(width: Design.spacing.xs + 2),
                         Text(
                           AppLocales.payment.creditsLeft.trParams({
-                            'count': '$credits',
+                            'count': creditsLabel,
                           }),
                           style: context.typo.labelLarge.copyWith(
                             color: colors.primary,

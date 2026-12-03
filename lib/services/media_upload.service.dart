@@ -75,8 +75,11 @@ class BackgroundUploaderTransport implements UploadTransport {
 
   @override
   Future<void> configure() async {
+    // Do not force foreground upload notifications — uploads run silently in
+    // the background while the app surfaces processing state and the backend
+    // sends a push notification when the atom completes.
     await FileDownloader().configure(
-      androidConfig: [(Config.runInForeground, Config.always)],
+      androidConfig: [(Config.runInForeground, Config.never)],
     );
   }
 
@@ -396,25 +399,18 @@ class MediaUploadService extends GetxService {
     );
   }
 
-  /// Human, actionable notification copy for one upload. The plugin's default
-  /// content shows the raw file name ("recording.wav") and the transport
-  /// description ("Internal Server Error"), which tell the user nothing.
-  ///
-  /// Upload COMPLETION intentionally has no system notification — it is
-  /// surfaced in-app (upload state in the create/details screens). Progress
-  /// and failures keep their notifications.
+  /// Upload progress and completion intentionally have no system notification —
+  /// the UI surfaces the processing state in-app and the backend sends a push
+  /// notification when AI processing completes. Only failures notify so the
+  /// user can tap retry.
   void _configureTaskNotifications(UploadTask task, MediaUploadModel entry) {
-    final runningBody = Platform.isIOS
-        ? AppLocales.media.uploading.tr
-        : '${AppLocales.media.uploading.tr} · {progress}';
     _transport.configureTaskNotifications(
       task,
-      running: TaskNotification(AppConfig.appName, runningBody),
       error: TaskNotification(
         AppConfig.appName,
         AppLocales.media.uploadFailedRetry.tr,
       ),
-      progressBar: true,
+      progressBar: false,
     );
   }
 

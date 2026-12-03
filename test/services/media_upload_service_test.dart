@@ -239,14 +239,14 @@ void main() {
       expect(task.group, MediaUploadConstants.uploadTaskGroup);
       expect(task.displayName, 'Voice recording');
 
-      // Notifications carry human copy: never the raw file name, never an
-      // HTTP status string, and the failure text tells the user what to do.
+      // Uploading and completion intentionally have no system notification —
+      // processing state is surfaced in-app and the backend sends a push
+      // notification on completion. Only failures notify so the user can retry.
       final config = fakeTransport.notificationConfigs.single;
-      expect(config.running?.body, contains('{progress}'));
-      // Completion is in-app only — no system notification on done.
+      expect(config.running, isNull);
       expect(config.complete, isNull);
       expect(config.error?.body, AppLocales.media.uploadFailedRetry.tr);
-      expect(config.progressBar, isTrue);
+      expect(config.progressBar, isFalse);
     });
 
     test('progress and completion finalize a no-follow-up upload', () async {

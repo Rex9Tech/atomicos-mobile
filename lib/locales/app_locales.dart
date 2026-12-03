@@ -319,6 +319,7 @@ class _FeedbackLocales {
 
 class _AiLocales {
   const _AiLocales();
+  final filterAll = 'ai.filterAll';
   final sourcePhotoSub = 'ai.sourcePhotoSub';
   final sourceFilesSub = 'ai.sourceFilesSub';
   final attachedFile = 'ai.attachedFile';
@@ -595,6 +596,12 @@ class _NotificationLocales {
 
 class _AtomLocales {
   const _AtomLocales();
+  final renameSpeakerTitle = 'atom.renameSpeakerTitle';
+  final renameSpeakerHint = 'atom.renameSpeakerHint';
+  final suggestedSpeakers = 'atom.suggestedSpeakers';
+  final renameAllTurns = 'atom.renameAllTurns';
+  final speakerRenamed = 'atom.speakerRenamed';
+  final meLabel = 'atom.meLabel';
   final inPlanner = 'atom.inPlanner';
   final addFilesHint = 'atom.addFilesHint';
   final nothingHere = 'atom.nothingHere';

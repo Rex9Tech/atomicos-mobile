@@ -304,43 +304,45 @@ class _NotificationPageState extends State<NotificationPage> {
       child: Column(
         children: [
           // ── Filter Segment Bar ──────────────────────────────
-          // The strip is the track the tabs sit in, so it reads as a well;
-          // only the active tab lifts out of it.
-          AppNeumoSurface(
-            depth: ENeumoDepth.inset,
-            radius: 0,
-            padding: EdgeInsets.symmetric(
-              horizontal: Design.spacing.lg,
-              vertical: Design.spacing.md,
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.lg,
+              Design.spacing.md,
+              Design.spacing.lg,
+              Design.spacing.xs,
             ),
-            child: Obx(
-              () => Row(
-                children: [
-                  _buildFilterTab(
-                    label: AppLocales.notification.all.tr,
-                    filter: NotificationConstants.filterAll,
-                    isActive:
-                        _controller.currentFilter.value ==
-                        NotificationConstants.filterAll,
-                  ),
-                  SizedBox(width: Design.spacing.sm),
-                  _buildFilterTab(
-                    label: AppLocales.notification.unread.tr,
-                    filter: NotificationConstants.filterUnread,
-                    badgeCount: _controller.unreadCount.value,
-                    isActive:
-                        _controller.currentFilter.value ==
-                        NotificationConstants.filterUnread,
-                  ),
-                  SizedBox(width: Design.spacing.sm),
-                  _buildFilterTab(
-                    label: AppLocales.notification.read.tr,
-                    filter: NotificationConstants.filterRead,
-                    isActive:
-                        _controller.currentFilter.value ==
-                        NotificationConstants.filterRead,
-                  ),
-                ],
+            child: AppNeumoSurface(
+              radius: 999,
+              padding: const EdgeInsets.all(5),
+              child: Obx(
+                () => Row(
+                  children: [
+                    _buildFilterTab(
+                      label: AppLocales.notification.all.tr,
+                      filter: NotificationConstants.filterAll,
+                      isActive:
+                          _controller.currentFilter.value ==
+                          NotificationConstants.filterAll,
+                    ),
+                    SizedBox(width: Design.spacing.xs),
+                    _buildFilterTab(
+                      label: AppLocales.notification.unread.tr,
+                      filter: NotificationConstants.filterUnread,
+                      badgeCount: _controller.unreadCount.value,
+                      isActive:
+                          _controller.currentFilter.value ==
+                          NotificationConstants.filterUnread,
+                    ),
+                    SizedBox(width: Design.spacing.xs),
+                    _buildFilterTab(
+                      label: AppLocales.notification.read.tr,
+                      filter: NotificationConstants.filterRead,
+                      isActive:
+                          _controller.currentFilter.value ==
+                          NotificationConstants.filterRead,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

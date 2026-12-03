@@ -245,7 +245,6 @@ class _PermissionRow extends StatelessWidget {
           AppNeumoSurface(
             circle: true,
             soft: true,
-            depth: granted ? ENeumoDepth.inset : ENeumoDepth.raised,
             width: 34,
             height: 34,
             padding: EdgeInsets.zero,

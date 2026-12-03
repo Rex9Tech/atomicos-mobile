@@ -96,10 +96,11 @@ class HomePage extends GetView<AuthController> {
         ),
         const Spacer(),
         Obx(() {
-          final credits = controller.currentUser.value?.credits ?? 0;
+          final creditsLabel =
+              controller.currentUser.value?.formattedCredits ?? '0';
           return Tooltip(
             message: AppLocales.payment.creditsLeft.trParams({
-              'count': '$credits',
+              'count': creditsLabel,
             }),
             child: AppNeumoPressable(
               onTap: AppRoutes.toPayment,
@@ -112,7 +113,7 @@ class HomePage extends GetView<AuthController> {
               ),
               color: colors.primary.withValues(alpha: 0.12),
               semanticLabel: AppLocales.payment.creditsLeft.trParams({
-                'count': '$credits',
+                'count': creditsLabel,
               }),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -120,7 +121,7 @@ class HomePage extends GetView<AuthController> {
                   Icon(Design.icons.bolt, size: 14, color: colors.primary),
                   SizedBox(width: 3),
                   Text(
-                    '$credits',
+                    creditsLabel,
                     style: context.typo.labelMedium.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.bold,
@@ -500,17 +501,6 @@ class HomePage extends GetView<AuthController> {
                       onTap: () {
                         Get.back();
                         AppRoutes.toAtomCreate(mode: 'upload');
-                      },
-                    ),
-                    SizedBox(height: Design.spacing.sm),
-                    _NewAtomAction(
-                      icon: Design.icons.shareIos,
-                      title: AppLocales.create.shareTitle.tr,
-                      subtitle: AppLocales.create.shareSub.tr,
-                      iconColor: colors.primary,
-                      onTap: () {
-                        Get.back();
-                        AppRoutes.toAtomCreate(mode: 'share');
                       },
                     ),
                     SizedBox(height: Design.spacing.sm),
