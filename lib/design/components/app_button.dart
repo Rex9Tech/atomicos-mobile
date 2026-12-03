@@ -245,86 +245,53 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
   Widget build(BuildContext context) {
     final isEnabled = widget.onPressed != null;
     final colors = context.colors;
-    final base = colors.primary;
-    final lighter = Color.lerp(base, Colors.white, 0.16) ?? base;
-    final darker = Color.lerp(base, Colors.black, 0.14) ?? base;
 
-    return AnimatedScale(
-      scale: (_isPressed && isEnabled) ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeOut,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          gradient: isEnabled
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: _isPressed
-                      ? [darker, base, lighter]
-                      : [lighter, base, darker],
-                )
-              : null,
-          color: isEnabled ? null : base.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-          border: isEnabled
-              ? Border.all(
-                  color: Colors.white.withValues(alpha: _isPressed ? 0.10 : 0.24),
-                  width: 1,
-                )
-              : null,
-          boxShadow: isEnabled
-              ? (_isPressed
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.28),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : [
-                        ...colors.neumoShadowSoft,
-                        BoxShadow(
-                          color: base.withValues(alpha: 0.28),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ])
-              : const [],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onPressed,
-            onHighlightChanged: (highlighted) {
-              if (isEnabled) {
-                setState(() => _isPressed = highlighted);
-              }
-            },
-            borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.xl,
-                vertical: Design.spacing.md,
+    return GestureDetector(
+      onTapDown: isEnabled ? (_) => setState(() => _isPressed = true) : null,
+      onTapUp: isEnabled ? (_) => setState(() => _isPressed = false) : null,
+      onTapCancel: isEnabled ? () => setState(() => _isPressed = false) : null,
+      onTap: widget.onPressed,
+      child: AnimatedScale(
+        scale: (_isPressed && isEnabled) ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: AppNeumoSurface(
+          radius: 999,
+          depth: (_isPressed && isEnabled)
+              ? ENeumoDepth.inset
+              : ENeumoDepth.raised,
+          padding: const EdgeInsets.all(4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: EdgeInsets.symmetric(
+              horizontal: Design.spacing.xl,
+              vertical: Design.spacing.md - 2,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              color: isEnabled
+                  ? colors.primary.withValues(alpha: _isPressed ? 0.20 : 0.14)
+                  : colors.textMuted.withValues(alpha: 0.08),
+              border: Border.all(
+                color: isEnabled
+                    ? colors.primary.withValues(alpha: _isPressed ? 0.42 : 0.30)
+                    : colors.border.withValues(alpha: 0.35),
+                width: 1,
               ),
-              child: Center(
-                child: DefaultTextStyle(
-                  style: Design.typo.button.copyWith(
-                    color: isEnabled
-                        ? colors.onPrimary
-                        : colors.onPrimary.withValues(alpha: 0.6),
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+            ),
+            child: Center(
+              child: DefaultTextStyle(
+                style: Design.typo.button.copyWith(
+                  color: isEnabled ? colors.primary : colors.textMuted,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                ),
+                child: IconTheme(
+                  data: IconThemeData(
+                    color: isEnabled ? colors.primary : colors.textMuted,
+                    size: Design.spacing.iconSmall,
                   ),
-                  child: IconTheme(
-                    data: IconThemeData(
-                      color: isEnabled
-                          ? colors.onPrimary
-                          : colors.onPrimary.withValues(alpha: 0.6),
-                    ),
-                    child: widget.child,
-                  ),
+                  child: widget.child,
                 ),
               ),
             ),

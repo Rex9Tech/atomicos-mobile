@@ -550,15 +550,9 @@ class AtomDetailsController extends GetxController {
           addCandidate(candidate);
         }
       }
-
-      // Burmese honorific name cues (ဦး/ဒေါ်/ကို/မ/ဆရာ/ဆရာမ + Burmese name)
-      final myPattern = RegExp(r'(?:ဦး|ဒေါ်|ကို|မ|ဆရာမ|ဆရာ)[\u1000-\u109F]{2,10}');
-      for (final match in myPattern.allMatches(text)) {
-        addCandidate(match.group(0));
-      }
     }
 
-    return suggestions.take(8).toList();
+    return suggestions.take(6).toList();
   }
 
   /// Renames a speaker across all matching turns (or a single segment) and

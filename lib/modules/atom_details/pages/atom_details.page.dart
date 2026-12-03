@@ -780,51 +780,85 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (showSearch) ...[
-            AppNeumoSurface(
-              depth: ENeumoDepth.inset,
-              soft: true,
-              radius: Design.spacing.radiusLarge,
+            Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.md,
-                vertical: Design.spacing.xs,
+                horizontal: Design.spacing.screenPadding,
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    Design.icons.search,
-                    size: Design.spacing.iconSmall,
-                    color: colors.textMuted,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: 44,
+                padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: query.isNotEmpty
+                        ? colors.primary.withValues(alpha: 0.45)
+                        : colors.border.withValues(alpha: 0.6),
+                    width: query.isNotEmpty ? 1.2 : 1,
                   ),
-                  SizedBox(width: Design.spacing.sm),
-                  Expanded(
-                    child: TextField(
-                      controller: controller.transcriptSearchController,
-                      onChanged: controller.setTranscriptQuery,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: true,
-                        fillColor: Colors.transparent,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        hintText: AppLocales.search.placeholder.tr,
-                        hintStyle: context.typo.bodySmall.copyWith(
-                          color: colors.textMuted,
+                  boxShadow: colors.neumoShadowSoft,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Design.icons.search,
+                      size: 18,
+                      color: query.isNotEmpty
+                          ? colors.primary
+                          : colors.textMuted,
+                    ),
+                    SizedBox(width: Design.spacing.sm),
+                    Expanded(
+                      child: TextField(
+                        controller: controller.transcriptSearchController,
+                        onChanged: controller.setTranscriptQuery,
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
+                        cursorColor: colors.primary,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          filled: true,
+                          fillColor: Colors.transparent,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintText: AppLocales.search.placeholder.tr,
+                          hintStyle: context.typo.bodySmall.copyWith(
+                            color: colors.textMuted,
+                            height: 1.4,
+                          ),
+                        ),
+                        style: context.typo.bodySmall.copyWith(
+                          color: colors.textPrimary,
+                          height: 1.4,
                         ),
                       ),
-                      style: context.typo.bodySmall,
                     ),
-                  ),
-                  if (query.isNotEmpty)
-                    GestureDetector(
-                      onTap: controller.clearTranscriptQuery,
-                      child: Icon(
-                        Design.icons.close,
-                        size: Design.spacing.iconSmall,
-                        color: colors.textSecondary,
+                    if (query.isNotEmpty)
+                      Material(
+                        color: colors.card,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            controller.clearTranscriptQuery();
+                          },
+                          child: SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: Icon(
+                              Design.icons.close,
+                              size: 14,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             SizedBox(height: Design.spacing.sm),
@@ -1022,17 +1056,73 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                     ),
                   ),
                   SizedBox(height: Design.spacing.md),
-                  Text(
-                    AppLocales.atom.renameSpeakerTitle.tr,
-                    style: sheetCtx.typo.headline4.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Row(
+                    children: [
+                      AppNeumoSurface(
+                        circle: true,
+                        soft: true,
+                        width: 40,
+                        height: 40,
+                        padding: EdgeInsets.zero,
+                        child: Center(
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.primary.withValues(alpha: 0.14),
+                            ),
+                            child: Icon(
+                              Icons.record_voice_over_rounded,
+                              size: 16,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: Design.spacing.sm),
+                      Expanded(
+                        child: Text(
+                          AppLocales.atom.renameSpeakerTitle.tr,
+                          style: sheetCtx.typo.headline4.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      AppNeumoPressable(
+                        onTap: Get.back,
+                        circle: true,
+                        soft: true,
+                        width: 34,
+                        height: 34,
+                        padding: EdgeInsets.zero,
+                        child: Icon(
+                          Design.icons.close,
+                          size: 16,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                   SizedBox(height: Design.spacing.md),
                   AppInputField(
                     controller: textController,
                     hint: AppLocales.atom.renameSpeakerHint.tr,
                     textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setSheetState(() {}),
+                    suffixIcon: textController.text.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              textController.clear();
+                              setSheetState(() {});
+                            },
+                            icon: Icon(
+                              Design.icons.close,
+                              size: 16,
+                              color: colors.textMuted,
+                            ),
+                          )
+                        : null,
                   ),
                   if (suggestions.isNotEmpty) ...[
                     SizedBox(height: Design.spacing.md),
@@ -1047,47 +1137,61 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                     Wrap(
                       spacing: Design.spacing.sm,
                       runSpacing: Design.spacing.sm,
-                      children: suggestions
-                          .map(
-                            (name) => AppNeumoPressable(
-                              onTap: () {
-                                textController.text = name;
-                                textController.selection =
-                                    TextSelection.collapsed(offset: name.length);
-                              },
-                              soft: true,
-                              radius: 999,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: Design.spacing.md,
-                                vertical: 7,
+                      children: suggestions.map((name) {
+                        final isSelected =
+                            textController.text.trim().toLowerCase() ==
+                            name.toLowerCase();
+                        return AppNeumoPressable(
+                          onTap: () {
+                            textController.text = name;
+                            textController.selection = TextSelection.collapsed(
+                              offset: name.length,
+                            );
+                            setSheetState(() {});
+                          },
+                          soft: true,
+                          radius: 999,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Design.spacing.md,
+                            vertical: 7,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isSelected
+                                    ? Icons.check_circle_rounded
+                                    : Icons.person_outline_rounded,
+                                size: 14,
+                                color: colors.primary,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.person_outline_rounded,
-                                    size: 14,
-                                    color: colors.primary,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    name,
-                                    style: sheetCtx.typo.labelMedium.copyWith(
-                                      color: colors.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(width: 5),
+                              Text(
+                                name,
+                                style: sheetCtx.typo.labelMedium.copyWith(
+                                  color: isSelected
+                                      ? colors.primary
+                                      : colors.textPrimary,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                ),
                               ),
-                            ),
-                          )
-                          .toList(),
+                            ],
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ],
                   SizedBox(height: Design.spacing.md),
-                  GestureDetector(
+                  AppNeumoPressable(
                     onTap: () => setSheetState(() => applyToAll = !applyToAll),
-                    behavior: HitTestBehavior.opaque,
+                    soft: true,
+                    radius: Design.spacing.radiusLarge,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
+                      vertical: Design.spacing.sm + 2,
+                    ),
                     child: Row(
                       children: [
                         Icon(
@@ -1104,7 +1208,8 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                           child: Text(
                             AppLocales.atom.renameAllTurns.tr,
                             style: sheetCtx.typo.bodySmall.copyWith(
-                              color: colors.textSecondary,
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

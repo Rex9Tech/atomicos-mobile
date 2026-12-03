@@ -290,10 +290,18 @@ class _WelcomeStep extends StatelessWidget {
       child: AppNeumoSurface(
         padding: EdgeInsets.all(Design.spacing.xl),
         radius: Design.spacing.radiusXLarge,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+        // Center when the content fits; scroll instead of overflowing on
+        // short viewports (the CTA bar below can grow with button styles).
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
             // Tactile double-layer neumorphic hero medallion
             AppNeumoSurface(
               circle: true,
@@ -349,7 +357,10 @@ class _WelcomeStep extends StatelessWidget {
                 height: 1.55,
               ),
             ),
-          ],
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
