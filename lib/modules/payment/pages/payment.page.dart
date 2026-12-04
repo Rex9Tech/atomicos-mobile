@@ -355,62 +355,121 @@ class PaymentPage extends GetView<PaymentController> {
             color: colors.border.withValues(alpha: 0.5),
           ),
 
-          // Pricing row (USD + optional MMK when MyanMyanPay is enabled)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                product.price,
-                style: context.typo.headline2.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(width: Design.spacing.xs),
-              Text(
-                product.recurring
-                    ? '/ ${product.periodLabel}'
-                    : '· ${AppLocales.payment.oneTime.tr}',
-                style: context.typo.labelMedium.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          if (showMmkPrice &&
-              product.hasMmkPrice &&
-              product.formattedMmkPrice != null) ...[
-            SizedBox(height: Design.spacing.xs),
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.sm,
-                    vertical: 3,
+          // Pricing row (USD + optional yearly strikethrough savings + optional MMK)
+          Builder(
+            builder: (context) {
+              final comparison = _yearlyComparisonFor(controller, product);
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Design.spacing.xs + 2,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        product.price,
+                        style: context.typo.headline2.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        product.recurring
+                            ? '/ ${product.periodLabel}'
+                            : '· ${AppLocales.payment.oneTime.tr}',
+                        style: context.typo.labelMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      if (comparison != null)
+                        Text(
+                          comparison.originalUsd,
+                          style: context.typo.bodyLarge.copyWith(
+                            color: colors.textMuted,
+                            fontWeight: FontWeight.w600,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: colors.textMuted,
+                            decorationThickness: 2,
+                          ),
+                        ),
+                    ],
                   ),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    product.formattedMmkPrice!,
-                    style: context.typo.labelMedium.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
+                  if (comparison != null) ...[
+                    SizedBox(height: Design.spacing.xs),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.sm + 2,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.success.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: colors.success.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        'Save ${comparison.savingsUsd} (${comparison.savingsPercent}% off)',
+                        style: context.typo.caption.copyWith(
+                          color: colors.success,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                SizedBox(width: Design.spacing.xs),
-                Text(
-                  product.recurring ? '/ ${product.periodLabel}' : '',
-                  style: context.typo.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ],
+                  ],
+                  if (showMmkPrice &&
+                      product.hasMmkPrice &&
+                      product.formattedMmkPrice != null) ...[
+                    SizedBox(height: Design.spacing.xs),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Design.spacing.xs + 2,
+                      runSpacing: 4,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Design.spacing.sm,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            product.formattedMmkPrice!,
+                            style: context.typo.labelMedium.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (product.recurring)
+                          Text(
+                            '/ ${product.periodLabel}',
+                            style: context.typo.caption.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        if (comparison?.originalMmk != null)
+                          Text(
+                            comparison!.originalMmk!,
+                            style: context.typo.caption.copyWith(
+                              color: colors.textMuted,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.lineThrough,
+                              decorationColor: colors.textMuted,
+                              decorationThickness: 1.8,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
           SizedBox(height: Design.spacing.lg),
 
           // Actions
@@ -427,6 +486,51 @@ class PaymentPage extends GetView<PaymentController> {
           ),
         ],
       ),
+    );
+  }
+
+  ({
+    String originalUsd,
+    String savingsUsd,
+    int savingsPercent,
+    String? originalMmk,
+  })?
+  _yearlyComparisonFor(PaymentController controller, ProductModel product) {
+    if (!product.recurring || product.interval != 'year' || product.isFree) {
+      return null;
+    }
+
+    ProductModel? monthly;
+    for (final candidate in controller.products) {
+      if (candidate.recurring &&
+          candidate.interval == 'month' &&
+          !candidate.isFree &&
+          candidate.currency.toLowerCase() == product.currency.toLowerCase() &&
+          candidate.unitAmount > 0) {
+        monthly = candidate;
+        break;
+      }
+    }
+    if (monthly == null) return null;
+
+    final annualized = monthly.unitAmount * 12;
+    if (annualized <= product.unitAmount) return null;
+
+    final savings = annualized - product.unitAmount;
+    final savingsPercent = ((savings / annualized) * 100).round();
+
+    String? originalMmk;
+    final monthlyMmk = monthly.mmkAmount ?? 0;
+    final yearlyMmk = product.mmkAmount ?? 0;
+    if (monthlyMmk > 0 && yearlyMmk > 0 && monthlyMmk * 12 > yearlyMmk) {
+      originalMmk = formatPaymentAmount(monthlyMmk * 12, 'mmk');
+    }
+
+    return (
+      originalUsd: formatPaymentAmount(annualized, product.currency),
+      savingsUsd: formatPaymentAmount(savings, product.currency),
+      savingsPercent: savingsPercent,
+      originalMmk: originalMmk,
     );
   }
 
