@@ -18,5 +18,5 @@ class VersionKeys {
   static const fullVersion = 'full_version';
   static const platform = 'platform';
   static const lastSeenAt = 'last_seen_at';
-  static const versionId = 'app_version_id';
+  static const versionId = 'version_id';
 }
