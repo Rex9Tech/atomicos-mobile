@@ -30,6 +30,63 @@ class FeedbackPage extends GetView<FeedbackController> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Free credits reward banner (configured in Core Admin AppSetting)
+            Obx(() {
+              final credits = controller.rewardCredits.value;
+              if (credits <= 0) return const SizedBox.shrink();
+              final freeMins = credits * 10;
+              final colors = context.colors;
+
+              return Padding(
+                padding: EdgeInsets.only(bottom: Design.spacing.lg),
+                child: AppNeumoSurface(
+                  soft: true,
+                  radius: Design.spacing.radiusLarge,
+                  padding: EdgeInsets.all(Design.spacing.md),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.card_giftcard_rounded,
+                          size: 21,
+                          color: colors.primary,
+                        ),
+                      ),
+                      SizedBox(width: Design.spacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Earn $credits Free Credits',
+                              style: context.typo.labelLarge.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            SizedBox(height: Design.spacing.xs - 2),
+                            Text(
+                              'Share your feedback to get $credits credits ($freeMins free mins) — one-time bonus.',
+                              style: context.typo.caption.copyWith(
+                                color: colors.textSecondary,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+
             // Rating Slider Bar (1 to 10)
             Obx(
               () => AppRatingSlider(

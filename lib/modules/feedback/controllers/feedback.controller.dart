@@ -1,4 +1,5 @@
 // lib/modules/feedback/controllers/feedback.controller.dart
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:rexone_mobile/constants/constants.dart';
 import 'package:rexone_mobile/design/design.dart';
 import 'package:rexone_mobile/helpers/helpers.dart';
+import '../../auth/auth.dart';
 import '../services/feedback.service.dart';
 
 class FeedbackController extends GetxController {
@@ -14,6 +16,7 @@ class FeedbackController extends GetxController {
   final textController = TextEditingController();
   final rating = 8.obs; // 1 to 10 scale
   final isSubmitting = false.obs;
+  final rewardCredits = 0.obs;
 
   @override
   void onInit() {
@@ -23,6 +26,11 @@ class FeedbackController extends GetxController {
     } else {
       _service = Get.put(FeedbackService());
     }
+    unawaited(_loadRewardCredits());
+  }
+
+  Future<void> _loadRewardCredits() async {
+    rewardCredits.value = await _service.fetchFeedbackRewardCredits();
   }
 
   @override
@@ -72,6 +80,9 @@ class FeedbackController extends GetxController {
       final response = await _service.submitFeedback(payload);
 
       if (response.success) {
+        if (Get.isRegistered<AuthController>()) {
+          unawaited(Get.find<AuthController>().getCurrentUser());
+        }
         textController.clear();
         rating.value = 8;
         // Drop the keyboard, then leave the form — without this the IME

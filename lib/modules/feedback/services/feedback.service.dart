@@ -15,6 +15,29 @@ class FeedbackService extends GetxService {
     _api = Get.find<ApiService>();
   }
 
+  /// Fetch the configured one-time feedback reward in customer credits (0 when disabled).
+  Future<int> fetchFeedbackRewardCredits() async {
+    try {
+      final response = await _api.get(
+        ServerRoutes.publicSettings,
+        showLoading: false,
+      );
+      final parsed = _api.parseResponse<int>(response, (data) {
+        if (data is Map) {
+          final enabled = data['feedback_reward_enabled'] == true;
+          if (!enabled) return 0;
+          final raw = data['feedback_reward_credits'];
+          if (raw is num) return raw.toInt();
+          return int.tryParse(raw?.toString() ?? '') ?? 0;
+        }
+        return 0;
+      });
+      return parsed.success ? (parsed.data ?? 0) : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   /// Submit feedback (guest or authenticated)
   Future<ApiResponse<FeedbackModel>> submitFeedback(
       Map<String, dynamic> data) async {
