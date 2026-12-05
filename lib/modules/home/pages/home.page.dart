@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/modules/ai/helpers/ask_with_neuron.helper.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/modules/ai/helpers/ask_with_neuron.helper.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../../auth/auth.dart';
 import '../../setting/helpers/google_calendar_connect.helper.dart';
@@ -111,7 +111,7 @@ class HomePage extends GetView<AuthController> {
                 horizontal: Design.spacing.sm,
                 vertical: Design.spacing.xs,
               ),
-              color: colors.primary.withValues(alpha: 0.12),
+              color: colors.neumoTinted,
               semanticLabel: AppLocales.payment.creditsLeft.trParams({
                 'count': creditsLabel,
               }),
@@ -568,7 +568,7 @@ class _MoleculeCard extends StatelessWidget {
                             width: 40,
                             height: 40,
                             padding: EdgeInsets.zero,
-                            color: colors.primary.withValues(alpha: 0.12),
+                            color: colors.neumoTinted,
                             child: Icon(
                               Design.icons.molecule,
                               size: Design.spacing.iconSmall,

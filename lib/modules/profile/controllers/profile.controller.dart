@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../../auth/auth.dart';
 import '../profile.dart';

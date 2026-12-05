@@ -1,6 +1,6 @@
 // lib/helpers/app_info.dart
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:rexone_mobile/config/config.dart';
+import 'package:atomicos_mobile/config/config.dart';
 
 /// Centralized, high-performance cache for platform package and version metadata.
 /// Initialized once during app bootstrap to eliminate redundant native channel calls.

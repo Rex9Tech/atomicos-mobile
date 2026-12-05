@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/helpers/file_size.helper.dart';
+import 'package:atomicos_mobile/helpers/file_size.helper.dart';
 
 void main() {
   group('FileSizeHelper.formatBytes', () {

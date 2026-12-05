@@ -2,9 +2,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/username_validator.helper.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/username_validator.helper.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

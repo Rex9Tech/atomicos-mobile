@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import '../../../services/storage.service.dart';
 import '../../../services/google_calendar.service.dart';
 import '../../../services/meeting_reminder.service.dart';
 import '../../../locales/app_translations.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 import '../helpers/google_calendar_connect.helper.dart';
 
 /// Theme + locale settings, persisted with GetStorage.

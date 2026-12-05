@@ -1,7 +1,7 @@
 // lib/modules/ai/pages/widgets/molecule_pick_card.dart
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/modules/home/data/models/models.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/modules/home/data/models/models.dart';
 
 /// Row used by the ask-sheet molecule picker: mirrors [_ContextAtomCard]'s
 /// glass style with the molecule identity.

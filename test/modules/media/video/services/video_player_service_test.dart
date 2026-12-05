@@ -1,7 +1,7 @@
 import 'package:better_player/better_player.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/modules/media/video/services/video_player.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/modules/media/video/services/video_player.service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -32,7 +32,7 @@ import UIKit
     let messenger = engineBridge.applicationRegistrar.messenger()
 
     let nowPlayingChannel = FlutterMethodChannel(
-      name: "atomic/now_playing",
+      name: "atomicos/now_playing",
       binaryMessenger: messenger
     )
     nowPlayingChannel.setMethodCallHandler { call, result in
@@ -60,7 +60,7 @@ import UIKit
     }
 
     let mediaChannel = FlutterMethodChannel(
-      name: "atomic/media_download_live_activity",
+      name: "atomicos/media_download_live_activity",
       binaryMessenger: messenger
     )
     mediaDownloadLiveActivityChannel = mediaChannel
@@ -305,7 +305,7 @@ final class CalendarWatcher {
 /// runs the same `calendarSyncMain` entry point as Android.
 final class CalendarBackgroundSync {
   static let shared = CalendarBackgroundSync()
-  static let taskIdentifier = "com.rex9.atomic.uat.calendar-sync"
+  static let taskIdentifier = "com.rex9.atomicos.calendar-sync"
 
   private var mainMessenger: FlutterBinaryMessenger?
   private var headlessEngine: FlutterEngine?

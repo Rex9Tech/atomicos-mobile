@@ -7,9 +7,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
-import 'package:rexone_mobile/config/config.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/config/config.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 /// Headless entry point for the periodic background calendar sync
 /// (`CalendarSyncWorker` boots a dedicated Flutter engine and runs this).

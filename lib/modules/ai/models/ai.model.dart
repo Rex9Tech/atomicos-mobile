@@ -1,5 +1,5 @@
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/asset.model.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/asset.model.dart';
 
 class AiMessageModel {
   final String id;

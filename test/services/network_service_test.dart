@@ -3,10 +3,10 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/components/app_network_banner.dart';
-import 'package:rexone_mobile/locales/app_locales.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/services/network.service.dart';
+import 'package:atomicos_mobile/design/components/app_network_banner.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/services/network.service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

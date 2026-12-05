@@ -2,13 +2,13 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/models.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
 // Commented along with the isIamUpdated block below — restore together.
-// import 'package:rexone_mobile/modules/auth/auth.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/socket.service.dart';
-import 'package:rexone_mobile/services/analytics.service.dart';
+// import 'package:atomicos_mobile/modules/auth/auth.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/socket.service.dart';
+import 'package:atomicos_mobile/services/analytics.service.dart';
 import '../services/notification.service.dart';
 import '../models/notification.model.dart';
 

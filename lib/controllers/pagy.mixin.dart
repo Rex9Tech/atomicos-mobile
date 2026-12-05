@@ -2,7 +2,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/models/models.dart';
+import 'package:atomicos_mobile/models/models.dart';
 
 /// Reusable controller mixin for infinite scroll pagination following Core's Pagy contract.
 ///

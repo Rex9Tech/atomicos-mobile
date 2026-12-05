@@ -1,29 +1,31 @@
 // lib/services/meeting_reminder.service.dart
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 
-import 'package:rexone_mobile/locales/app_locales.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
 
 import 'device_calendar.service.dart';
-import 'google_calendar_api.service.dart';
+import 'network.service.dart';
 import 'push_notification.service.dart';
 import 'storage.service.dart';
 
-/// Arms LOCAL notifications for upcoming calendar meetings: fetches the next
-/// [horizon] of events from the device calendar (which carries the user's
-/// Google account) and schedules one reminder [leadTime] before each meeting.
+/// Arms LOCAL device-calendar notifications strictly while OFFLINE.
 ///
-/// Reminders are re-armed on app start, on resume and right after the
-/// “Connect Google Calendar” flow completes.
+/// Online mode is owned exclusively by Core (Google Calendar push watch + Waka
+/// `SendMeetingReminderJob`), preventing duplicate notifications or redundant
+/// device polling. Any reminder that fires locally while offline is recorded so
+/// when connectivity returns a late push/foreground alert is suppressed.
 class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   late final StorageService _storage;
   late final DeviceCalendarService _deviceCalendar;
   late final PushNotificationService _push;
+  Worker? _connectivityWorker;
 
   /// How early a meeting reminder fires — configurable in Settings
   /// ("Meeting alerts", default 10 minutes).
@@ -58,10 +60,17 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
     if (Platform.isAndroid || Platform.isIOS) {
       _eventsChannel.setMethodCallHandler(_onNativeCalendarEvent);
     }
+    if (Get.isRegistered<NetworkService>()) {
+      _connectivityWorker = ever<bool>(
+        Get.find<NetworkService>().isOnline,
+        (_) => refresh(),
+      );
+    }
   }
 
   @override
   void onClose() {
+    _connectivityWorker?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();
   }
@@ -96,50 +105,65 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   /// How many reminders are currently armed.
   int get armedCount => _storage.getMeetingReminders().length;
 
-  /// True when the server-side Google Calendar API is connected.
-  bool get _hasServerConnection =>
-      Get.isRegistered<GoogleCalendarApiService>() &&
-      Get.find<GoogleCalendarApiService>().connected.value;
+  Future<bool> _checkIsOnline() async {
+    if (Get.isRegistered<NetworkService>()) {
+      return Get.find<NetworkService>().isOnline.value;
+    }
+    try {
+      final results = await Connectivity().checkConnectivity();
+      return results.any((result) => result != ConnectivityResult.none);
+    } catch (_) {
+      return true;
+    }
+  }
 
-  /// Startup pass — silent: refreshes only when the user already connected
-  /// and calendar access is in place. Never prompts for anything.
+  /// Startup pass — silent: ONLINE clears any local reminders (Core owns
+  /// notifications); OFFLINE arms device-calendar reminders silently.
   Future<void> refreshFromStartup() async {
-    if (!isConnected && !_hasServerConnection) return;
-    if (_hasServerConnection) {
-      await refresh();
+    if (await _checkIsOnline()) {
+      await _recordElapsedOfflineReminders();
+      await cancelAll();
       return;
     }
-    if (!_deviceCalendar.isSupported) return;
+    if (!isConnected || !_deviceCalendar.isSupported) return;
     if (!await _deviceCalendar.hasPermissions()) return;
     await refresh();
     await ensureLiveSync();
   }
 
-  /// Keeps the live-sync paths armed: the native calendar observer (instant
-  /// updates while the app process is alive) and the periodic background
-  /// sync (WorkManager, ~15 min, when the app is closed).
+  /// Keeps the live-sync paths armed for OFFLINE fallback only; skips when online.
   Future<void> ensureLiveSync() async {
-    if (!isConnected || !_deviceCalendar.isSupported) return;
+    if (await _checkIsOnline() || !isConnected || !_deviceCalendar.isSupported) {
+      return;
+    }
     await _deviceCalendar.startWatching();
     await _deviceCalendar.scheduleBackgroundSync();
   }
 
-  /// Fetches upcoming meetings and (re)arms their reminders. Prefers the
-  /// server-side Google Calendar API when connected (no device calendar
-  /// permission required) and falls back to the on-device calendar otherwise.
+  /// Strictly enforces single-source reminders:
+  ///   * ONLINE  → Core owns alerts; record any elapsed offline triggers and
+  ///               cancel all local notifications + native watchers.
+  ///   * OFFLINE → Device calendar fallback only, skipping already-triggered items.
   Future<void> refresh() async {
-    final useServer = _hasServerConnection;
-    if ((!isConnected && !useServer) || _refreshInFlight) return;
-    if (!useServer && !_deviceCalendar.isSupported) return;
+    if (_refreshInFlight) return;
     _refreshInFlight = true;
     try {
-      // Alerts switched off: drop anything armed and stay out of the way
-      // (switching them back on re-arms through the same refresh pass).
+      await _recordElapsedOfflineReminders();
+
+      if (await _checkIsOnline()) {
+        await cancelAll();
+        return;
+      }
+
+      if (!isConnected || !_deviceCalendar.isSupported) return;
+      await ensureLiveSync();
+
+      // Alerts switched off: drop anything armed and stay out of the way.
       if (!alertsEnabled) {
         await _cancelArmed();
         return;
       }
-      if (!useServer && !await _deviceCalendar.hasPermissions()) return;
+      if (!await _deviceCalendar.hasPermissions()) return;
       if (!_push.isLocalNotificationsReady) return;
 
       Get.addTranslations(AppTranslations().keys);
@@ -153,9 +177,8 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
       );
 
       final now = DateTime.now();
-      final meetings = useServer
-          ? await _fetchServerMeetings(now)
-          : await _deviceCalendar.upcomingEvents(horizon: horizon);
+      final meetings = await _deviceCalendar.upcomingEvents(horizon: horizon);
+      final triggered = _prunedTriggeredOfflineReminders(now);
 
       // Events AtomicOS created itself (atom meeting dates, next meetings)
       // already carry a calendar reminder — skip them so the user never gets
@@ -168,11 +191,17 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
           .where((id) => id.isNotEmpty)
           .toSet();
 
-      // Desired: timed meetings whose lead moment is still ahead.
+      // Desired: timed meetings whose lead moment is still ahead and that have
+      // not already been triggered offline.
       final desired = <String, CalendarMeeting>{};
       for (final meeting in meetings) {
         if (!meeting.isTimed || meeting.start.isBefore(now)) continue;
         if (managedEventIds.contains(meeting.eventId)) continue;
+        final dedupeKey = _offlineDedupeKey(
+          title: meeting.title,
+          startUtc: meeting.start.toUtc(),
+        );
+        if (dedupeKey != null && triggered.containsKey(dedupeKey)) continue;
         if (!meeting.start.subtract(leadTime).isAfter(now)) continue;
         desired[meeting.eventId] = meeting;
       }
@@ -235,36 +264,6 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  /// Fetches upcoming events from the server-side Google Calendar API and
-  /// maps them into [CalendarMeeting] objects for local reminder arming.
-  Future<List<CalendarMeeting>> _fetchServerMeetings(DateTime now) async {
-    final api = Get.find<GoogleCalendarApiService>();
-    final result = await api.events(from: now, to: now.add(horizon));
-    final items = result.data;
-    if (!result.success || items == null) return const [];
-    final meetings = <CalendarMeeting>[];
-    for (final raw in items) {
-      final id = raw['id']?.toString() ?? '';
-      final title = raw['title']?.toString() ?? '';
-      final start = DateTime.tryParse(raw['start']?.toString() ?? '')?.toLocal();
-      if (id.isEmpty || start == null) continue;
-      final end =
-          DateTime.tryParse(raw['end']?.toString() ?? '')?.toLocal() ??
-          start.add(const Duration(minutes: 30));
-      meetings.add(
-        CalendarMeeting(
-          eventId: id,
-          calendarId: 'google_primary',
-          title: title,
-          start: start,
-          end: end,
-          allDay: raw['all_day'] == true,
-        ),
-      );
-    }
-    return meetings;
-  }
-
   /// Cancels every armed reminder (disconnect, logout, …).
   Future<void> cancelAll() async {
     await _cancelArmed();
@@ -282,6 +281,107 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
       if (id != null) await _push.cancelLocalNotification(id);
     }
     _storage.setMeetingReminders(<String, dynamic>{});
+  }
+
+  /// True when an offline local reminder for this meeting already fired (or its
+  /// scheduled fire time elapsed while offline), so returning online never fires a
+  /// duplicate notification in foreground.
+  bool wasTriggeredOffline({required String title, required String startAtIso}) {
+    final startUtc = DateTime.tryParse(startAtIso)?.toUtc();
+    if (startUtc == null) return false;
+
+    final key = _offlineDedupeKey(title: title, startUtc: startUtc);
+    if (key == null) return false;
+
+    final now = DateTime.now();
+    final recorded = _prunedTriggeredOfflineReminders(now);
+    if (recorded.containsKey(key)) return true;
+
+    final armed = _storage.getMeetingReminders();
+    for (final entry in armed.values) {
+      final saved = _savedEntry(entry);
+      final savedTitle = saved['title']?.toString() ?? '';
+      final savedStart = DateTime.tryParse(saved['start']?.toString() ?? '');
+      if (savedStart == null) continue;
+
+      final savedLead = (saved['lead'] as num?)?.toInt() ?? leadTime.inMinutes;
+      final fireAt = savedStart.subtract(Duration(minutes: savedLead));
+      if (!fireAt.isAfter(now)) {
+        final armedKey = _offlineDedupeKey(
+          title: savedTitle,
+          startUtc: savedStart.toUtc(),
+        );
+        if (armedKey == key) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Captures any armed local reminder whose fire moment already passed so it
+  /// is remembered even after switching back online and cancelling local alerts.
+  Future<void> _recordElapsedOfflineReminders() async {
+    final now = DateTime.now();
+    final recorded = _prunedTriggeredOfflineReminders(now);
+    final armed = _storage.getMeetingReminders();
+    var changed = false;
+
+    for (final entry in armed.values) {
+      final saved = _savedEntry(entry);
+      final title = saved['title']?.toString() ?? '';
+      final start = DateTime.tryParse(saved['start']?.toString() ?? '');
+      if (start == null) continue;
+
+      final savedLead = (saved['lead'] as num?)?.toInt() ?? leadTime.inMinutes;
+      final fireAt = start.subtract(Duration(minutes: savedLead));
+      if (fireAt.isAfter(now)) continue;
+
+      final key = _offlineDedupeKey(title: title, startUtc: start.toUtc());
+      if (key == null || recorded.containsKey(key)) continue;
+
+      recorded[key] = start.toUtc().toIso8601String();
+      changed = true;
+    }
+
+    if (changed) {
+      _storage.setTriggeredOfflineReminders(recorded);
+    }
+  }
+
+  Map<String, dynamic> _prunedTriggeredOfflineReminders(DateTime now) {
+    final cutoffUtc = now.toUtc().subtract(const Duration(hours: 24));
+    final stored = _storage.getTriggeredOfflineReminders();
+    final pruned = <String, dynamic>{};
+    var changed = false;
+
+    stored.forEach((key, value) {
+      final startUtc = DateTime.tryParse(value?.toString() ?? '')?.toUtc();
+      if (startUtc != null && startUtc.isAfter(cutoffUtc)) {
+        pruned[key] = value;
+      } else {
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      _storage.setTriggeredOfflineReminders(pruned);
+    }
+    return pruned;
+  }
+
+  static String? _offlineDedupeKey({
+    required String title,
+    required DateTime startUtc,
+  }) {
+    final normalizedTitle = title.trim().toLowerCase();
+    if (normalizedTitle.isEmpty) return null;
+    final utcMinute = DateTime.utc(
+      startUtc.year,
+      startUtc.month,
+      startUtc.day,
+      startUtc.hour,
+      startUtc.minute,
+    ).toIso8601String();
+    return '$normalizedTitle|$utcMinute';
   }
 
   static Map<String, dynamic> _savedEntry(Object? value) =>

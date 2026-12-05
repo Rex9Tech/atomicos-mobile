@@ -172,6 +172,14 @@ class StorageService extends GetxService {
   void setMeetingReminders(Map<String, dynamic> reminders) =>
       _box.write(StorageKeys.meetingReminders, reminders);
 
+  Map<String, dynamic> getTriggeredOfflineReminders() {
+    final value = _box.read(StorageKeys.triggeredOfflineReminders);
+    return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+  }
+
+  void setTriggeredOfflineReminders(Map<String, dynamic> reminders) =>
+      _box.write(StorageKeys.triggeredOfflineReminders, reminders);
+
   /// Meeting alerts: whether reminders fire before meetings at all
   /// (Settings → Meeting alerts; default on).
   bool getMeetingAlertsEnabled() =>

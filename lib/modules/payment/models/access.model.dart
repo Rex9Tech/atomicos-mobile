@@ -1,5 +1,5 @@
 // lib/modules/payment/models/access.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class AccessModel {
   final String id;

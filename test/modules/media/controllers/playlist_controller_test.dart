@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/modules/media/media.dart';
-import 'package:rexone_mobile/services/media.service.dart';
-import 'package:rexone_mobile/services/media_download.service.dart';
-import 'package:rexone_mobile/services/network.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/media/media.dart';
+import 'package:atomicos_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/services/media_download.service.dart';
+import 'package:atomicos_mobile/services/network.service.dart';
 
 import '../../../mocks/test_services.dart';
 

@@ -2,7 +2,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class VideoLayoutHelper {
   const VideoLayoutHelper._();

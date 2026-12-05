@@ -6,8 +6,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/locales.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
 
 class HomeSpeedDial extends StatefulWidget {
   const HomeSpeedDial({
@@ -150,7 +150,7 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                   ),
                 ),
 
-                // Primary floating toggle button
+                // Primary floating toggle button (neumorphic clay)
                 Semantics(
                   button: true,
                   label: _isOpen ? 'Close quick actions' : 'Open quick actions',
@@ -159,50 +159,17 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: _toggle,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                      child: AppNeumoSurface(
+                        circle: true,
                         width: 58,
                         height: 58,
-                        decoration: BoxDecoration(
-                          gradient: _isOpen
-                              ? null
-                              : LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color.lerp(
-                                          colors.primary,
-                                          Colors.white,
-                                          0.16,
-                                        ) ??
-                                        colors.primary,
-                                    colors.primary,
-                                    Color.lerp(
-                                          colors.primary,
-                                          Colors.black,
-                                          0.14,
-                                        ) ??
-                                        colors.primary,
-                                  ],
-                                ),
-                          color: _isOpen ? colors.surface : null,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _isOpen
-                                ? colors.border.withValues(alpha: 0.8)
-                                : Colors.white.withValues(alpha: 0.24),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            ...colors.neumoShadowSoft,
-                            BoxShadow(
-                              color: (_isOpen ? Colors.black : colors.primary)
-                                  .withValues(alpha: _isOpen ? 0.25 : 0.34),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
+                        padding: EdgeInsets.zero,
+                        depth: _isOpen ? ENeumoDepth.inset : ENeumoDepth.raised,
+                        color: _isOpen ? colors.neumo : null,
+                        gradient: _isOpen ? null : colors.neumoPrimaryGradient(),
+                        shadows: _isOpen
+                            ? colors.neumoInsetShadow
+                            : colors.neumoPrimaryShadow,
                         child: Center(
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 200),

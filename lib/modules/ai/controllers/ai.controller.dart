@@ -4,12 +4,12 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../ai.dart';
 import '../../home/home.dart';

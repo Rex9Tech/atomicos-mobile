@@ -78,9 +78,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-APP_SLUG="atomic"
-PACKAGE_BASE=""
-DEFAULT_APP_BASE="Atomic"
+APP_SLUG="atomicos"
+PACKAGE_BASE="com.rex9.atomicos"
+DEFAULT_APP_BASE="AtomicOS"
 
 APP_DISPLAY_NAME="$DEFAULT_APP_BASE"
 PACKAGE_NAME="$PACKAGE_BASE"

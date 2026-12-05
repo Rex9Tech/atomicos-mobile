@@ -9,11 +9,12 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:live_activities/live_activities.dart';
 import 'package:live_activities/models/url_scheme_data.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
-import 'package:rexone_mobile/config/config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/analytics.service.dart';
+import 'package:atomicos_mobile/config/config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/analytics.service.dart';
+import 'package:atomicos_mobile/services/meeting_reminder.service.dart';
 
 /// App-level notification stack: OneSignal (remote), local notifications, Live Activities.
 class PushNotificationService extends GetxService {
@@ -73,6 +74,29 @@ class PushNotificationService extends GetxService {
 
   void _setupListeners() {
     try {
+      OneSignal.Notifications.addForegroundWillDisplayListener((event) {
+        final data = event.notification.additionalData;
+        final type = data?[NotificationKeys.type]?.toString();
+        if (type == 'meeting_reminder') {
+          final startAtIso = data?['start_at']?.toString() ?? '';
+          final title = data?['title']?.toString() ?? '';
+          final startUtc = DateTime.tryParse(startAtIso)?.toUtc();
+          final alreadyPast =
+              startUtc != null && !startUtc.isAfter(DateTime.now().toUtc());
+          final alreadyTriggeredOffline =
+              Get.isRegistered<MeetingReminderService>() &&
+              Get.find<MeetingReminderService>().wasTriggeredOffline(
+                title: title,
+                startAtIso: startAtIso,
+              );
+          if (alreadyPast || alreadyTriggeredOffline) {
+            event.preventDefault();
+            return;
+          }
+        }
+        event.notification.display();
+      });
+
       OneSignal.Notifications.addClickListener((event) {
         final data = event.notification.additionalData;
         final notificationId = data?[AnalyticsConstants.paramNotificationId]

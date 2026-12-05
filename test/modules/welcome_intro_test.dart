@@ -5,9 +5,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/modules/welcome/pages/welcome_intro.page.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/modules/welcome/pages/welcome_intro.page.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../mocks/test_services.dart';
 

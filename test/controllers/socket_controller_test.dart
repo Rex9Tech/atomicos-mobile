@@ -1,11 +1,11 @@
 // test/controllers/socket_controller_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/controllers/socket.controller.dart';
-import 'package:rexone_mobile/modules/auth/auth.dart';
-import 'package:rexone_mobile/modules/notification/notification.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/controllers/socket.controller.dart';
+import 'package:atomicos_mobile/modules/auth/auth.dart';
+import 'package:atomicos_mobile/modules/notification/notification.dart';
+import 'package:atomicos_mobile/services/services.dart';
 import '../mocks/test_services.dart';
 
 void main() {

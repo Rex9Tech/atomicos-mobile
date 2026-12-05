@@ -1,5 +1,5 @@
 // lib/modules/payment/models/subscription.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class SubscriptionModel {
   final String id;

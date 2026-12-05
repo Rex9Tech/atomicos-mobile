@@ -1,6 +1,6 @@
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/models/asset.model.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/asset.model.dart';
 
 class StorageDetails {
   final String storageKey;

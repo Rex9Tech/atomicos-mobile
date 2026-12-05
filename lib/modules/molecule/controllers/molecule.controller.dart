@@ -3,8 +3,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/home/home.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 /// Drives a single molecule's screen: the atoms organised into it, with
 /// infinite scroll. Page-owned (created by the MoleculePage State) so a quick

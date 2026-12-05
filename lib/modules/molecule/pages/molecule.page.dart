@@ -1,9 +1,9 @@
 // lib/modules/molecule/pages/molecule.page.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
 
 import '../controllers/molecule.controller.dart';
 import '../../home/pages/widgets/atom_card.dart';

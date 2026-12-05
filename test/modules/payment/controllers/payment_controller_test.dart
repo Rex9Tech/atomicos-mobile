@@ -1,9 +1,9 @@
 // test/modules/payment/controllers/payment_controller_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/modules/payment/payment.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/payment/payment.dart';
 import '../../../mocks/test_services.dart';
 
 void main() {

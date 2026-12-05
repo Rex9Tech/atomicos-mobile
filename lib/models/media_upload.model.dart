@@ -1,6 +1,6 @@
 // lib/models/media_upload.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 
 /// One queued/active/finished background upload.
 class MediaUploadModel {

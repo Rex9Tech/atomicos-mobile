@@ -1,7 +1,7 @@
 // lib/design/components/app_pagy_list_view.dart
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Reusable lazy-loading list view component conforming to Core's Pagy architecture.
 ///

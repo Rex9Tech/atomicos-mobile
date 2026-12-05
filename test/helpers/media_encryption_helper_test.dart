@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/helpers/media_encryption.helper.dart';
+import 'package:atomicos_mobile/helpers/media_encryption.helper.dart';
 
 void main() {
   group('MediaEncryptionHelper', () {

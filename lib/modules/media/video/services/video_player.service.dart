@@ -5,12 +5,12 @@ import 'package:better_player/better_player.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/services/media.service.dart';
-import 'package:rexone_mobile/services/media_download.service.dart';
-import 'package:rexone_mobile/services/speech.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/services/media_download.service.dart';
+import 'package:atomicos_mobile/services/speech.service.dart';
 
 import '../../audio/services/audio_player.service.dart';
 

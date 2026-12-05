@@ -4,7 +4,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class AnalyticsService extends GetxService {
   FirebaseAnalytics? _analytics;

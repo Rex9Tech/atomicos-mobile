@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/data/local/local.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
-import 'package:rexone_mobile/services/media.service.dart';
-import 'package:rexone_mobile/services/media_download.service.dart';
-import 'package:rexone_mobile/services/network.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/data/local/local.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/services/media_download.service.dart';
+import 'package:atomicos_mobile/services/network.service.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';
 

@@ -9,12 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/app_locales.dart';
-import 'package:rexone_mobile/main.dart' as app;
-import 'package:rexone_mobile/modules/home/pages/home.page.dart';
-import 'package:rexone_mobile/modules/home/pages/widgets/atom_card.dart';
-import 'package:rexone_mobile/modules/search/pages/search.page.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
+import 'package:atomicos_mobile/main.dart' as app;
+import 'package:atomicos_mobile/modules/home/pages/home.page.dart';
+import 'package:atomicos_mobile/modules/home/pages/widgets/atom_card.dart';
+import 'package:atomicos_mobile/modules/search/pages/search.page.dart';
 
 import '../data/users.dart';
 

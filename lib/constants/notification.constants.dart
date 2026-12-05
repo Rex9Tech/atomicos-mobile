@@ -1,6 +1,6 @@
 // lib/constants/notification.constants.dart
 
-import 'package:rexone_mobile/config/config.dart';
+import 'package:atomicos_mobile/config/config.dart';
 
 /// Cross-platform notification filters and socket message types.
 class NotificationConstants {

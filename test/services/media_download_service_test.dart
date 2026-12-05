@@ -7,13 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/services/media.service.dart';
-import 'package:rexone_mobile/services/media_download.service.dart';
-import 'package:rexone_mobile/services/media_download_notification.service.dart';
-import 'package:rexone_mobile/services/push_notification.service.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/services/media_download.service.dart';
+import 'package:atomicos_mobile/services/media_download_notification.service.dart';
+import 'package:atomicos_mobile/services/push_notification.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../mocks/test_services.dart';
 

@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 /// SQLite table storing local parent assets (videos, audios, and metadata).
 class LocalAssetsTable extends Table {

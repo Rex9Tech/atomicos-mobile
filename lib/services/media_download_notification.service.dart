@@ -6,10 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/config/app.config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/services/media_download.service.dart';
-import 'package:rexone_mobile/services/push_notification.service.dart';
+import 'package:atomicos_mobile/config/app.config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/services/media_download.service.dart';
+import 'package:atomicos_mobile/services/push_notification.service.dart';
 
 /// Media-download-specific notification UX (progress Live Activity + complete/fail).
 /// Platform plugins live in [PushNotificationService].

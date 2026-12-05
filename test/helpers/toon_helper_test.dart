@@ -2,7 +2,7 @@
 //
 // TOON encoder: compact tabular serialization for the AI context payloads.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 
 void main() {
   group('Toon.encode', () {

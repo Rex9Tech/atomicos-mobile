@@ -1,4 +1,4 @@
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class GoogleSignInCompleteRequest {
   final String password;

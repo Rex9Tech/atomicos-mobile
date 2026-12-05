@@ -1,7 +1,7 @@
 // lib/design/components/app_image.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import '../elements/app_media.dart';
 
 class AppImage extends StatelessWidget {

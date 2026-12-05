@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/analytics.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/analytics.service.dart';
 
-import 'package:rexone_mobile/controllers/pagy.mixin.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/modules/auth/auth.dart';
+import 'package:atomicos_mobile/controllers/pagy.mixin.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/auth/auth.dart';
 import '../payment.dart';
 
 class PaymentController extends GetxController with PagyControllerMixin<ProductModel> {

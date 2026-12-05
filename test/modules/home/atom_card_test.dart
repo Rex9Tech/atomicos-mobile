@@ -1,9 +1,9 @@
 // test/modules/home/atom_card_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/modules/home/data/models/atom.model.dart';
-import 'package:rexone_mobile/modules/home/pages/widgets/atom_card.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
+import 'package:atomicos_mobile/modules/home/pages/widgets/atom_card.dart';
 
 void main() {
   testWidgets('atom card truncates the body and caps the title', (

@@ -1,6 +1,6 @@
 import 'package:patrol_finders/patrol_finders.dart';
-import 'package:rexone_mobile/design/components/app_button.dart';
-import 'package:rexone_mobile/modules/home/pages/home.page.dart';
+import 'package:atomicos_mobile/design/components/app_button.dart';
+import 'package:atomicos_mobile/modules/home/pages/home.page.dart';
 
 class HomeRobot {
   const HomeRobot(this.$);

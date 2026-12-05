@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:patrol_finders/patrol_finders.dart';
-import 'package:rexone_mobile/design/components/app_button.dart';
+import 'package:atomicos_mobile/design/components/app_button.dart';
 
 class ForgotPasswordRobot {
   const ForgotPasswordRobot(this.$);

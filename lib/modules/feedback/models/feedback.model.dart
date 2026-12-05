@@ -1,6 +1,6 @@
 // lib/modules/feedback/models/feedback.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 
 class FeedbackModel {
   final String id;

@@ -1,7 +1,7 @@
 // lib/design/components/app_search_bar.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Reusable search input and filter bar component.
 ///

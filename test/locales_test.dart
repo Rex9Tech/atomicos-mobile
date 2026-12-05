@@ -1,8 +1,8 @@
 // test/locales_test.dart
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/locales/app_locales.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
 
 void main() {
   group('AppLocales & AppTranslations', () {

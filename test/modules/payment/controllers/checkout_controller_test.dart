@@ -3,7 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/payment/controllers/checkout.controller.dart';
+import 'package:atomicos_mobile/modules/payment/controllers/checkout.controller.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 class FakePlatformWebViewController extends PlatformWebViewController {

@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -260,39 +260,24 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
           depth: (_isPressed && isEnabled)
               ? ENeumoDepth.inset
               : ENeumoDepth.raised,
-          padding: const EdgeInsets.all(4),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            padding: EdgeInsets.symmetric(
-              horizontal: Design.spacing.xl,
-              vertical: Design.spacing.md - 2,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: isEnabled
-                  ? colors.primary.withValues(alpha: _isPressed ? 0.20 : 0.14)
-                  : colors.textMuted.withValues(alpha: 0.08),
-              border: Border.all(
-                color: isEnabled
-                    ? colors.primary.withValues(alpha: _isPressed ? 0.42 : 0.30)
-                    : colors.border.withValues(alpha: 0.35),
-                width: 1,
+          color: isEnabled ? colors.neumoTinted : colors.neumo,
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.xl,
+            vertical: Design.spacing.md,
+          ),
+          child: Center(
+            child: DefaultTextStyle(
+              style: Design.typo.button.copyWith(
+                color: isEnabled ? colors.primary : colors.textMuted,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
               ),
-            ),
-            child: Center(
-              child: DefaultTextStyle(
-                style: Design.typo.button.copyWith(
+              child: IconTheme(
+                data: IconThemeData(
                   color: isEnabled ? colors.primary : colors.textMuted,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
+                  size: Design.spacing.iconSmall,
                 ),
-                child: IconTheme(
-                  data: IconThemeData(
-                    color: isEnabled ? colors.primary : colors.textMuted,
-                    size: Design.spacing.iconSmall,
-                  ),
-                  child: widget.child,
-                ),
+                child: widget.child,
               ),
             ),
           ),
@@ -327,14 +312,12 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
       // Idle is a raised neumo surface; pressing lights it up in brand green,
       // so the glow — not depth — carries the active state here.
       child: (_isPressed && isEnabled)
-          ? DecoratedBox(
-              decoration: BoxDecoration(
-                color: Design.colors.primary,
-                borderRadius: BorderRadius.circular(
-                  Design.spacing.radiusMedium,
-                ),
-                boxShadow: Design.colors.shadows.neon,
-              ),
+          ? AppNeumoSurface(
+              depth: ENeumoDepth.inset,
+              radius: Design.spacing.radiusMedium,
+              gradient: context.colors.neumoPrimaryGradient(pressed: true),
+              shadows: context.colors.neumoPrimaryInsetShadow,
+              padding: EdgeInsets.zero,
               child: _buildBody(context),
             )
           : AppNeumoSurface(

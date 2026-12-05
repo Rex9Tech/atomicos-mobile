@@ -2,12 +2,12 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/modules/home/data/models/category.model.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
 
 /// Shared atom-category taxonomy.
 ///

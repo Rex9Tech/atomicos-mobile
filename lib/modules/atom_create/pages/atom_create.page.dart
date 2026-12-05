@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../controllers/atom_create.controller.dart';
 

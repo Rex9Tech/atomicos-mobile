@@ -23,7 +23,7 @@ dependencies {
 }
 
 android {
-    namespace = "com.rex9.atomic.uat" // $APPLICATION_ID
+    namespace = "com.rex9.atomicos" // $APPLICATION_ID
     // permission_handler_android requires API 37. Platform is installed
     // (or symlinked) as android-37.
     compileSdk = 37
@@ -55,9 +55,9 @@ android {
 
     defaultConfig {
         // Dynamically assigns package name, display name, and deep-link scheme for Prod vs UAT
-        applicationId = if (isUat) "com.rex9.atomic.uat.uat" else "com.rex9.atomic.uat"
-        manifestPlaceholders["appName"] = if (isUat) "Atomic UAT" else "Atomic"
-        manifestPlaceholders["deepLinkScheme"] = if (isUat) "atomic-uat" else "atomic"
+        applicationId = if (isUat) "com.rex9.atomicos.uat" else "com.rex9.atomicos"
+        manifestPlaceholders["appName"] = if (isUat) "AtomicOS UAT" else "AtomicOS"
+        manifestPlaceholders["deepLinkScheme"] = if (isUat) "atomicos-uat" else "atomicos"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -73,7 +73,7 @@ android {
 
     signingConfigs {
         create("release") {
-            val configuredKeystore = file("../keystores/atomic-upload-keystore.jks")
+            val configuredKeystore = file("../keystores/atomicos-upload-keystore.jks")
             val keystoreFile = if (configuredKeystore.exists()) {
                 configuredKeystore
             } else {

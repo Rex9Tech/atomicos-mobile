@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/modules/ai/helpers/ask_with_neuron.helper.dart';
-import 'package:rexone_mobile/modules/home/home.dart';
-import 'package:rexone_mobile/modules/molecule/molecule.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/modules/ai/helpers/ask_with_neuron.helper.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/modules/molecule/molecule.dart';
+import 'package:atomicos_mobile/services/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../controllers/atom_details.controller.dart';

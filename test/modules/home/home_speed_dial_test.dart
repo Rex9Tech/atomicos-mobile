@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/modules/home/widgets/home_speed_dial.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/modules/home/widgets/home_speed_dial.dart';
 
 Widget _wrap(Widget child) {
   return GetMaterialApp(

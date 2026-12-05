@@ -1,9 +1,9 @@
 // test/modules/auth/services/auth_service_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/auth/auth.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/modules/auth/auth.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
 
 class MockAuthApiService extends ApiService {
   Response? postResponse;

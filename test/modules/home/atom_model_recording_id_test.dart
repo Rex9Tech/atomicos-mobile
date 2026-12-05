@@ -5,7 +5,7 @@
 // available" regression on the phone). The model must accept the string id
 // and treat a missing field as null.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/modules/home/data/models/atom.model.dart';
+import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
 
 void main() {
   test('parses a UUID string recording_id', () {

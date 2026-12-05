@@ -1,6 +1,6 @@
 // lib/constants/media_download.constants.dart
 
-import 'package:rexone_mobile/config/app.config.dart';
+import 'package:atomicos_mobile/config/app.config.dart';
 
 /// Offline media download layout and persisted field names.
 class MediaDownloadConstants {

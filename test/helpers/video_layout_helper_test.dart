@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/helpers/video_layout.helper.dart';
+import 'package:atomicos_mobile/helpers/video_layout.helper.dart';
 
 void main() {
   group('VideoLayoutHelper.inlineVideoSize', () {

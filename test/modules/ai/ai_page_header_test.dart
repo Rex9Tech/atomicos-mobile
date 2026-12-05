@@ -2,12 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/modules/ai/ai.dart';
-import 'package:rexone_mobile/modules/home/services/home.service.dart';
-import 'package:rexone_mobile/services/permission.service.dart';
-import 'package:rexone_mobile/services/speech.service.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/modules/ai/ai.dart';
+import 'package:atomicos_mobile/modules/home/services/home.service.dart';
+import 'package:atomicos_mobile/services/permission.service.dart';
+import 'package:atomicos_mobile/services/speech.service.dart';
 
 import '../../mocks/test_services.dart';
 

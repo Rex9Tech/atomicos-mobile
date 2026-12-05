@@ -1,6 +1,6 @@
 // lib/design/components/app_password_field.dart
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 
 /// A 6-digit password field with consistent styling across the app.

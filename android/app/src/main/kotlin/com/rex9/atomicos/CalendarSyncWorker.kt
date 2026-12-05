@@ -1,4 +1,4 @@
-package com.rex9.atomic.uat
+package com.rex9.atomicos
 
 import android.content.Context
 import android.util.Log

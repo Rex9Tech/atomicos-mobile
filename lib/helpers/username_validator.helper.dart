@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class FullnameValidator {
   const FullnameValidator._();

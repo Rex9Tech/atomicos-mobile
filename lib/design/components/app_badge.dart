@@ -33,20 +33,14 @@ class _AppBadgeState extends State<AppBadge> {
 
     switch (widget.type) {
       case EBadgeVariant.neon:
-        bg = _isPressed ? Design.colors.primary : Design.colors.glass.tagBg;
-        fg = _isPressed ? Colors.white : Design.colors.glowWhite;
-        border = Border.all(
-          color: _isPressed ? Design.colors.primary : Design.colors.glass.tag,
-        );
-        shadows = _isPressed ? Design.colors.shadows.neon : null;
+        bg = _isPressed ? colors.primary : colors.neumoTinted;
+        fg = _isPressed ? colors.onPrimary : colors.primary;
+        shadows = _isPressed ? colors.neumoPrimaryShadowSoft : colors.neumoShadowSoft;
         break;
       case EBadgeVariant.primary:
-        bg = _isPressed
-            ? colors.primary
-            : colors.primary.withValues(alpha: 0.15);
-        fg = _isPressed ? Colors.white : colors.primary;
-        border = Border.all(color: colors.primary.withValues(alpha: 0.3));
-        shadows = _isPressed ? Design.colors.shadows.neon : null;
+        bg = _isPressed ? colors.primary : colors.neumoTinted;
+        fg = _isPressed ? colors.onPrimary : colors.primary;
+        shadows = _isPressed ? colors.neumoPrimaryShadowSoft : colors.neumoShadowSoft;
         break;
       case EBadgeVariant.secondary:
       case EBadgeVariant.defaultVariant:

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/helpers/srt.helper.dart';
+import 'package:atomicos_mobile/helpers/srt.helper.dart';
 
 void main() {
   group('SrtHelper.parse', () {

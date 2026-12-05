@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/modules/notification/models/notification.model.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/modules/notification/models/notification.model.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 void main() {
   group('NotificationModel', () {

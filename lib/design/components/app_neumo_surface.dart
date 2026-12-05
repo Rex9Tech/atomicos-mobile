@@ -31,6 +31,8 @@ class AppNeumoSurface extends StatelessWidget {
     this.padding,
     this.margin,
     this.color,
+    this.gradient,
+    this.shadows,
     this.width,
     this.height,
     this.soft = false,
@@ -50,6 +52,12 @@ class AppNeumoSurface extends StatelessWidget {
 
   /// Surface fill; defaults to the raised neumo tone.
   final Color? color;
+
+  /// Optional sculpted surface gradient (e.g. primary neumorphic clay).
+  final Gradient? gradient;
+
+  /// Optional custom shadow list overriding default neutral shadows.
+  final List<BoxShadow>? shadows;
 
   final double? width;
   final double? height;
@@ -73,12 +81,14 @@ class AppNeumoSurface extends StatelessWidget {
         height: height,
         margin: margin,
         decoration: BoxDecoration(
-          color: fill,
+          color: gradient == null ? fill : null,
+          gradient: gradient,
           shape: circle ? BoxShape.circle : BoxShape.rectangle,
           borderRadius: circle
               ? null
               : BorderRadius.circular(radius ?? Design.spacing.radiusLarge),
-          boxShadow: soft ? colors.neumoShadowSoft : colors.neumoShadow,
+          boxShadow:
+              shadows ?? (soft ? colors.neumoShadowSoft : colors.neumoShadow),
         ),
         child: content,
       );
@@ -89,14 +99,17 @@ class AppNeumoSurface extends StatelessWidget {
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: fill,
+        color: gradient == null ? fill : null,
+        gradient: gradient,
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circle
             ? null
             : BorderRadius.circular(radius ?? Design.spacing.radiusLarge),
       ),
       foregroundDecoration: _InsetShadowDecoration(
-        shadows: soft ? colors.neumoInsetShadowSoft : colors.neumoInsetShadow,
+        shadows:
+            shadows ??
+            (soft ? colors.neumoInsetShadowSoft : colors.neumoInsetShadow),
         circle: circle,
         radius: radius ?? Design.spacing.radiusLarge,
       ),

@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/locales.dart';
-import 'package:rexone_mobile/modules/agenda/agenda.dart';
-import 'package:rexone_mobile/modules/auth/auth.dart';
-import 'package:rexone_mobile/modules/home/home.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/google_calendar.service.dart';
-import 'package:rexone_mobile/services/meeting_reminder.service.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
+import 'package:atomicos_mobile/modules/agenda/agenda.dart';
+import 'package:atomicos_mobile/modules/auth/auth.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/google_calendar.service.dart';
+import 'package:atomicos_mobile/services/meeting_reminder.service.dart';
 
 class DeepLinkService extends GetxService {
   final AppLinks _appLinks = AppLinks();

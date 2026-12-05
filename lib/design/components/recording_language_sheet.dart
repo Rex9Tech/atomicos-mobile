@@ -5,9 +5,9 @@
 // Native labels stay in their own script; the last pick is persisted.
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/app_locales.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 /// Native labels for the live-STT languages the recorder can choose from.
 const Map<String, String> recordingLanguageOptions = {

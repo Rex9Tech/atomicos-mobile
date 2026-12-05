@@ -6,10 +6,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/modules/home/data/models/category.model.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../mocks/test_services.dart';
 

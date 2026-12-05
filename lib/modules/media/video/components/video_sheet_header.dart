@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Title row for video bottom sheets (optional back action).
 class VideoSheetHeader extends StatelessWidget {

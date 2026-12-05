@@ -4,11 +4,11 @@
 // molecule's own conversation; plain rooms drop any stale molecule context.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/modules/ai/ai.dart';
-import 'package:rexone_mobile/modules/home/data/models/models.dart';
-import 'package:rexone_mobile/modules/home/services/home.service.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/ai/ai.dart';
+import 'package:atomicos_mobile/modules/home/data/models/models.dart';
+import 'package:atomicos_mobile/modules/home/services/home.service.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../../../mocks/test_services.dart';
 

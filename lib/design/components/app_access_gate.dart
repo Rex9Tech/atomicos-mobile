@@ -1,7 +1,7 @@
 // lib/design/components/app_access_gate.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/auth/controllers/auth.controller.dart';
+import 'package:atomicos_mobile/modules/auth/controllers/auth.controller.dart';
 
 class AppAccessGate extends StatelessWidget {
   final String productId;

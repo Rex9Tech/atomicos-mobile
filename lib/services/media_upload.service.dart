@@ -7,12 +7,12 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:rexone_mobile/config/app.config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/api.service.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/config/app.config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../modules/auth/auth.dart';
 

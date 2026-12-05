@@ -1,13 +1,13 @@
 // lib/services/api.service.dart
 import 'package:get/get.dart';
 import 'package:get/get_connect/http/src/request/request.dart';
-import 'package:rexone_mobile/config/config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/models/api_response.model.dart';
-import 'package:rexone_mobile/models/pagination.model.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/config/config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/models/api_response.model.dart';
+import 'package:atomicos_mobile/models/pagination.model.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../modules/auth/auth.dart';
 import '../modules/setting/setting.dart';

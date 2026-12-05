@@ -1,6 +1,6 @@
 // lib/design/components/app_handle_bar.dart
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Reusable handle bar indicator for bottom sheets and drawer modals.
 class AppHandleBar extends StatelessWidget {

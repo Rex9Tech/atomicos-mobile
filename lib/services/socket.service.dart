@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/config/config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/config/config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class SocketMessage {
   final String? id;

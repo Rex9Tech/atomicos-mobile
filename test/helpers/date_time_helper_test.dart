@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/helpers/date_time.helper.dart';
+import 'package:atomicos_mobile/helpers/date_time.helper.dart';
 
 void main() {
   group('AppDateTime', () {

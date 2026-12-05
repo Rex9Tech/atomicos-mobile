@@ -4,7 +4,7 @@
 // dates, durations, sources and statuses render across surfaces (home/search
 // cards and the inline rows under expanded molecules on home).
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Icon for an atom's source (note/url/share/asset/meeting).
 IconData atomSourceIcon(String source) {

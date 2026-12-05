@@ -1,6 +1,6 @@
 // lib/modules/notification/models/notification.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 
 /// Representation of an in-app user notification in the mobile client.
 class NotificationModel {

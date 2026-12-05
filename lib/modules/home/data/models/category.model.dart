@@ -1,5 +1,5 @@
 // lib/modules/home/data/models/category.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 /// Admin-managed atom category (a "molecule") shown on Home and in the
 /// create-flow picker.

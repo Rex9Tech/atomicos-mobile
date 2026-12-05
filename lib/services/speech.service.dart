@@ -9,13 +9,13 @@ import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:record/record.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/api.service.dart';
-import 'package:rexone_mobile/services/permission.service.dart';
-import 'package:rexone_mobile/services/socket.service.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/services/permission.service.dart';
+import 'package:atomicos_mobile/services/socket.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 /// Shared live STT + TTS client. Any controller can `Get.find<SpeechService>()`.
 ///

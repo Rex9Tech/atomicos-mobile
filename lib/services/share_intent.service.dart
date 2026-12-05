@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
 
 /// Listens for OS share-sheet intents (Android `ACTION_SEND`) and routes them
 /// into the Atom creation flow: text/URL → share mode, media/file → upload mode.

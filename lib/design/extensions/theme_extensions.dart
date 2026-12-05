@@ -61,6 +61,125 @@ class AppThemeContextColors {
   /// Same tone as the page — raised and inset both extrude from one clay.
   Color get neumo => _context.theme.scaffoldBackgroundColor;
 
+  /// Opaque primary-tinted clay for accent chips & pills so dual shadows never bleed.
+  Color get neumoTinted =>
+      Color.lerp(neumo, primary, isDark ? 0.18 : 0.10) ?? neumo;
+
+  /// Sculpted convex/concave gradient for primary green neumorphic surfaces.
+  LinearGradient neumoPrimaryGradient({bool pressed = false}) {
+    final lightStop =
+        Color.lerp(primary, Colors.white, isDark ? 0.16 : 0.24) ?? primary;
+    final darkStop =
+        Color.lerp(primary, Colors.black, isDark ? 0.30 : 0.16) ?? primary;
+
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: pressed
+          ? [darkStop, primary, lightStop]
+          : [lightStop, primary, darkStop],
+    );
+  }
+
+  /// Dual soft-UI shadows calibrated for green primary surfaces.
+  List<BoxShadow> get neumoPrimaryShadow {
+    final highlight = Color.lerp(
+      primary,
+      Colors.white,
+      isDark ? 0.32 : 0.72,
+    )!;
+    final shade = Color.lerp(primary, Colors.black, 0.55)!;
+
+    return isDark
+        ? [
+            BoxShadow(
+              color: highlight.withValues(alpha: 0.20),
+              blurRadius: 10,
+              offset: const Offset(-4, -4),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.52),
+              blurRadius: 14,
+              offset: const Offset(5, 5),
+            ),
+            BoxShadow(
+              color: primary.withValues(alpha: 0.24),
+              blurRadius: 16,
+              offset: const Offset(2, 4),
+            ),
+          ]
+        : [
+            BoxShadow(
+              color: Colors.white.withValues(alpha: 0.90),
+              blurRadius: 12,
+              offset: const Offset(-5, -5),
+            ),
+            BoxShadow(
+              color: shade.withValues(alpha: 0.36),
+              blurRadius: 14,
+              offset: const Offset(5, 5),
+            ),
+          ];
+  }
+
+  /// Compact dual shadows for primary badges & micro-pills.
+  List<BoxShadow> get neumoPrimaryShadowSoft {
+    final shade = Color.lerp(primary, Colors.black, 0.52)!;
+
+    return isDark
+        ? [
+            BoxShadow(
+              color: Colors.white.withValues(alpha: 0.10),
+              blurRadius: 6,
+              offset: const Offset(-2, -2),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 8,
+              offset: const Offset(2, 3),
+            ),
+          ]
+        : [
+            BoxShadow(
+              color: Colors.white.withValues(alpha: 0.85),
+              blurRadius: 6,
+              offset: const Offset(-2, -2),
+            ),
+            BoxShadow(
+              color: shade.withValues(alpha: 0.32),
+              blurRadius: 8,
+              offset: const Offset(2, 3),
+            ),
+          ];
+  }
+
+  /// Inward shadows for pressed green primary surfaces.
+  List<BoxShadow> get neumoPrimaryInsetShadow => isDark
+      ? [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.55),
+            blurRadius: 10,
+            offset: const Offset(3, 3),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.14),
+            blurRadius: 8,
+            offset: const Offset(-3, -3),
+          ),
+        ]
+      : [
+          BoxShadow(
+            color: Color.lerp(primary, Colors.black, 0.48)!.withValues(alpha: 0.42),
+            blurRadius: 10,
+            offset: const Offset(3, 3),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.45),
+            blurRadius: 8,
+            offset: const Offset(-3, -3),
+          ),
+        ];
+
   /// Raised soft-UI (convex): white highlight top-left, cool shade
   /// bottom-right. Same fill as the page so the dual shadows carry the depth.
   /// No borders — non-uniform borders break [BorderRadius] in Flutter.

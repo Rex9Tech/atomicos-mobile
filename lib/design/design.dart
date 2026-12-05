@@ -1,10 +1,10 @@
 // Export Components, Constants, Elements and Extensions
-export 'package:rexone_mobile/design/constants/constants.dart';
-export 'package:rexone_mobile/design/extensions/extensions.dart';
-export 'package:rexone_mobile/design/components/components.dart';
-export 'package:rexone_mobile/design/elements/elements.dart';
+export 'package:atomicos_mobile/design/constants/constants.dart';
+export 'package:atomicos_mobile/design/extensions/extensions.dart';
+export 'package:atomicos_mobile/design/components/components.dart';
+export 'package:atomicos_mobile/design/elements/elements.dart';
 
-import 'package:rexone_mobile/design/elements/elements.dart';
+import 'package:atomicos_mobile/design/elements/elements.dart';
 
 class Design {
   Design._();

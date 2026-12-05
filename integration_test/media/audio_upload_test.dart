@@ -11,12 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:rexone_mobile/main.dart' as app;
-import 'package:rexone_mobile/modules/atom_create/atom_create.dart';
-import 'package:rexone_mobile/modules/auth/auth.dart';
-import 'package:rexone_mobile/modules/home/home.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/main.dart' as app;
+import 'package:atomicos_mobile/modules/atom_create/atom_create.dart';
+import 'package:atomicos_mobile/modules/auth/auth.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

@@ -3,8 +3,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../../home/data/models/atom.model.dart';
 import '../../home/services/home.service.dart';

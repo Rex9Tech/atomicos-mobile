@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/main.dart' as app;
-import 'package:rexone_mobile/modules/auth/pages/forgot_password.page.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/main.dart' as app;
+import 'package:atomicos_mobile/modules/auth/pages/forgot_password.page.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../data/users.dart';
 

@@ -113,7 +113,7 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "Decoding release keystore from GitHub Secrets..."
             mkdir -p android/keystores
-            KEYSTORE_FILE="android/keystores/atomic-upload-keystore.jks"
+            KEYSTORE_FILE="android/keystores/atomicos-upload-keystore.jks"
             echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
             echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
             if [ -n "${{ secrets.KEY_ALIAS }}" ]; then
@@ -139,8 +139,8 @@ jobs:
           BUILD_NUMBER=$(( BASE_BUILD + GITHUB_RUN_NUMBER ))
 
           TARGET_ENV="${{ steps.env_selector.outputs.target_env }}"
-          PACKAGE_BASE=""
-          APP_SLUG="atomic"
+          PACKAGE_BASE="com.rex9.atomicos"
+          APP_SLUG="atomicos"
 
           if [ "$TARGET_ENV" = "uat" ]; then
             TAG_NAME="v${VERSION_NAME}-uat+${BUILD_NUMBER}"

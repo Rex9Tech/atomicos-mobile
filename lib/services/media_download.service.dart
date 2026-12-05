@@ -7,15 +7,15 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:rexone_mobile/config/app.config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/data/local/local.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/models/asset.model.dart';
-import 'package:rexone_mobile/models/media.model.dart';
-import 'package:rexone_mobile/services/media.service.dart';
-import 'package:rexone_mobile/services/media_download_notification.service.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/config/app.config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/data/local/local.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/asset.model.dart';
+import 'package:atomicos_mobile/models/media.model.dart';
+import 'package:atomicos_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/services/media_download_notification.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 class MediaDownloadException implements Exception {
   final String message;

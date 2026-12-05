@@ -3,7 +3,7 @@
 // Centralised Rails JSONAPI response parser.
 // Only [parseRecord] and [parseList] are public — [_flattenRecord] is an
 // implementation detail.
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class ApiHelper {
   const ApiHelper._();

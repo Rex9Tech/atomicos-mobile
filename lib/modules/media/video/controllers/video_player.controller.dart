@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/services/media_download.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/services/media_download.service.dart';
 
 import '../../controllers/playlist.controller.dart';
 import '../services/video_player.service.dart';

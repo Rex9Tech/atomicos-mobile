@@ -1,7 +1,7 @@
 // lib/routes/home.resume.observer.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
 
 import 'app.routes.dart';
 

@@ -1,8 +1,8 @@
 // lib/modules/payment/pages/checkout_webview_page.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../payment.dart';

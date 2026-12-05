@@ -1,4 +1,4 @@
-package com.rex9.atomic.uat;
+package com.rex9.atomicos;
 
 import org.junit.Rule;
 import org.junit.runner.RunWith;

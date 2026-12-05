@@ -9,10 +9,10 @@
 import 'dart:io';
 
 import 'package:get/get.dart';
-import 'package:rexone_mobile/config/app.config.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/config/app.config.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
 
 class GoogleCalendarApiService extends GetxService {
   late final ApiService _api;
@@ -29,10 +29,10 @@ class GoogleCalendarApiService extends GetxService {
   }
 
   /// Scheme the OAuth callback must bounce back to, per platform/flavor:
-  /// iOS registers `atomic`; Android registers the flavor's scheme.
+  /// iOS registers `atomicos`; Android registers the flavor's scheme.
   static String get returnScheme {
-    if (Platform.isIOS) return 'atomic';
-    return AppConfig.appEnv == AppEnvironment.uat ? 'atomic-uat' : 'atomic';
+    if (Platform.isIOS) return 'atomicos';
+    return AppConfig.appEnv == AppEnvironment.uat ? 'atomicos-uat' : 'atomicos';
   }
 
   /// GET /v1/integrations/google_calendar

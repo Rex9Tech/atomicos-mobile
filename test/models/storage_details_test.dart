@@ -1,7 +1,7 @@
 // test/models/asset_upload_response_test.dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/media.model.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/media.model.dart';
 
 void main() {
   group('StorageDetails', () {

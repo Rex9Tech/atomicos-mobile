@@ -1,7 +1,7 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/url.helper.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/url.helper.dart';
 
 void main() {
   setUp(() {

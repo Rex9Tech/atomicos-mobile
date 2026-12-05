@@ -1,7 +1,7 @@
 import 'package:better_player/better_player.dart';
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/locales.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
 
 /// Inline 16:9 video surface powered by better_player.
 class VideoPlayerViewport extends StatelessWidget {

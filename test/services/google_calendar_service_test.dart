@@ -5,11 +5,11 @@
 // fetch when it is installed.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/services/device_calendar.service.dart';
-import 'package:rexone_mobile/services/google_calendar.service.dart';
-import 'package:rexone_mobile/services/meeting_reminder.service.dart';
-import 'package:rexone_mobile/services/push_notification.service.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/services/device_calendar.service.dart';
+import 'package:atomicos_mobile/services/google_calendar.service.dart';
+import 'package:atomicos_mobile/services/meeting_reminder.service.dart';
+import 'package:atomicos_mobile/services/push_notification.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../mocks/test_services.dart';
 

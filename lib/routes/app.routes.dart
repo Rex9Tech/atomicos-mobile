@@ -2,12 +2,12 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/components/app_dialog.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/components/app_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:rexone_mobile/routes/guard.routes.dart';
-import 'package:rexone_mobile/routes/server.routes.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/routes/guard.routes.dart';
+import 'package:atomicos_mobile/routes/server.routes.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../modules/ai/ai.dart';
 import '../modules/atom_create/atom_create.dart';
@@ -122,6 +122,21 @@ class AppRoutes {
         continueRoute.isNotEmpty &&
         continueRoute != auth &&
         continueRoute != home) {
+      if (continueRoute == liveActivity) {
+        storage.saveRouteStack([home, liveActivity]);
+        Get.offAllNamed(home);
+        toLiveActivity();
+        return;
+      }
+      if (continueRoute.startsWith('$atomDetail?')) {
+        final atomId = Uri.tryParse(continueRoute)?.queryParameters['atom_id'];
+        if (atomId != null && atomId.isNotEmpty) {
+          storage.saveRouteStack([home, continueRoute]);
+          Get.offAllNamed(home);
+          toAtomDetail(atomId: atomId);
+          return;
+        }
+      }
       storage.saveRouteStack([home, continueRoute]);
       Get.offAllNamed(home);
       Get.toNamed(continueRoute);
@@ -257,6 +272,18 @@ class AppRoutes {
         toAuth();
         return;
       }
+      if (target == liveActivity) {
+        toLiveActivity();
+        return;
+      }
+      if (target.startsWith('$atomDetail?')) {
+        final query = Uri.tryParse(target)?.queryParameters ?? const {};
+        final id = query['atom_id'];
+        if (id != null && id.isNotEmpty) {
+          toAtomDetail(atomId: id);
+          return;
+        }
+      }
       if (target == ai || target.startsWith('$ai?')) {
         // AI links carry the room (and its molecule) so the tap lands on the
         // related conversation rather than the default one.
@@ -332,6 +359,11 @@ class AppRoutes {
     if (path == notifications) return notifications;
     if (path == settings) return settings;
     if (path == mediaPlaylist) return mediaPlaylist;
+    if (path == liveActivity || path == '/recordings/start') return liveActivity;
+    if (path.startsWith('/atoms/')) {
+      final id = path.substring('/atoms/'.length).split('/').first;
+      if (id.isNotEmpty) return '$atomDetail?atom_id=$id';
+    }
 
     // Non-existent route from custom scheme defaults directly to home
     if (uri.hasScheme &&

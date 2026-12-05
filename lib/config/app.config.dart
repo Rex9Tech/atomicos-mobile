@@ -1,8 +1,8 @@
 // lib/config/app.config.dart
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 
 class AppEnvironment {
   const AppEnvironment._();

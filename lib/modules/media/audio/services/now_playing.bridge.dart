@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/config/config.dart';
+import 'package:atomicos_mobile/config/config.dart';
 
 /// iOS Lock Screen / Control Center Now Playing.
 ///

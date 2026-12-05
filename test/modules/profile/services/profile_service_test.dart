@@ -1,10 +1,10 @@
 // test/modules/profile/services/profile_service_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/profile/requests/requests.dart';
-import 'package:rexone_mobile/modules/profile/services/profile.service.dart';
-import 'package:rexone_mobile/routes/routes.dart';
-import 'package:rexone_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/modules/profile/requests/requests.dart';
+import 'package:atomicos_mobile/modules/profile/services/profile.service.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
 
 class MockProfileApiService extends ApiService {
   Response? putResponse;

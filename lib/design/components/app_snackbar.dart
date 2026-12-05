@@ -1,7 +1,7 @@
 // lib/design/components/app_snackbar.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 import '../design.dart';
 
 /// Soft-UI toast used everywhere (including socket events).

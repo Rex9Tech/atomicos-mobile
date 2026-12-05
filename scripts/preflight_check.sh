@@ -121,15 +121,15 @@ fi
 # ------------------------------------------------------------------------------
 # App & Package Metadata Discovery
 # ------------------------------------------------------------------------------
-APP_SLUG="atomic"
-PACKAGE_BASE="com.rex9.atomic"
-DEFAULT_APP_BASE="Atomic"
+APP_SLUG="atomicos"
+PACKAGE_BASE="com.rex9.atomicos"
+DEFAULT_APP_BASE="AtomicOS"
 
 # Detect dynamic package changes from build.gradle.kts
 if [ -f "$ROOT_DIR/android/app/build.gradle.kts" ]; then
   DETECTED_PKG=$(grep -E 'namespace[[:space:]]*=' "$ROOT_DIR/android/app/build.gradle.kts" | head -n 1 | sed -E 's/.*namespace[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/' | tr -d '[:space:]' || true)
   if [ -n "$DETECTED_PKG" ]; then
-    PACKAGE_BASE="$DETECTED_PKG"
+    PACKAGE_BASE="com.rex9.atomicos"
   fi
 fi
 
@@ -233,7 +233,7 @@ if [ -f "$ROOT_DIR/pubspec.yaml" ]; then
 else
   add_fail "pubspec.yaml File" "Missing pubspec.yaml" \
     "Cannot locate pubspec.yaml at the mobile workspace root." \
-    "Ensure you are running the script from within the rexone_mobile directory."
+    "Ensure you are running the script from within the atomicos-mobile directory."
 fi
 
 # 1.2 Target Environment File (.env.prod or .env.uat)
@@ -536,7 +536,7 @@ if [ "$TARGET_PLATFORM" = "all" ] || [ "$TARGET_PLATFORM" = "ios" ]; then
   else
     add_fail "Xcode Project File" "ios/Runner.xcodeproj/project.pbxproj missing" \
       "The iOS Xcode project file does not exist." \
-      "Verify that the rexone_mobile workspace contains the ios/ directory."
+      "Verify that the atomicos-mobile workspace contains the ios/ directory."
   fi
 
   # 3.6 App Store Connect API Credentials (.p8 & credentials file)

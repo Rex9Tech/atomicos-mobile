@@ -4,11 +4,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/modules/home/pages/widgets/notification_bell.dart';
-import 'package:rexone_mobile/modules/notification/notification.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/home/pages/widgets/notification_bell.dart';
+import 'package:atomicos_mobile/modules/notification/notification.dart';
 
 import '../../mocks/test_services.dart';
 

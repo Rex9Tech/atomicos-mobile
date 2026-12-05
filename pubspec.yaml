@@ -1,5 +1,5 @@
-name: rexone_mobile
-description: Atomic # $APP_NAME
+name: atomicos_mobile
+description: AtomicOS # $APP_NAME
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
@@ -168,8 +168,8 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
 patrol:
-  app_name: Atomic
+  app_name: AtomicOS
   android:
-    package_name: com.rex9.atomic.uat
+    package_name: com.rex9.atomicos
   ios:
-    bundle_id: com.rex9.atomic.uat
+    bundle_id: com.rex9.atomicos

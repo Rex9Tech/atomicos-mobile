@@ -1,10 +1,10 @@
 // lib/modules/setting/pages/admin_categories.page.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/modules/home/data/models/category.model.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 /// Admin-only screen: create and remove the categories users attach to atoms.
 /// Reachable from Settings when GET /v1/users/current/iam says is_admin.

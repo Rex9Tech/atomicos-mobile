@@ -1,7 +1,7 @@
 // lib/modules/agenda/controllers/agenda.controller.dart
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../../home/data/models/models.dart';
 import '../../home/services/home.service.dart';

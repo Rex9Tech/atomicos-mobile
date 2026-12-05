@@ -1,6 +1,6 @@
 // test/modules/payment/models/payment_models_test.dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/modules/payment/models/models.dart';
+import 'package:atomicos_mobile/modules/payment/models/models.dart';
 
 void main() {
   group('ProductModel', () {

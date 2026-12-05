@@ -1,5 +1,5 @@
 // lib/models/log.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class LogModel {
   final String message;

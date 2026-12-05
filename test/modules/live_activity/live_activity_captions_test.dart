@@ -3,10 +3,10 @@
 // Captions always start off each recording session (credit confirm on enable).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/ai/services/recording.service.dart';
-import 'package:rexone_mobile/modules/home/services/home.service.dart';
-import 'package:rexone_mobile/modules/live_activity/live_activity.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/modules/ai/services/recording.service.dart';
+import 'package:atomicos_mobile/modules/home/services/home.service.dart';
+import 'package:atomicos_mobile/modules/live_activity/live_activity.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../../mocks/test_services.dart';
 

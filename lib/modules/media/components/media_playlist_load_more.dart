@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Footer spinner while the next playlist page is loading.
 class MediaPlaylistLoadMore extends StatelessWidget {

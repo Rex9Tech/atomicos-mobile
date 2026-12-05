@@ -2,9 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/locales/app_translations.dart';
-import 'package:rexone_mobile/modules/home/data/models/atom.model.dart';
-import 'package:rexone_mobile/modules/home/widgets/meetings_block.dart';
+import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
+import 'package:atomicos_mobile/modules/home/widgets/meetings_block.dart';
 
 Widget _wrap(Widget child) {
   return GetMaterialApp(

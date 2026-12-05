@@ -1,6 +1,6 @@
 // lib/design/components/app_dropdown.dart
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Represents a single selectable option in [AppDropdown].
 class AppDropdownOption<T> {

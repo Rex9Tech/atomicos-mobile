@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/models/user.model.dart';
-import 'package:rexone_mobile/modules/auth/models/user_peek.model.dart';
+import 'package:atomicos_mobile/models/user.model.dart';
+import 'package:atomicos_mobile/modules/auth/models/user_peek.model.dart';
 
 void main() {
   group('Auth Responses', () {

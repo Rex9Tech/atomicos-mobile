@@ -1,4 +1,4 @@
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class SignInGoogleRequest {
   final String idToken;

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/modules/auth/requests/signin.request.dart';
+import 'package:atomicos_mobile/modules/auth/requests/signin.request.dart';
 
 void main() {
   group('SignInRequest', () {

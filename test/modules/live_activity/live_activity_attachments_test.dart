@@ -5,17 +5,17 @@
 // riding the same upload → attach rail as the captured audio.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/models/models.dart';
-import 'package:rexone_mobile/modules/ai/models/recording.model.dart';
-import 'package:rexone_mobile/modules/ai/services/recording.service.dart';
-import 'package:rexone_mobile/modules/home/services/home.service.dart';
-import 'package:rexone_mobile/modules/live_activity/live_activity.dart';
-import 'package:rexone_mobile/services/media.service.dart';
-import 'package:rexone_mobile/services/media_upload.service.dart';
-import 'package:rexone_mobile/services/recording_session.service.dart';
-import 'package:rexone_mobile/services/socket.service.dart';
-import 'package:rexone_mobile/services/speech.service.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/ai/models/recording.model.dart';
+import 'package:atomicos_mobile/modules/ai/services/recording.service.dart';
+import 'package:atomicos_mobile/modules/home/services/home.service.dart';
+import 'package:atomicos_mobile/modules/live_activity/live_activity.dart';
+import 'package:atomicos_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/services/media_upload.service.dart';
+import 'package:atomicos_mobile/services/recording_session.service.dart';
+import 'package:atomicos_mobile/services/socket.service.dart';
+import 'package:atomicos_mobile/services/speech.service.dart';
 
 import '../../mocks/test_services.dart';
 

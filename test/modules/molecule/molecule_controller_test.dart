@@ -1,9 +1,9 @@
 // test/modules/molecule/molecule_controller_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/home/data/models/atom.model.dart';
-import 'package:rexone_mobile/modules/home/services/home.service.dart';
-import 'package:rexone_mobile/modules/molecule/molecule.dart';
+import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
+import 'package:atomicos_mobile/modules/home/services/home.service.dart';
+import 'package:atomicos_mobile/modules/molecule/molecule.dart';
 
 import '../../mocks/test_services.dart';
 

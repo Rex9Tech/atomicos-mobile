@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
-import 'package:rexone_mobile/config/config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/config/config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 import 'tables/asset_playback_progress.table.dart';
 import 'tables/local_assets.table.dart';

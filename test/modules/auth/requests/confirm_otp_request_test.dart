@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/modules/auth/requests/confirm_otp.request.dart';
+import 'package:atomicos_mobile/modules/auth/requests/confirm_otp.request.dart';
 
 void main() {
   group('ConfirmOtpRequest', () {

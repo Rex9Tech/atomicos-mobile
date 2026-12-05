@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/constants/enums.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/constants/enums.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 import 'track_artwork.dart';
 

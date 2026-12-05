@@ -3,7 +3,7 @@
 // after review.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 Widget _pill(
   BuildContext context, {

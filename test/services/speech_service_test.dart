@@ -1,7 +1,7 @@
 // test/services/speech_service_test.dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
 
 void main() {
   group('Speech Constants & Routes', () {

@@ -5,12 +5,12 @@
 // response back into the page's atom.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/modules/atom_details/controllers/atom_details.controller.dart';
-import 'package:rexone_mobile/modules/home/data/models/atom.model.dart';
-import 'package:rexone_mobile/modules/home/data/models/category.model.dart';
-import 'package:rexone_mobile/modules/home/services/home.service.dart';
-import 'package:rexone_mobile/services/category.service.dart';
-import 'package:rexone_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/modules/atom_details/controllers/atom_details.controller.dart';
+import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
+import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
+import 'package:atomicos_mobile/modules/home/services/home.service.dart';
+import 'package:atomicos_mobile/services/category.service.dart';
+import 'package:atomicos_mobile/services/media.service.dart';
 
 import '../../mocks/test_services.dart';
 

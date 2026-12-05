@@ -1,12 +1,12 @@
 // lib/modules/setting/pages/settings_page.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/config/config.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
-import 'package:rexone_mobile/services/google_calendar.service.dart';
+import 'package:atomicos_mobile/config/config.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/services/google_calendar.service.dart';
 
 import '../../agenda/agenda.dart';
 import '../../auth/auth.dart';

@@ -1,6 +1,6 @@
 // lib/models/user.model.dart
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/modules/payment/payment.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/modules/payment/payment.dart';
 import 'iam.model.dart';
 
 class UserModel {

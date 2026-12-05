@@ -6,13 +6,13 @@
 // without credentials it falls back to the legacy device flow.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/models/api_response.model.dart';
-import 'package:rexone_mobile/services/device_calendar.service.dart';
-import 'package:rexone_mobile/services/google_calendar.service.dart';
-import 'package:rexone_mobile/services/google_calendar_api.service.dart';
-import 'package:rexone_mobile/services/meeting_reminder.service.dart';
-import 'package:rexone_mobile/services/push_notification.service.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/models/api_response.model.dart';
+import 'package:atomicos_mobile/services/device_calendar.service.dart';
+import 'package:atomicos_mobile/services/google_calendar.service.dart';
+import 'package:atomicos_mobile/services/google_calendar_api.service.dart';
+import 'package:atomicos_mobile/services/meeting_reminder.service.dart';
+import 'package:atomicos_mobile/services/push_notification.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../mocks/test_services.dart';
 

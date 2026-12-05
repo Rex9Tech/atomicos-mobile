@@ -1,7 +1,7 @@
 // lib/modules/payment/controllers/purchase_history.controller.dart
 import 'package:get/get.dart';
-import 'package:rexone_mobile/controllers/pagy.mixin.dart';
-import 'package:rexone_mobile/models/models.dart';
+import 'package:atomicos_mobile/controllers/pagy.mixin.dart';
+import 'package:atomicos_mobile/models/models.dart';
 
 import '../payment.dart';
 

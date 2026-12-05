@@ -1,8 +1,8 @@
 // test/controllers/pagy_mixin_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/controllers/pagy.mixin.dart';
-import 'package:rexone_mobile/models/models.dart';
+import 'package:atomicos_mobile/controllers/pagy.mixin.dart';
+import 'package:atomicos_mobile/models/models.dart';
 
 class TestItem {
   final String id;

@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/modules/home/home.dart';
-import 'package:rexone_mobile/services/category.service.dart';
-import 'package:rexone_mobile/services/storage.service.dart';
-import 'package:rexone_mobile/services/version.service.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/services/category.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/services/version.service.dart';
 import '../../../mocks/test_services.dart';
 
 void main() {

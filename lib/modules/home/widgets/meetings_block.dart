@@ -6,10 +6,10 @@
 // connection. See AgendaPage for the full day-grouped list.
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/locales.dart';
-import 'package:rexone_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models/models.dart';

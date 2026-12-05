@@ -1,10 +1,10 @@
 // lib/modules/home/pages/widgets/notification_bell.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/helpers/helpers.dart';
-import 'package:rexone_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
 
 import '../../../notification/controllers/notification.controller.dart';
 import '../../../notification/models/notification.model.dart';
@@ -44,25 +44,26 @@ class NotificationBell extends StatelessWidget {
               Positioned(
                 right: -3,
                 top: -3,
-                child: Container(
+                child: AppNeumoSurface(
+                  radius: 999,
+                  soft: true,
+                  gradient: colors.neumoPrimaryGradient(),
+                  shadows: colors.neumoPrimaryShadowSoft,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 5,
-                    vertical: 1,
+                    vertical: 2,
                   ),
-                  constraints: const BoxConstraints(minWidth: 17),
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: colors.background, width: 1.5),
-                  ),
-                  child: Text(
-                    unread > 9 ? '9+' : '$unread',
-                    textAlign: TextAlign.center,
-                    style: context.typo.caption.copyWith(
-                      color: colors.onPrimary,
-                      fontSize: 9,
-                      height: 1.3,
-                      fontWeight: FontWeight.w800,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 10),
+                    child: Text(
+                      unread > 9 ? '9+' : '$unread',
+                      textAlign: TextAlign.center,
+                      style: context.typo.caption.copyWith(
+                        color: colors.onPrimary,
+                        fontSize: 9,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),

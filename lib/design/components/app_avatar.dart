@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Clean circular avatar component with automatic URL normalization, AWS SigV4 headers,
 /// and fallback initials or person icon.

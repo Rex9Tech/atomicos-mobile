@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Selectable row for video bottom sheets.
 class VideoSheetOption extends StatelessWidget {

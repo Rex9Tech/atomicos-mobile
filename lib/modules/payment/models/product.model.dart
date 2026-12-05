@@ -1,7 +1,7 @@
 // lib/modules/payment/models/product.model.dart
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:rexone_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 
 class ProductModel {
   final String id;

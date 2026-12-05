@@ -13,10 +13,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/app_locales.dart';
-import 'package:rexone_mobile/modules/home/data/models/category.model.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
+import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 /// Asks which molecule a freshly created atom should be filed under.
 /// Returns the picked molecule id, or null when dismissed or when the user

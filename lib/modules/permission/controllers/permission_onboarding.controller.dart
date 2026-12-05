@@ -1,6 +1,6 @@
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:rexone_mobile/services/services.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 /// Tracks mic/camera/photos permission state and drives the onboarding flow.
 class PermissionOnboardingController extends GetxController {

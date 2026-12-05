@@ -2,8 +2,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Live voice level visualization — animated vertical bars driven by
 /// normalized amplitude in the range 0.0–1.0.

@@ -8,7 +8,7 @@
 //   (a surface fill rendered every settings card near-white).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 void main() {
   group('Neumo popup surfaces', () {

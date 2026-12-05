@@ -6,7 +6,7 @@
 // screen.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rexone_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
 
 void main() {
   testWidgets('pushing a route dismisses the keyboard', (tester) async {

@@ -5,9 +5,9 @@
 // that neuron's own conversation — with the atom pinned when the ask came
 // from an atom.
 import 'package:get/get.dart';
-import 'package:rexone_mobile/design/design.dart';
-import 'package:rexone_mobile/locales/app_locales.dart';
-import 'package:rexone_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
 
 Future<void> askWithNeuronPicker({String? atomId, String? atomTitle}) async {
   final molecule = await showMoleculePickerForAsk(

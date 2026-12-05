@@ -5,14 +5,14 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.pravera.flutter_foreground_task.refresh</string>
-		<string>com.rex9.atomic.uat.calendar-sync</string>
+		<string>com.rex9.atomicos.calendar-sync</string>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Atomic</string>
+	<string>AtomicOS</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,7 +20,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Atomic</string>
+	<string>AtomicOS</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -34,26 +34,26 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.185385204303-6c5urbl9tt6penu8i31cd4r4oc5i02s5</string>
+				<string>com.googleusercontent.apps.96209563069-6c5urbl9tt6penu8i31cd4r4oc5i02s5</string>
 			</array>
 		</dict>
 		<dict>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.rex9.atomic.uat</string>
+			<string>com.rex9.atomicos</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>atomic</string>
+				<string>atomicos</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>GIDClientID</key>
-	<string>185385204303-6c5urbl9tt6penu8i31cd4r4oc5i02s5.apps.googleusercontent.com</string>
+	<string>96209563069-72evaqej3kg7o8e2td02c7tml5bu79if.apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>
-	<string>185385204303-s4cke96fb64dvlptrbjpjmm8jg1dmk9d.apps.googleusercontent.com</string>
+	<string>96209563069-cu2rf5i3mrol0nq8jjmqv94jnecv81ut.apps.googleusercontent.com</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>

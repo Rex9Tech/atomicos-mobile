@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:rexone_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
 
 import '../../media.dart';
 

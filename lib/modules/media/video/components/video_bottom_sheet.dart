@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:rexone_mobile/constants/constants.dart';
-import 'package:rexone_mobile/design/design.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/design/design.dart';
 
 /// Shared dark bottom sheet shell for video player settings.
 class VideoBottomSheet {

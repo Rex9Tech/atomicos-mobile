@@ -2,7 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:rexone_mobile/services/permission.service.dart';
+import 'package:atomicos_mobile/services/permission.service.dart';
 import '../mocks/test_services.dart';
 
 void main() {
