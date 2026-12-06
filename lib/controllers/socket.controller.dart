@@ -264,5 +264,14 @@ class SocketController extends GetxController {
         unawaited(home.loadMeetings());
       }
     }
+
+    // Keep user credit balance live after async AI/transcription spends.
+    if ((eventType == EWsEventType.atomUpdated ||
+            eventType == EWsEventType.recordingCompleted ||
+            eventType == EWsEventType.assetProcessed ||
+            eventType == EWsEventType.aiResponseReady) &&
+        Get.isRegistered<AuthController>()) {
+      unawaited(Get.find<AuthController>().getCurrentUser());
+    }
   }
 }

@@ -63,7 +63,7 @@ class AtomDetailsController extends GetxController {
   }
 
   // ===== Meeting date (stored on the atom) =====
-  final Rxn<DateTime> meetingAt = Rxn<DateTime>();
+  final Rxn<DateTime> meetingStartedAt = Rxn<DateTime>();
   final RxBool isSavingDate = false.obs;
 
   // ===== Delete =====
@@ -99,6 +99,54 @@ class AtomDetailsController extends GetxController {
     // summary and transcript land — treat that as processing too.
     if (!_isAudioBacked(current)) return false;
     return current.summaryBlocks.isEmpty && current.transcriptSegments.isEmpty;
+  }
+
+  bool get isFailed => atom.value?.status.toLowerCase() == 'failed';
+
+  final RxInt etaTick = 0.obs;
+  Timer? _etaTimer;
+
+  /// Client-computed total processing estimate (minutes) scaled by audio
+  /// length (~15s per meeting minute, clamped 1..30 min) so long meetings show
+  /// calm, transparent expectations without webhook churn.
+  int get estimatedTotalProcessingMinutes {
+    final secs = atom.value?.durationSecs ?? 60;
+    final mins = ((secs / 60.0) * 0.25).ceil();
+    return mins.clamp(1, 30);
+  }
+
+  /// Elapsed whole minutes since the atom record was created.
+  int get processingElapsedMinutes {
+    final created = DateTime.tryParse(atom.value?.createdAt ?? '');
+    if (created == null) return 0;
+    final diff = DateTime.now().toUtc().difference(created.toUtc()).inMinutes;
+    return diff < 0 ? 0 : diff;
+  }
+
+  /// Remaining minutes on the client-side calm ETA countdown.
+  int get estimatedRemainingMinutes {
+    final remaining = estimatedTotalProcessingMinutes - processingElapsedMinutes;
+    return remaining.clamp(0, 30);
+  }
+
+  /// Normalized progress [0.12..0.92] for a calm visual bar while processing.
+  double get processingProgress {
+    final current = atom.value;
+    if (current != null && current.transcriptSegments.isNotEmpty) return 0.78;
+    final total = estimatedTotalProcessingMinutes;
+    if (total <= 0) return 0.5;
+    final ratio = processingElapsedMinutes / total;
+    return (0.15 + ratio * 0.72).clamp(0.15, 0.92);
+  }
+
+  /// Stage index: 0 preparing, 1 transcribing/diarizing, 2 summarizing.
+  int get processingStageIndex {
+    final current = atom.value;
+    if (current != null && current.transcriptSegments.isNotEmpty) return 2;
+    final progress = processingProgress;
+    if (progress < 0.30) return 0;
+    if (progress < 0.70) return 1;
+    return 2;
   }
 
   /// True when the recording finished with a transcript but the AI summary
@@ -174,10 +222,15 @@ class AtomDetailsController extends GetxController {
     _player.durationStream.listen(
       (value) => duration.value = value ?? Duration.zero,
     );
+
+    _etaTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (isAiProcessing) etaTick.value++;
+    });
   }
 
   @override
   void onClose() {
+    _etaTimer?.cancel();
     if (active == this) active = null;
     _player.dispose();
     noteController.dispose();
@@ -321,10 +374,10 @@ class AtomDetailsController extends GetxController {
   /// (persisted server-side) when set, else its creation date. Device
   /// calendars are never involved.
   void resolveMeetingDate() {
-    final iso = atom.value?.meetingAt;
+    final iso = atom.value?.meetingStartedAt;
     final parsed =
         (iso == null || iso.isEmpty) ? null : DateTime.tryParse(iso)?.toLocal();
-    meetingAt.value = parsed ?? _fallbackMeetingDate();
+    meetingStartedAt.value = parsed ?? _fallbackMeetingDate();
   }
 
   DateTime? _fallbackMeetingDate() {
@@ -333,32 +386,38 @@ class AtomDetailsController extends GetxController {
     return DateTime.tryParse(iso)?.toLocal();
   }
 
-  /// When the AI summary mentions a next meeting, put it in the user's
-  /// calendar: create the event when Google Calendar is connected, or offer
-  /// to connect (once per atom) when it is not.
+  /// When the AI summary mentions a follow-up meeting reminder, put it in the
+  /// user's calendar: create the event when Device Calendar permission is granted,
+  /// or offer to allow access (once per atom) when it is not.
   Future<void> _handleNextMeeting(AtomModel next) async {
-    final raw = next.nextMeetingAt;
-    if (raw == null || raw.isEmpty) return;
-    final start = DateTime.tryParse(raw)?.toLocal();
-    if (start == null || !start.isAfter(DateTime.now())) return;
+    final now = DateTime.now();
+    DateTime? start;
+    for (final reminder in next.reminders) {
+      if (reminder['kind']?.toString() != 'meeting') continue;
+      final dueIso = reminder['due_at']?.toString() ?? '';
+      final parsed = DateTime.tryParse(dueIso)?.toLocal();
+      if (parsed == null || !parsed.isAfter(now)) continue;
+      if (start == null || parsed.isBefore(start)) {
+        start = parsed;
+      }
+    }
+    if (start == null) return;
 
     final device = Get.find<DeviceCalendarService>();
     if (!device.isSupported) return;
     if (device.nextMeetingLinkFor(next.id) != null) return;
 
-    final google = Get.find<GoogleCalendarService>();
-    if (google.isConnected) {
+    if (await device.hasPermissions()) {
       await _createNextMeetingEvent(next, start, device);
       return;
     }
-    await _promptNextMeetingConnect(next, start, device, google);
+    await _promptNextMeetingConnect(next, start, device);
   }
 
   Future<void> _promptNextMeetingConnect(
     AtomModel next,
     DateTime start,
     DeviceCalendarService device,
-    GoogleCalendarService google,
   ) async {
     final context = Get.context;
     if (context == null) return;
@@ -380,19 +439,11 @@ class AtomDetailsController extends GetxController {
     );
     if (!shouldConnect) return;
 
-    final result = await google.connect();
-    switch (result) {
-      case GoogleCalendarConnectResult.connected:
-        await _createNextMeetingEvent(next, start, device);
-      case GoogleCalendarConnectResult.storeOpened:
-        AppSnackbar.info(AppLocales.calendar.storeOpened.tr);
-      case GoogleCalendarConnectResult.permissionDenied:
-        AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
-      case GoogleCalendarConnectResult.browserOpened:
-        AppSnackbar.info(AppLocales.calendar.finishInBrowser.tr);
-      case GoogleCalendarConnectResult.unsupported:
-      case GoogleCalendarConnectResult.failed:
-        AppSnackbar.error(AppLocales.calendar.connectFailed.tr);
+    final granted = await device.requestPermissions();
+    if (granted) {
+      await _createNextMeetingEvent(next, start, device);
+    } else {
+      AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
     }
   }
 
@@ -442,7 +493,7 @@ class AtomDetailsController extends GetxController {
     try {
       final result = await _home.setMeetingDate(
         atomId: atomId,
-        meetingAt: iso,
+        meetingStartedAt: iso,
       );
       if (result.success && result.data != null) {
         atom.value = result.data;
@@ -497,8 +548,14 @@ class AtomDetailsController extends GetxController {
     final suggestions = <String>[];
     final seen = <String>{currentSpeaker.trim().toLowerCase()};
 
+    final animalFallback = RegExp(
+      r'^(Blazing Fox|Burning Tiger|Little Rabbit|Cosmic Panda|Swift Falcon|Gentle Bear|Golden Otter|Mighty Wolf|Clever Owl|Silver Dolphin|Brave Lion|Breezy Koala)(\s+\d+)?$',
+      caseSensitive: false,
+    );
+
     bool isGenericSpeaker(String name) =>
-        RegExp(r'^speaker(\s*\d+)?$', caseSensitive: false).hasMatch(name);
+        RegExp(r'^speaker(\s*\d+)?$', caseSensitive: false).hasMatch(name) ||
+        animalFallback.hasMatch(name.trim());
 
     void addCandidate(String? raw) {
       final cleaned = raw?.trim() ?? '';

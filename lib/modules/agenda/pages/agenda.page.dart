@@ -5,13 +5,13 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../home/widgets/meetings_block.dart';
-import '../../setting/helpers/google_calendar_connect.helper.dart';
 import '../controllers/agenda.controller.dart';
 
-/// Day-grouped meetings agenda: Upcoming (Google Calendar) | Past (recorded).
+/// Day-grouped meetings agenda: Upcoming (Device Calendar) | Past (recorded).
 class AgendaPage extends GetView<AgendaController> {
   const AgendaPage({super.key});
 
@@ -52,7 +52,7 @@ class AgendaPage extends GetView<AgendaController> {
                     Padding(
                       padding: EdgeInsets.only(top: Design.spacing.md),
                       child: AppNeumoPressable(
-                        onTap: () => promptGoogleCalendarConnect(context),
+                        onTap: controller.connectDeviceCalendar,
                         padding: EdgeInsets.all(Design.spacing.md),
                         radius: Design.spacing.radiusMedium,
                         child: Row(
@@ -127,26 +127,31 @@ class AgendaPage extends GetView<AgendaController> {
           child: MeetingRow(
             title: event['title']?.toString() ?? '',
             timeLabel: start == null ? '--:--' : meetingTimeLabel(start),
-            onTap: (link != null && link.isNotEmpty)
-                ? () => _openEventLink(link)
-                : null,
+            onTap: () => _openEventLink(link),
           ),
         ),
       );
     }
   }
 
-  Future<void> _openEventLink(String link) async {
-    final uri = Uri.tryParse(link);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _openEventLink(String? link) async {
+    if (link != null && link.isNotEmpty) {
+      final uri = Uri.tryParse(link);
+      if (uri != null) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        return;
+      }
+    }
+    if (Get.isRegistered<DeviceCalendarService>()) {
+      await Get.find<DeviceCalendarService>().openCalendarApp();
+    }
   }
 
   void _groupPast(BuildContext context, List<Widget> rows) {
     String? last;
     for (final atom in controller.past) {
       final time =
-          parseMeetingTime(atom.meetingAt) ??
+          parseMeetingTime(atom.meetingStartedAt) ??
           DateTime.tryParse(atom.createdAt)?.toLocal();
       final label = time == null
           ? '--'

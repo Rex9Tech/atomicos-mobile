@@ -92,6 +92,8 @@ class FakeStorageService extends StorageService {
     memory.remove(StorageKeys.userEmail);
     memory.remove(StorageKeys.user);
     memory.remove(StorageKeys.continueUrl);
+    memory.remove(StorageKeys.meetingAlertsEnabled);
+    memory.remove(StorageKeys.meetingAlertLeadMinutes);
   }
 
   @override
@@ -150,14 +152,6 @@ class FakeStorageService extends StorageService {
       memory[StorageKeys.calendarLinks] = links;
 
   @override
-  bool getGoogleCalendarConnected() =>
-      memory[StorageKeys.googleCalendarConnected] == true;
-
-  @override
-  void setGoogleCalendarConnected(bool connected) =>
-      memory[StorageKeys.googleCalendarConnected] = connected;
-
-  @override
   Map<String, dynamic> getMeetingReminders() {
     final value = memory[StorageKeys.meetingReminders];
     return value is Map
@@ -168,6 +162,18 @@ class FakeStorageService extends StorageService {
   @override
   void setMeetingReminders(Map<String, dynamic> reminders) =>
       memory[StorageKeys.meetingReminders] = reminders;
+
+  @override
+  Map<String, dynamic> getTriggeredOfflineReminders() {
+    final value = memory[StorageKeys.triggeredOfflineReminders];
+    return value is Map
+        ? Map<String, dynamic>.from(value)
+        : <String, dynamic>{};
+  }
+
+  @override
+  void setTriggeredOfflineReminders(Map<String, dynamic> reminders) =>
+      memory[StorageKeys.triggeredOfflineReminders] = reminders;
 
   @override
   bool getMeetingAlertsEnabled() =>
@@ -1140,9 +1146,9 @@ class FakeHomeService extends GetxService implements HomeService {
   @override
   Future<ApiResponse<AtomModel>> setMeetingDate({
     required String atomId,
-    required String? meetingAt,
+    required String? meetingStartedAt,
   }) async {
-    requestedMeetingDates.add(meetingAt);
+    requestedMeetingDates.add(meetingStartedAt);
     return ApiResponse.success(
       message: 'Meeting date updated',
       statusCode: 200,
@@ -1152,7 +1158,7 @@ class FakeHomeService extends GetxService implements HomeService {
         // fallback relies on created_at.
         AtomKeys.createdAt: '2026-10-01T08:00:00Z',
         AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
-        AtomKeys.meetingAt: ?meetingAt,
+        AtomKeys.meetingStartedAt: ?meetingStartedAt,
       }),
     );
   }

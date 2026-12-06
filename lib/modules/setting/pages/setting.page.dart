@@ -6,11 +6,8 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
-import 'package:atomicos_mobile/services/google_calendar.service.dart';
 
-import '../../agenda/agenda.dart';
 import '../../auth/auth.dart';
-import '../../home/home.dart';
 import '../../profile/profile.dart';
 import '../setting.dart';
 
@@ -29,14 +26,14 @@ class SettingPage extends GetView<SettingController> {
         padding: EdgeInsets.all(Design.spacing.lg),
         children: [
           // 1. Preferences (Theme + Language grouped)
-          _buildSectionHeader(context, AppLocales.setting.theme.tr),
+          _buildSectionHeader(context, AppLocales.setting.settings.tr),
           _buildPreferencesCard(context),
 
           SizedBox(height: Design.spacing.xl),
 
-          // 2. Integrations — Google Calendar + Meeting Alerts
+          // 2. Integrations — Device Calendar + Meeting Alerts
           _buildSectionHeader(context, AppLocales.setting.integrations.tr),
-          _buildGoogleCalendarTile(context),
+          _buildDeviceCalendarTile(context),
           SizedBox(height: Design.spacing.sm),
           _buildMeetingAlertsCard(context),
 
@@ -202,13 +199,12 @@ class SettingPage extends GetView<SettingController> {
     );
   }
 
-  /// Google Calendar connect — popup → store when the app is missing; once
-  /// connected the tile wears a status pill and opens the manage actions.
-  Widget _buildGoogleCalendarTile(BuildContext context) {
-    final calendar = Get.find<GoogleCalendarService>();
-
+  /// Device Calendar connect — grants native calendar permission (Android
+  /// CalendarContract / iOS EventKit) or opens the native calendar app once
+  /// permission is already granted.
+  Widget _buildDeviceCalendarTile(BuildContext context) {
     return Obx(() {
-      final connected = calendar.connected.value;
+      final connected = controller.deviceCalendarConnected.value;
 
       return AppCard(
         borderRadius: Design.spacing.radiusLarge,
@@ -218,7 +214,7 @@ class SettingPage extends GetView<SettingController> {
           title: Text(AppLocales.calendar.connectTitle.tr),
           subtitle: Text(
             connected
-                ? AppLocales.calendar.connectedSub.tr
+                ? AppLocales.calendar.openCalendarApp.tr
                 : AppLocales.calendar.connectSubtitle.tr,
           ),
           trailing: connected
@@ -228,14 +224,14 @@ class SettingPage extends GetView<SettingController> {
                   color: context.colors.textSecondary,
                 ),
           onTap: () => connected
-              ? _showCalendarManageDialog(context, calendar)
-              : controller.connectGoogleCalendar(context),
+              ? controller.openDeviceCalendarApp()
+              : controller.connectDeviceCalendar(),
         ),
       );
     });
   }
 
-  /// Green status pill shown once Google Calendar is connected.
+  /// Green status pill shown once device calendar access is granted.
   Widget _buildConnectedBadge(BuildContext context) {
     final success = Design.colors.success;
 
@@ -256,57 +252,6 @@ class SettingPage extends GetView<SettingController> {
         ),
       ),
     );
-  }
-
-  /// Connected tile actions: open Google Calendar, or disconnect (which also
-  /// cancels the armed meeting alerts).
-  Future<void> _showCalendarManageDialog(
-    BuildContext context,
-    GoogleCalendarService calendar,
-  ) async {
-    final action = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
-        ),
-        title: Text(
-          AppLocales.calendar.appTitle.tr,
-          style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: Text(AppLocales.calendar.connectedSub.tr),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(AppLocales.common.cancel.tr),
-          ),
-          TextButton(
-            onPressed: () => Get.back(result: 'disconnect'),
-            child: Text(
-              AppLocales.calendar.disconnect.tr,
-              style: TextStyle(color: context.colors.error),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Get.back(result: 'open'),
-            child: Text(AppLocales.calendar.openCalendarApp.tr),
-          ),
-        ],
-      ),
-    );
-
-    switch (action) {
-      case 'open':
-        await calendar.openApp();
-      case 'disconnect':
-        await calendar.disconnect();
-        if (Get.isRegistered<HomeController>()) {
-          Get.find<HomeController>().loadMeetings();
-        }
-        if (Get.isRegistered<AgendaController>()) {
-          Get.find<AgendaController>().load();
-        }
-        AppSnackbar.success(AppLocales.calendar.disconnected.tr);
-    }
   }
 
   /// Meeting alerts — on/off plus how early the reminder fires.

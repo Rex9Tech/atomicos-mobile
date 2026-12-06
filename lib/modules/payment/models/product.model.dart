@@ -12,6 +12,7 @@ class ProductModel {
   final int? mmkAmount;
   final String? mmkPrice;
   final bool availableOnMyanmyanpay;
+  final double? credits;
   final String currency;
   final String? interval;
   final String periodLabel;
@@ -33,6 +34,7 @@ class ProductModel {
     this.mmkAmount,
     this.mmkPrice,
     this.availableOnMyanmyanpay = false,
+    this.credits,
     required this.currency,
     this.interval,
     required this.periodLabel,
@@ -104,6 +106,11 @@ class ProductModel {
         ? mmkRaw
         : int.tryParse(mmkRaw?.toString() ?? '');
 
+    final rawCredits = json[PaymentKeys.credits];
+    final parsedCredits = rawCredits is num
+        ? rawCredits.toDouble()
+        : double.tryParse(rawCredits?.toString() ?? '');
+
     return ProductModel(
       id: json[ApiKeys.id]?.toString() ?? '',
       name: json[PaymentKeys.name]?.toString() ?? '',
@@ -113,6 +120,7 @@ class ProductModel {
       mmkAmount: parsedMmkAmount,
       mmkPrice: json[PaymentKeys.mmkPrice]?.toString(),
       availableOnMyanmyanpay: json[PaymentKeys.availableOnMyanmyanpay] == true,
+      credits: parsedCredits,
       currency: json[PaymentKeys.currency]?.toString() ?? 'usd',
       interval: json[PaymentKeys.interval]?.toString(),
       periodLabel: json[PaymentKeys.periodLabel]?.toString() ?? '',

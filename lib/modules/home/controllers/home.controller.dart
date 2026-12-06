@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
@@ -259,11 +260,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
   // ===== MEETINGS BLOCK (top of Home) =====
 
-  /// Block mode: 'upcoming' (Google Calendar) or 'past' (recorded meetings).
+  /// Block mode: 'upcoming' (Device Calendar) or 'past' (recorded meetings).
   final RxString meetingsMode = 'upcoming'.obs;
 
-  /// Upcoming events from the connected Google account (payload items:
-  /// {id, title, start, end, all_day, link}).
+  /// Upcoming events from the device calendar (payload items:
+  /// {id, title, start, end, all_day}).
   final RxList<Map<String, dynamic>> upcomingMeetings =
       <Map<String, dynamic>>[].obs;
 
@@ -273,15 +274,31 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   /// True while the upcoming fetch is in flight.
   final RxBool isLoadingUpcoming = false.obs;
 
-  /// True when the server-side Google connection is live (drives the CTA).
+  /// True when native device calendar permission is granted.
   final RxBool calendarConnected = false.obs;
 
   void setMeetingsMode(String mode) => meetingsMode.value = mode;
 
   /// Loads the meetings block: past from meeting atoms; upcoming from the
-  /// Google Calendar API when the server connection is live.
+  /// native device calendar when permissions are granted.
   Future<void> loadMeetings() async {
     await Future.wait([_loadPastMeetings(), _loadUpcomingMeetings()]);
+  }
+
+  /// Requests native device calendar permission and refreshes meetings + reminders.
+  Future<void> connectDeviceCalendar() async {
+    if (!Get.isRegistered<DeviceCalendarService>()) return;
+    final device = Get.find<DeviceCalendarService>();
+    final granted = await device.requestPermissions();
+    calendarConnected.value = granted;
+    if (granted) {
+      await _loadUpcomingMeetings();
+      if (Get.isRegistered<MeetingReminderService>()) {
+        await Get.find<MeetingReminderService>().refresh();
+      }
+    } else {
+      AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
+    }
   }
 
   Future<void> _loadPastMeetings() async {
@@ -296,39 +313,40 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   }
 
   Future<void> _loadUpcomingMeetings() async {
-    final api = Get.isRegistered<GoogleCalendarApiService>()
-        ? Get.find<GoogleCalendarApiService>()
+    final device = Get.isRegistered<DeviceCalendarService>()
+        ? Get.find<DeviceCalendarService>()
         : null;
-    if (api == null) return;
+    if (device == null || !device.isSupported) {
+      calendarConnected.value = false;
+      upcomingMeetings.clear();
+      return;
+    }
 
     isLoadingUpcoming.value = true;
     try {
-      await api.refreshStatus();
-      calendarConnected.value = api.connected.value;
-      if (Get.isRegistered<GoogleCalendarService>()) {
-        final cal = Get.find<GoogleCalendarService>();
-        cal.serverConnected.value = api.connected.value;
-        cal.serverEmail.value = api.email.value;
-        if (api.connected.value) {
-          cal.connected.value = true;
-          _storage.setGoogleCalendarConnected(true);
-        } else if (api.configured.value) {
-          cal.connected.value = false;
-          _storage.setGoogleCalendarConnected(false);
-        }
-      }
-      if (!api.connected.value) {
+      final hasPerm = await device.hasPermissions();
+      calendarConnected.value = hasPerm;
+      if (!hasPerm) {
         upcomingMeetings.clear();
         return;
       }
-      final now = DateTime.now();
-      final result = await api.events(
-        from: now.subtract(const Duration(minutes: 30)),
-        to: now.add(const Duration(days: 7)),
+
+      final events = await device.upcomingEvents(
+        horizon: const Duration(days: 7),
       );
-      if (result.success && result.data != null) {
-        upcomingMeetings.assignAll(result.data!);
-      }
+      upcomingMeetings.assignAll(
+        events
+            .map(
+              (m) => {
+                'id': m.eventId,
+                'title': m.title,
+                'start': m.start.toIso8601String(),
+                'end': m.end.toIso8601String(),
+                'all_day': m.allDay,
+              },
+            )
+            .toList(),
+      );
     } catch (error) {
       debugPrint('🏠 [HomeController] upcoming meetings error: $error');
     } finally {

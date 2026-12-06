@@ -111,20 +111,12 @@ class ServerRoutes {
   static String recordingReprocess(String id) =>
       api('/recordings/$id/reprocess');
 
-  // Calendar — server-side Google connection (OAuth via core)
-  static String get googleCalendar => api('/integrations/google_calendar');
-  static String get googleCalendarAuthorize =>
-      api('/integrations/google_calendar/authorize');
-  static String get googleCalendarEvents =>
-      api('/integrations/google_calendar/events');
-  static String get googleCalendarPreferences =>
-      api('/integrations/google_calendar/preferences');
-
   // Speech service api
   static String get textToSpeech => api('/speech/tts');
   static String get speechToText => api('/speech/stt');
   // Settings
   static String get publicSettings => api('/settings/public');
+  static String get settingsPreferences => api('/settings/preferences');
 
   // Feedback
   static String get feedbacks => api('/feedbacks');

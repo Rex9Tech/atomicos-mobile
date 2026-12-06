@@ -461,6 +461,7 @@ class _PaymentLocales {
   final noPurchases = 'payment.no_purchases';
   final upgradePlan = 'payment.upgrade_plan';
   final active = 'payment.active';
+  final activePlanEnabled = 'payment.active_plan_enabled';
   final canceled = 'payment.canceled';
   final cancelSubscription = 'payment.cancel_subscription';
   final resumeSubscription = 'payment.resume_subscription';
@@ -635,6 +636,14 @@ class _AtomLocales {
   final copy = 'atom.copy';
   final processingTitle = 'atom.processing_title';
   final processingSub = 'atom.processing_sub';
+  final processingStagePreparing = 'atom.processing_stage_preparing';
+  final processingStageTranscribing = 'atom.processing_stage_transcribing';
+  final processingStageSummarizing = 'atom.processing_stage_summarizing';
+  final processingEtaMins = 'atom.processing_eta_mins';
+  final processingEtaSoon = 'atom.processing_eta_soon';
+  final processingSafeToLeave = 'atom.processing_safe_to_leave';
+  final failedTitle = 'atom.failed_title';
+  final failedSub = 'atom.failed_sub';
 
   // Delete flow
   final deleteAtom = 'atom.delete_atom';
@@ -852,6 +861,11 @@ class _HomeLocales {
   final processingShort = 'home.processingShort';
   final recordMeeting = 'home.recordMeeting';
   final openEvent = 'home.openEvent';
+  final missedStartTitle = 'home.missedStartTitle';
+  final missedStartSub = 'home.missedStartSub';
+  final startRecordingNow = 'home.startRecordingNow';
+  final dismiss = 'home.dismiss';
+  final manualStartHint = 'home.manualStartHint';
   final seeAllMeetings = 'home.seeAllMeetings';
   final today = 'home.today';
   final tomorrow = 'home.tomorrow';

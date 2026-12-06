@@ -32,12 +32,12 @@ class StorageKeys {
   static const calendarTarget = 'calendar_target';
   static const calendarLinks = 'calendar_event_links';
 
-  // Google Calendar connect + meeting reminders
-  static const googleCalendarConnected = 'google_calendar_connected';
+  // Meeting reminders
   static const welcomeIntroSeen = 'welcome_intro_seen';
   static const meetingReminders = 'meeting_reminders';
   static const triggeredOfflineReminders = 'triggered_offline_reminders';
   static const nextMeetingPrompts = 'next_meeting_prompts';
   static const meetingAlertsEnabled = 'meeting_alerts_enabled';
   static const meetingAlertLeadMinutes = 'meeting_alert_lead_minutes';
+  static const dismissedMissedMeetings = 'dismissed_missed_meetings';
 }

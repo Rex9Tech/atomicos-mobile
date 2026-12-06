@@ -47,8 +47,8 @@ void main() {
     expect(home.requestedMeetingDates.length, 1);
     expect(home.requestedMeetingDates.first, isNotNull);
     expect(home.requestedMeetingDates.first, contains('2026-10-08'));
-    expect(controller.atom.value?.meetingAt, isNotNull);
-    expect(controller.meetingAt.value, isNotNull);
+    expect(controller.atom.value?.meetingStartedAt, isNotNull);
+    expect(controller.meetingStartedAt.value, isNotNull);
   });
 
   test('clearing sends an explicit null and falls back to the atom date',
@@ -57,20 +57,20 @@ void main() {
       AtomModel.fromJson(const {
         'id': 'atom-2',
         'title': 'Two',
-        'meeting_at': '2026-10-08T09:30:00Z',
+        'meeting_started_at': '2026-10-08T09:30:00Z',
         'created_at': '2026-10-01T08:00:00Z',
       }),
     );
 
     controller.resolveMeetingDate();
-    expect(controller.meetingAt.value, isNotNull);
+    expect(controller.meetingStartedAt.value, isNotNull);
 
     final ok = await controller.clearMeetingDate();
 
     expect(ok, isTrue);
     expect(home.requestedMeetingDates, [null]);
     // The chip falls back to the atom's own creation date.
-    expect(controller.meetingAt.value, isNotNull);
-    expect(controller.atom.value?.meetingAt, isNull);
+    expect(controller.meetingStartedAt.value, isNotNull);
+    expect(controller.atom.value?.meetingStartedAt, isNull);
   });
 }

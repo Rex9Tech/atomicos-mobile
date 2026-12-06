@@ -565,65 +565,82 @@ class PaymentPage extends GetView<PaymentController> {
       );
     }
 
-    // 2. Active subscription -> Unlocked button + Cancel button
+    // 2. Active subscription -> Unlocked button + Stripe cancel (or store note)
     if (activeSub != null) {
       final periodEnd = activeSub.currentPeriodEnd != null
           ? AppDateTime.formatLocalDate(activeSub.currentPeriodEnd)
           : 'end of period';
+      final isStripe =
+          activeSub.provider == null || activeSub.provider == 'stripe';
+      final isMmpay = activeSub.provider == 'myanmyanpay';
+      final statusCaption = isStripe
+          ? AppLocales.payment.renewsOn.trParams({'date': periodEnd})
+          : AppLocales.payment.accessUntil.trParams({'date': periodEnd});
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
             isExpanded: true,
-            text: 'Access Unlocked 🎉',
+            text: AppLocales.payment.active.tr,
             onPressed: () {
-              AppSnackbar.success(
-                'useAccess verified: Subscription active for ${product.name}',
-              );
+              AppSnackbar.success('${product.name} · $statusCaption');
             },
           ),
           SizedBox(height: Design.spacing.sm),
           Text(
-            AppLocales.payment.renewsOn.trParams({'date': periodEnd}),
+            statusCaption,
             style: context.typo.caption.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: Design.spacing.sm),
-          AppButton(
-            type: EButtonType.secondary,
-            isExpanded: true,
-            text: AppLocales.payment.cancelSubscription.tr,
-            onPressed: () async {
-              final ok = await AppDialog.confirm(
-                context: context,
-                title: AppLocales.setting.cancelSubTitle.tr,
-                message: AppLocales.setting.cancelSubConfirmMsg.tr,
-                confirmLabel: AppLocales.setting.cancelSubTitle.tr,
-                destructive: true,
-              );
-              if (ok) controller.cancelSubscription(activeSub.id);
-            },
-          ),
+          if (isStripe) ...[
+            SizedBox(height: Design.spacing.sm),
+            AppButton(
+              type: EButtonType.secondary,
+              isExpanded: true,
+              text: AppLocales.payment.cancelSubscription.tr,
+              onPressed: () async {
+                final ok = await AppDialog.confirm(
+                  context: context,
+                  title: AppLocales.setting.cancelSubTitle.tr,
+                  message: AppLocales.setting.cancelSubConfirmMsg.tr,
+                  confirmLabel: AppLocales.setting.cancelSubTitle.tr,
+                  destructive: true,
+                );
+                if (ok) controller.cancelSubscription(activeSub.id);
+              },
+            ),
+          ] else if (!isMmpay) ...[
+            SizedBox(height: Design.spacing.xs),
+            Text(
+              activeSub.provider == 'app_store'
+                  ? 'Manage renewal in App Store settings.'
+                  : 'Manage renewal in Google Play settings.',
+              style: context.typo.caption.copyWith(color: colors.textMuted),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ],
       );
     }
 
-    // 3. Canceled (pending end of cycle) -> Unlocked + Resume button
+    // 3. Canceled (pending end of cycle) -> Unlocked + Resume button (Stripe)
     if (canceledSub != null) {
       final periodEnd = canceledSub.currentPeriodEnd != null
           ? AppDateTime.formatLocalDate(canceledSub.currentPeriodEnd)
           : 'end of period';
+      final isStripe =
+          canceledSub.provider == null || canceledSub.provider == 'stripe';
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
             isExpanded: true,
-            text: 'Access Unlocked (Expiring)',
+            text: '${AppLocales.payment.active.tr} · ${AppLocales.payment.expiring.tr}',
             onPressed: () {
               AppSnackbar.success(
-                'useAccess verified: Access active until $periodEnd',
+                AppLocales.payment.accessUntil.trParams({'date': periodEnd}),
               );
             },
           ),
@@ -636,18 +653,30 @@ class PaymentPage extends GetView<PaymentController> {
             ),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: Design.spacing.sm),
-          AppButton(
-            type: EButtonType.secondary,
-            isExpanded: true,
-            text: AppLocales.payment.resumeSubscription.tr,
-            onPressed: () => controller.resumeSubscription(canceledSub.id),
-          ),
+          if (isStripe) ...[
+            SizedBox(height: Design.spacing.sm),
+            AppButton(
+              type: EButtonType.secondary,
+              isExpanded: true,
+              text: AppLocales.payment.resumeSubscription.tr,
+              onPressed: () => controller.resumeSubscription(canceledSub.id),
+            ),
+          ],
         ],
       );
     }
 
-    // 4. Fully canceled / ended -> Subscribe again
+    // 4. Already subscribed on another recurring plan (prevent accidental double-buy)
+    if (product.recurring && controller.hasAnyActiveSubscription) {
+      return AppButton(
+        type: EButtonType.secondary,
+        isExpanded: true,
+        text: AppLocales.payment.activePlanEnabled.tr,
+        onPressed: null,
+      );
+    }
+
+    // 5. Fully canceled / ended -> Subscribe again
     if (fullyCanceledSub != null) {
       return AppButton(
         isExpanded: true,

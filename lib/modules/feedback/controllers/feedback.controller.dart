@@ -16,7 +16,6 @@ class FeedbackController extends GetxController {
   final textController = TextEditingController();
   final rating = 8.obs; // 1 to 10 scale
   final isSubmitting = false.obs;
-  final rewardCredits = 0.obs;
 
   @override
   void onInit() {
@@ -26,11 +25,6 @@ class FeedbackController extends GetxController {
     } else {
       _service = Get.put(FeedbackService());
     }
-    unawaited(_loadRewardCredits());
-  }
-
-  Future<void> _loadRewardCredits() async {
-    rewardCredits.value = await _service.fetchFeedbackRewardCredits();
   }
 
   @override

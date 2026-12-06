@@ -6,6 +6,7 @@ import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'storage.service.dart';
 
@@ -173,10 +174,16 @@ class DeviceCalendarService extends GetxService {
   // HAND-OFF FALLBACKS (open the calendar app / prefilled insert)
   // ============================================================
 
-  /// Opens the user's default calendar app (MAIN + APP_CALENDAR intent).
+  /// Opens the user's default calendar app (Android Calendar intent / iOS Calendar URL).
   Future<bool> openCalendarApp() async {
-    if (!Platform.isAndroid) return false;
     try {
+      if (Platform.isIOS) {
+        return await launchUrl(
+          Uri.parse('calshow://'),
+          mode: LaunchMode.externalApplication,
+        );
+      }
+      if (!Platform.isAndroid) return false;
       final intent = AndroidIntent(
         action: 'android.intent.action.MAIN',
         category: 'android.intent.category.APP_CALENDAR',
@@ -417,7 +424,7 @@ class DeviceCalendarService extends GetxService {
             'description': description,
             'startMillis': start.millisecondsSinceEpoch,
             'endMillis': start.add(duration).millisecondsSinceEpoch,
-            'reminderMinutes': 10,
+            'reminderMinutes': _storage.getMeetingAlertLeadMinutes(),
           });
       if (eventId == null || eventId.isEmpty) {
         return CalendarSyncResult.failed;
@@ -488,7 +495,7 @@ class DeviceCalendarService extends GetxService {
             'description': description,
             'startMillis': start.millisecondsSinceEpoch,
             'endMillis': start.add(duration).millisecondsSinceEpoch,
-            'reminderMinutes': 10,
+            'reminderMinutes': _storage.getMeetingAlertLeadMinutes(),
           });
       if (eventId == null || eventId.isEmpty) {
         return CalendarSyncResult.failed;

@@ -20,18 +20,19 @@ class AppRatingSlider extends StatelessWidget {
   final int divisions;
   final String? label;
 
-  static (String emoji, String text) getSentiment(int rating) {
-    if (rating <= 2) return ('😞', 'Needs Work');
-    if (rating <= 4) return ('😕', 'Could Be Better');
-    if (rating <= 6) return ('😐', 'Neutral');
-    if (rating <= 8) return ('🙂', 'Good');
+  static (String emoji, String text) getSentiment(int rating, {int max = 10}) {
+    final ratio = max > 0 ? rating / max : 0.0;
+    if (ratio <= 0.2) return ('😞', 'Needs Work');
+    if (ratio <= 0.4) return ('😕', 'Could Be Better');
+    if (ratio <= 0.6) return ('😐', 'Neutral');
+    if (ratio <= 0.8) return ('🙂', 'Good');
     return ('🤩', 'Exceptional!');
   }
 
   @override
   Widget build(BuildContext context) {
     final intRating = value.round();
-    final (emoji, sentimentText) = getSentiment(intRating);
+    final (emoji, sentimentText) = getSentiment(intRating, max: max.round());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

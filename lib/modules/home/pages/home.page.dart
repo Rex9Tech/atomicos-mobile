@@ -9,7 +9,6 @@ import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
 import '../../auth/auth.dart';
-import '../../setting/helpers/google_calendar_connect.helper.dart';
 import '../controllers/home.controller.dart';
 import '../data/models/models.dart';
 import '../widgets/home_speed_dial.dart';
@@ -364,7 +363,7 @@ class HomePage extends GetView<AuthController> {
         upcoming: home.upcomingMeetings,
         past: home.pastMeetings,
         onSeeAll: AppRoutes.toAgenda,
-        onConnect: () => promptGoogleCalendarConnect(context),
+        onConnect: home.connectDeviceCalendar,
       ),
     );
   }

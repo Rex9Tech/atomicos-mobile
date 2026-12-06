@@ -49,6 +49,7 @@ class PaymentKeys {
   static const mmkAmount = 'mmk_amount';
   static const mmkPrice = 'mmk_price';
   static const availableOnMyanmyanpay = 'available_on_myanmyanpay';
+  static const credits = 'credits';
   static const currency = 'currency';
   static const periodLabel = 'period_label';
   static const recurring = 'recurring';

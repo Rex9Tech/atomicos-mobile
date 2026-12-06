@@ -64,15 +64,24 @@ class AtomModel {
   final List<AtomAssetModel> assets;
   final String? categoryId;
 
-  /// The atom's meeting date (ISO-8601, server-persisted) — set from the
-  /// details header; null when none was assigned.
-  final String? meetingAt;
+  /// When this meeting started (ISO-8601, server-persisted) — auto-populated
+  /// from recording start or edited from the details header.
+  final String? meetingStartedAt;
 
-  /// The next meeting date detected in the AI summary (ISO-8601,
-  /// server-persisted) — used to create the meeting in the user's calendar.
-  final String? nextMeetingAt;
+  /// When this meeting ended (ISO-8601, server-persisted).
+  final String? meetingEndedAt;
   final String createdAt;
   final String updatedAt;
+
+  /// Multi-slot smart reminders resolved from the AI summary (`metadata['reminders']`).
+  List<Map<String, dynamic>> get reminders {
+    final raw = metadata[AtomKeys.reminders];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList(growable: false);
+  }
 
   const AtomModel({
     required this.id,
@@ -90,8 +99,8 @@ class AtomModel {
     this.metadata = const {},
     this.assets = const [],
     this.categoryId,
-    this.meetingAt,
-    this.nextMeetingAt,
+    this.meetingStartedAt,
+    this.meetingEndedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -127,8 +136,8 @@ class AtomModel {
           : const {},
       assets: assets,
       categoryId: json[CategoryKeys.categoryId]?.toString(),
-      meetingAt: json[AtomKeys.meetingAt]?.toString(),
-      nextMeetingAt: json[AtomKeys.nextMeetingAt]?.toString(),
+      meetingStartedAt: json[AtomKeys.meetingStartedAt]?.toString(),
+      meetingEndedAt: json[AtomKeys.meetingEndedAt]?.toString(),
       createdAt: json[AtomKeys.createdAt]?.toString() ?? '',
       updatedAt: json[AtomKeys.updatedAt]?.toString() ?? '',
     );

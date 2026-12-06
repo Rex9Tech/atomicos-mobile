@@ -371,6 +371,18 @@ class AppTranslations extends Translations {
       AppLocales.atom.processingTitle: 'Processing your atom',
       AppLocales.atom.processingSub:
           'AtomicOS is building the summary and transcript from your audio. You can still play it or add a note while you wait.',
+      AppLocales.atom.processingStagePreparing: 'Preparing audio…',
+      AppLocales.atom.processingStageTranscribing:
+          'Transcribing & identifying speakers…',
+      AppLocales.atom.processingStageSummarizing:
+          'Writing summary & smart reminders…',
+      AppLocales.atom.processingEtaMins: '~@mins min remaining',
+      AppLocales.atom.processingEtaSoon: 'Wrapping up soon',
+      AppLocales.atom.processingSafeToLeave:
+          'Feel free to leave — we’ll notify you as soon as your summary is ready.',
+      AppLocales.atom.failedTitle: 'Processing couldn’t finish',
+      AppLocales.atom.failedSub:
+          'Your audio is safe. Tap Retry to run AI transcription and summary again.',
 
       // Calendar
       AppLocales.calendar.title: 'Planner',
@@ -391,11 +403,11 @@ class AppTranslations extends Translations {
       AppLocales.calendar.changeCalendar: 'Change calendar',
       AppLocales.calendar.removeFromCalendar: 'Remove from calendar',
       AppLocales.calendar.openCalendarApp: 'Open calendar app',
-      AppLocales.calendar.appTitle: 'Google Calendar',
+      AppLocales.calendar.appTitle: 'Device Calendar',
       AppLocales.calendar.connected: 'Connected',
-      AppLocales.calendar.connectedSub: 'Connected to Google Calendar.',
+      AppLocales.calendar.connectedSub: 'Device Calendar connected.',
       AppLocales.calendar.finishInBrowser:
-          'Almost there — approve Google access in your browser, then return to the app.',
+          'Grant calendar access in system settings, then return to the app.',
       // Sweep (Nov 2026): previously-hardcoded strings.
       AppLocales.common.noFilePath: 'No file path available',
       AppLocales.feedback.emptyWarning: 'Please enter your feedback',
@@ -447,26 +459,26 @@ class AppTranslations extends Translations {
       AppLocales.welcome.ctaRecord: 'Record your first meeting',
       AppLocales.welcome.ctaNote: 'Write a quick note',
       AppLocales.calendar.disconnect: 'Disconnect',
-      AppLocales.calendar.disconnected: 'Google Calendar disconnected',
+      AppLocales.calendar.disconnected: 'Device Calendar disconnected',
       AppLocales.calendar.alertsTitle: 'Meeting alerts',
       AppLocales.calendar.alertsSub: 'Remind me before meetings start',
       AppLocales.calendar.alertsLead: 'Remind me',
       AppLocales.calendar.leadMinutes: '@count minutes before',
       AppLocales.calendar.chooseCalendar: 'Choose a calendar',
-      AppLocales.calendar.connectTitle: 'Connect Google Calendar',
-      AppLocales.calendar.connectSubtitle: 'Fetch meetings & get reminders',
+      AppLocales.calendar.connectTitle: 'Connect Device Calendar',
+      AppLocales.calendar.connectSubtitle: 'Read meetings & arm smart alerts',
       AppLocales.calendar.connectMessage:
-          'Keep your meetings in sync with Google Calendar. If the app isn\'t installed yet, we\'ll take you to the store to get it.',
-      AppLocales.calendar.connectAction: 'Connect',
+          'Allow calendar access so AtomicOS can show upcoming meetings and remind you before they start.',
+      AppLocales.calendar.connectAction: 'Allow Access',
       AppLocales.calendar.notNow: 'Not now',
       AppLocales.calendar.storeOpened:
-          'Opening the store — install Google Calendar, then come back to connect.',
-      AppLocales.calendar.appOpened: 'Google Calendar opened',
+          'Opening Settings — enable Calendar access, then come back.',
+      AppLocales.calendar.appOpened: 'Calendar opened',
       AppLocales.calendar.connectDone:
-          'Google Calendar connected — @count upcoming meeting reminders armed',
+          'Calendar connected — @count upcoming meeting reminders armed',
       AppLocales.calendar.permissionDenied:
-          'Calendar access was denied — allow it to fetch meetings.',
-      AppLocales.calendar.connectFailed: 'Could not connect Google Calendar',
+          'Calendar access was denied — enable it in system Settings to see upcoming meetings.',
+      AppLocales.calendar.connectFailed: 'Could not enable calendar access',
       AppLocales.calendar.reminderTitle: 'Meeting soon',
       AppLocales.calendar.reminderBody: '@title starts at @time',
       AppLocales.calendar.channelName: 'Meeting reminders',
@@ -478,7 +490,7 @@ class AppTranslations extends Translations {
       AppLocales.calendar.nextMeetingAdded:
           'Next meeting added to your calendar — @date',
       AppLocales.calendar.nextMeetingConnectMessage:
-          'This summary mentions a next meeting on @date. Connect Google Calendar to add it automatically.',
+          'This summary mentions a next meeting on @date. Allow calendar access to add it automatically.',
 
       // Permission
       AppLocales.permission.title: 'Permissions',
@@ -735,6 +747,7 @@ class AppTranslations extends Translations {
       AppLocales.payment.claimNow: 'Claim Now',
       AppLocales.payment.renewsOn: 'Renews automatically on @date',
       AppLocales.payment.accessUntil: 'Access remains active until @date',
+      AppLocales.payment.activePlanEnabled: 'Active plan already enabled',
       AppLocales.payment.subscribeAgain: 'Subscribe Again',
       AppLocales.payment.buyAgain: 'Buy Again',
       AppLocales.payment.purchasedOnce: 'Purchased once',
@@ -775,18 +788,26 @@ class AppTranslations extends Translations {
       // Meetings block (top of Home) + agenda.
       AppLocales.home.meetings: 'Meetings',
       AppLocales.home.meetingsUpcoming: 'Upcoming',
-      AppLocales.home.meetingsPast: 'Past',
+      AppLocales.home.meetingsPast: 'Previous',
       AppLocales.home.nextUp: 'Next up',
       AppLocales.home.startingSoon: 'starting soon',
       AppLocales.home.inTime: 'in @time',
       AppLocales.home.noUpcomingMeetings: 'No upcoming meetings',
       AppLocales.home.connectForMeetings:
-          'Connect Google Calendar to see upcoming meetings',
-      AppLocales.home.noPastMeetings: 'No past meetings yet',
+          'Allow Device Calendar access to see upcoming meetings',
+      AppLocales.home.noPastMeetings: 'No previous meetings yet',
       AppLocales.home.summaryReady: 'Summary',
       AppLocales.home.processingShort: 'Processing',
       AppLocales.home.recordMeeting: 'Record',
       AppLocales.home.openEvent: 'Open',
+      AppLocales.home.missedStartTitle:
+          'Meeting started — recording isn’t running yet',
+      AppLocales.home.missedStartSub:
+          'Tap below to start recording now, or dismiss if you don’t need it.',
+      AppLocales.home.startRecordingNow: 'Start Recording Now',
+      AppLocales.home.dismiss: 'Dismiss',
+      AppLocales.home.manualStartHint:
+          'Manual start — tap Record when your meeting begins',
       AppLocales.home.seeAllMeetings: 'See all',
       AppLocales.home.today: 'Today',
       AppLocales.home.tomorrow: 'Tomorrow',
@@ -1334,6 +1355,18 @@ class AppTranslations extends Translations {
       AppLocales.atom.processingTitle: 'အက်တမ်ကို လုပ်ဆောင်နေသည်',
       AppLocales.atom.processingSub:
           'သင့်အသံမှ အနှစ်ချုပ်နှင့် စကားပြောစာသားကို AtomicOS ဖန်တီးနေသည်။ စောင့်နေစဉ် ဖွင့်နားနိုင်သလို မှတ်စု ထည့်နိုင်ပါသည်။',
+      AppLocales.atom.processingStagePreparing: 'အသံဖိုင် ပြင်ဆင်နေသည်…',
+      AppLocales.atom.processingStageTranscribing:
+          'စကားပြောစာသားနှင့် ပြောသူများကို ခွဲခြားနေသည်…',
+      AppLocales.atom.processingStageSummarizing:
+          'အနှစ်ချုပ်နှင့် သတိပေးချက်များ ရေးသားနေသည်…',
+      AppLocales.atom.processingEtaMins: 'ခန့်မှန်း ~@mins မိနစ် ကျန်သေးသည်',
+      AppLocales.atom.processingEtaSoon: 'မကြာမီ ပြီးစီးတော့မည်',
+      AppLocales.atom.processingSafeToLeave:
+          'အက်ပ်မှ ထွက်ထားနိုင်ပါသည် — အနှစ်ချုပ် ပြီးစီးသည်နှင့် ချက်ချင်း အသိပေးပါမည်။',
+      AppLocales.atom.failedTitle: 'လုပ်ဆောင်မှု မပြီးမြောက်ပါ',
+      AppLocales.atom.failedSub:
+          'သင့်အသံဖိုင် ရှိနေသေးပါသည်။ AI အနှစ်ချုပ် ထပ်မံလုပ်ဆောင်ရန် Retry ကို နှိပ်ပါ။',
 
       // Calendar
       AppLocales.calendar.title: 'ပြက္ခဒိန်',
@@ -1354,11 +1387,11 @@ class AppTranslations extends Translations {
       AppLocales.calendar.changeCalendar: 'ပြက္ခဒိန် ပြောင်းရန်',
       AppLocales.calendar.removeFromCalendar: 'ပြက္ခဒိန်မှ ဖယ်ရှားရန်',
       AppLocales.calendar.openCalendarApp: 'ပြက္ခဒိန်အက်ပ် ဖွင့်ရန်',
-      AppLocales.calendar.appTitle: 'Google Calendar',
+      AppLocales.calendar.appTitle: 'စက်ပစ္စည်း ပြက္ခဒိန်',
       AppLocales.calendar.connected: 'ချိတ်ဆက်ပြီး',
-      AppLocales.calendar.connectedSub: 'Google Calendar နှင့် ချိတ်ဆက်ထားသည်။',
+      AppLocales.calendar.connectedSub: 'စက်ပစ္စည်း ပြက္ခဒိန်နှင့် ချိတ်ဆက်ထားသည်။',
       AppLocales.calendar.finishInBrowser:
-          'နောက်ဆုံးအဆင့်ပါ — ဘရောက်ဇာတွင် Google ခွင့်ပြုချက် အတည်ပြုပြီး အက်ပ်ထဲ ပြန်လာပါ။',
+          'စက်ပစ္စည်း ဆက်တင်တွင် ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်ပြီး အက်ပ်ထဲ ပြန်လာပါ။',
       // Sweep (Nov 2026): previously-hardcoded strings.
       AppLocales.common.noFilePath: 'ဖိုင်လမ်းကြောင်း မရရှိပါ',
       AppLocales.feedback.emptyWarning: 'သင့်အမြင်ကို ဦးစွာ ရေးပါ',
@@ -1410,27 +1443,27 @@ class AppTranslations extends Translations {
       AppLocales.welcome.ctaRecord: 'ပထမဆုံး အစည်းအဝေး မှတ်တမ်းတင်ပါ',
       AppLocales.welcome.ctaNote: 'မှတ်စု အမြန်ရေးပါ',
       AppLocales.calendar.disconnect: 'ချိတ်ဆက်မှု ဖြုတ်မည်',
-      AppLocales.calendar.disconnected: 'Google Calendar ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ',
+      AppLocales.calendar.disconnected: 'စက်ပစ္စည်း ပြက္ခဒိန် ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ',
       AppLocales.calendar.alertsTitle: 'အစည်းအဝေး သတိပေးချက်',
       AppLocales.calendar.alertsSub: 'အစည်းအဝေး မစမီ အသိပေးမည်',
       AppLocales.calendar.alertsLead: 'သတိပေးချိန်',
       AppLocales.calendar.leadMinutes: '@count မိနစ် အလိုတွင်',
       AppLocales.calendar.chooseCalendar: 'ပြက္ခဒိန် ရွေးချယ်ပါ',
-      AppLocales.calendar.connectTitle: 'Google Calendar ချိတ်ဆက်ရန်',
+      AppLocales.calendar.connectTitle: 'စက်ပစ္စည်း ပြက္ခဒိန် ချိတ်ဆက်ရန်',
       AppLocales.calendar.connectSubtitle:
-          'အစည်းအဝေးများ ရယူပြီး သတိပေးချက် ရယူပါ',
+          'အစည်းအဝေးများ ဖတ်ရှုပြီး သတိပေးချက် ရယူပါ',
       AppLocales.calendar.connectMessage:
-          'အစည်းအဝေးများကို Google Calendar နှင့် ချိတ်ဆက်ထားပါ။ Google Calendar အက်ပ် မထည့်သွင်းရသေးပါက စတိုးသို့ ခေါ်သွားပေးပါမည်။',
-      AppLocales.calendar.connectAction: 'ချိတ်ဆက်ရန်',
+          'လာမည့် အစည်းအဝေးများ ပြသနိုင်ရန်နှင့် မစမီ သတိပေးနိုင်ရန် ပြက္ခဒိန် ခွင့်ပြုချက် ပေးပါ။',
+      AppLocales.calendar.connectAction: 'ခွင့်ပြုမည်',
       AppLocales.calendar.notNow: 'နောက်မှ',
       AppLocales.calendar.storeOpened:
-          'စတိုးကို ဖွင့်နေသည် — Google Calendar ထည့်သွင်းပြီး ပြန်လာပါ။',
-      AppLocales.calendar.appOpened: 'Google Calendar ဖွင့်ပြီးပါပြီ',
+          'ဆက်တင်ကို ဖွင့်နေသည် — ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်ပြီး ပြန်လာပါ။',
+      AppLocales.calendar.appOpened: 'ပြက္ခဒိန် ဖွင့်ပြီးပါပြီ',
       AppLocales.calendar.connectDone:
-          'Google Calendar ချိတ်ဆက်ပြီးပါပြီ — လာမည့် အစည်းအဝေး သတိပေးချက် @count ခု ပြင်ဆင်ပြီးပါပြီ',
+          'ပြက္ခဒိန် ချိတ်ဆက်ပြီးပါပြီ — လာမည့် အစည်းအဝေး သတိပေးချက် @count ခု ပြင်ဆင်ပြီးပါပြီ',
       AppLocales.calendar.permissionDenied:
-          'ပြက္ခဒိန် ခွင့်ပြုချက် ငြင်းပယ်ခံရသည် — အစည်းအဝေးများ ရယူရန် ခွင့်ပြုပါ။',
-      AppLocales.calendar.connectFailed: 'Google Calendar ချိတ်ဆက်၍ မရပါ',
+          'ပြက္ခဒိန် ခွင့်ပြုချက် ငြင်းပယ်ခံရသည် — စက်ပစ္စည်း ဆက်တင်တွင် ဖွင့်ပေးပါ။',
+      AppLocales.calendar.connectFailed: 'ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်၍ မရပါ',
       AppLocales.calendar.reminderTitle: 'အစည်းအဝေး နီးလာပါပြီ',
       AppLocales.calendar.reminderBody: '@title — @time တွင် စတင်ပါမည်',
       AppLocales.calendar.channelName: 'အစည်းအဝေး သတိပေးချက်များ',
@@ -1442,7 +1475,7 @@ class AppTranslations extends Translations {
       AppLocales.calendar.nextMeetingAdded:
           'လာမည့် အစည်းအဝေးကို ပြက္ခဒိန်သို့ ထည့်ပြီးပါပြီ — @date',
       AppLocales.calendar.nextMeetingConnectMessage:
-          'ဤအနှစ်ချုပ်တွင် လာမည့် အစည်းအဝေးကို @date တွင် ဖော်ပြထားသည်။ အလိုအလျောက် ထည့်ရန် Google Calendar ကို ချိတ်ဆက်ပါ။',
+          'ဤအနှစ်ချုပ်တွင် လာမည့် အစည်းအဝေးကို @date တွင် ဖော်ပြထားသည်။ အလိုအလျောက် ထည့်ရန် ပြက္ခဒိန် ခွင့်ပြုချက် ပေးပါ။',
 
       // Permission
       AppLocales.permission.title: 'ခွင့်ပြုချက်များ',
@@ -1701,6 +1734,7 @@ class AppTranslations extends Translations {
       AppLocales.payment.claimNow: 'ယခု ရယူမည်',
       AppLocales.payment.renewsOn: '@date တွင် အလိုအလျောက် သက်တမ်းတိုးမည်',
       AppLocales.payment.accessUntil: '@date အထိ အသုံးပြုခွင့် ရှိမည်',
+      AppLocales.payment.activePlanEnabled: 'လက်ရှိအစီအစဉ် ဖွင့်ထားပြီးဖြစ်သည်',
       AppLocales.payment.subscribeAgain: 'ထပ်မံ စာရင်းသွင်းမည်',
       AppLocales.payment.buyAgain: 'ထပ်မံ ဝယ်မည်',
       AppLocales.payment.purchasedOnce: 'တစ်ကြိမ် ဝယ်ယူပြီး',
@@ -1748,12 +1782,20 @@ class AppTranslations extends Translations {
       AppLocales.home.inTime: 'နောက် @time',
       AppLocales.home.noUpcomingMeetings: 'လာမည့် အစည်းအဝေး မရှိပါ',
       AppLocales.home.connectForMeetings:
-          'လာမည့် အစည်းအဝေးများ ကြည့်ရန် Google Calendar ကို ချိတ်ဆက်ပါ',
+          'လာမည့် အစည်းအဝေးများ ကြည့်ရန် ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်ပါ',
       AppLocales.home.noPastMeetings: 'ပြီးခဲ့သော အစည်းအဝေး မရှိသေးပါ',
       AppLocales.home.summaryReady: 'အနှစ်ချုပ်',
       AppLocales.home.processingShort: 'လုပ်ဆောင်နေသည်',
       AppLocales.home.recordMeeting: 'မှတ်တမ်းတင်မည်',
       AppLocales.home.openEvent: 'ဖွင့်မည်',
+      AppLocales.home.missedStartTitle:
+          'အစည်းအဝေး စတင်နေပါပြီ — မှတ်တမ်းတင်ခြင်း မစတင်ရသေးပါ',
+      AppLocales.home.missedStartSub:
+          'ယခု မှတ်တမ်းတင်ရန် အောက်ပါခလုတ်ကို နှိပ်ပါ သို့မဟုတ် မလိုအပ်ပါက ပိတ်ပါ။',
+      AppLocales.home.startRecordingNow: 'ယခု မှတ်တမ်းတင်မည်',
+      AppLocales.home.dismiss: 'ပိတ်မည်',
+      AppLocales.home.manualStartHint:
+          'ကိုယ်တိုင် စတင်ရမည် — အစည်းအဝေး စသည်နှင့် Record ကို နှိပ်ပါ',
       AppLocales.home.seeAllMeetings: 'အားလုံး ကြည့်ရန်',
       AppLocales.home.today: 'ယနေ့',
       AppLocales.home.tomorrow: 'မနက်ဖြန်',

@@ -194,17 +194,17 @@ class HomeService extends GetxService {
     });
   }
 
-  /// PUT /v1/atoms/:id — sets (or clears, with a null [meetingAt]) this
-  /// atom's meeting date. Explicit null is sent so the server sees the
-  /// clear; nothing touches the device calendar.
+  /// PUT /v1/atoms/:id — sets (or clears, with a null [meetingStartedAt])
+  /// this atom's meeting start date. Explicit null is sent so the server sees
+  /// the clear; nothing touches the device calendar.
   Future<ApiResponse<AtomModel>> setMeetingDate({
     required String atomId,
-    required String? meetingAt,
+    required String? meetingStartedAt,
   }) async {
     final response = await _api.put(
       ServerRoutes.atomDetail(atomId),
       {
-        AtomKeys.atom: {AtomKeys.meetingAt: meetingAt},
+        AtomKeys.atom: {AtomKeys.meetingStartedAt: meetingStartedAt},
       },
       showLoading: false,
     );

@@ -39,7 +39,6 @@ void main() {
     Get.testMode = true;
     storage = FakeStorageService();
     Get.put<StorageService>(storage);
-    storage.setGoogleCalendarConnected(true);
 
     final device = DeviceCalendarService();
     device.debugSupportedOverride = true;

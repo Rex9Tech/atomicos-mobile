@@ -50,7 +50,7 @@ class RecordingService extends GetxService {
     return _parse(response);
   }
 
-  /// PATCH /v1/recordings/:id — pause/resume/update (backend also accepts PUT).
+  /// PUT /v1/recordings/:id — pause/resume/update.
   Future<ApiResponse<RecordingModel>> updateRecording(
     String id, {
     String? status,

@@ -26,7 +26,7 @@ class AuthKeys {
   static const avatarUrl = 'avatar_url';
   static const photo = 'photo';
   static const credits = 'credits';
-  static const customerCredits = 'customer_credits';
+  static const preferences = 'preferences';
   static const iam = 'iam';
   static const isAdmin = 'is_admin';
   static const isSuperAdmin = 'is_super_admin';
@@ -53,6 +53,7 @@ class AuthHeaders {
   static const platform = 'X-Platform';
   static const locale = 'X-Locale';
   static const acceptLanguage = 'Accept-Language';
+  static const timezoneOffset = 'X-Timezone-Offset';
   static const authorization = 'Authorization';
   static const contentType = 'Content-Type';
   static const accept = 'Accept';

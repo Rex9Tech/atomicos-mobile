@@ -1,7 +1,6 @@
 // lib/services/meeting_reminder.service.dart
 import 'dart:io';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -11,24 +10,21 @@ import 'package:atomicos_mobile/locales/app_locales.dart';
 import 'package:atomicos_mobile/locales/app_translations.dart';
 
 import 'device_calendar.service.dart';
-import 'network.service.dart';
 import 'push_notification.service.dart';
 import 'storage.service.dart';
 
-/// Arms LOCAL device-calendar notifications strictly while OFFLINE.
+/// Arms local device-calendar notifications ahead of timed calendar meetings.
 ///
-/// Online mode is owned exclusively by Core (Google Calendar push watch + Waka
-/// `SendMeetingReminderJob`), preventing duplicate notifications or redundant
-/// device polling. Any reminder that fires locally while offline is recorded so
-/// when connectivity returns a late push/foreground alert is suppressed.
+/// Reads upcoming meetings directly from the device's native calendar provider
+/// (Android CalendarContract / iOS EventKit) whenever calendar permissions are
+/// granted and `alertsEnabled` is true in user settings.
 class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   late final StorageService _storage;
   late final DeviceCalendarService _deviceCalendar;
   late final PushNotificationService _push;
-  Worker? _connectivityWorker;
 
   /// How early a meeting reminder fires — configurable in Settings
-  /// ("Meeting alerts", default 10 minutes).
+  /// ("Meeting alerts", default 30 minutes).
   Duration get leadTime =>
       Duration(minutes: _storage.getMeetingAlertLeadMinutes());
 
@@ -60,17 +56,10 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
     if (Platform.isAndroid || Platform.isIOS) {
       _eventsChannel.setMethodCallHandler(_onNativeCalendarEvent);
     }
-    if (Get.isRegistered<NetworkService>()) {
-      _connectivityWorker = ever<bool>(
-        Get.find<NetworkService>().isOnline,
-        (_) => refresh(),
-      );
-    }
   }
 
   @override
   void onClose() {
-    _connectivityWorker?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();
   }
@@ -96,75 +85,49 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
     return null;
   }
 
-  /// Whether the user connected Google Calendar.
-  bool get isConnected => _storage.getGoogleCalendarConnected();
-
   /// Whether meeting alerts are switched on (Settings → Meeting alerts).
   bool get alertsEnabled => _storage.getMeetingAlertsEnabled();
 
   /// How many reminders are currently armed.
   int get armedCount => _storage.getMeetingReminders().length;
 
-  Future<bool> _checkIsOnline() async {
-    if (Get.isRegistered<NetworkService>()) {
-      return Get.find<NetworkService>().isOnline.value;
-    }
-    try {
-      final results = await Connectivity().checkConnectivity();
-      return results.any((result) => result != ConnectivityResult.none);
-    } catch (_) {
-      return true;
-    }
-  }
-
-  /// Startup pass — silent: ONLINE clears any local reminders (Core owns
-  /// notifications); OFFLINE arms device-calendar reminders silently.
+  /// Startup pass — silently arms native device-calendar reminders if permission
+  /// is already granted.
   Future<void> refreshFromStartup() async {
-    if (await _checkIsOnline()) {
-      await _recordElapsedOfflineReminders();
-      await cancelAll();
-      return;
-    }
-    if (!isConnected || !_deviceCalendar.isSupported) return;
+    if (!_deviceCalendar.isSupported) return;
     if (!await _deviceCalendar.hasPermissions()) return;
     await refresh();
     await ensureLiveSync();
   }
 
-  /// Keeps the live-sync paths armed for OFFLINE fallback only; skips when online.
+  /// Keeps the native calendar watchers armed when permissions are granted.
   Future<void> ensureLiveSync() async {
-    if (await _checkIsOnline() || !isConnected || !_deviceCalendar.isSupported) {
-      return;
-    }
+    if (!_deviceCalendar.isSupported) return;
+    if (!await _deviceCalendar.hasPermissions()) return;
     await _deviceCalendar.startWatching();
     await _deviceCalendar.scheduleBackgroundSync();
   }
 
-  /// Strictly enforces single-source reminders:
-  ///   * ONLINE  → Core owns alerts; record any elapsed offline triggers and
-  ///               cancel all local notifications + native watchers.
-  ///   * OFFLINE → Device calendar fallback only, skipping already-triggered items.
+  /// Syncs local notifications with upcoming native device calendar events.
   Future<void> refresh() async {
     if (_refreshInFlight) return;
     _refreshInFlight = true;
     try {
       await _recordElapsedOfflineReminders();
 
-      if (await _checkIsOnline()) {
-        await cancelAll();
-        return;
-      }
-
-      if (!isConnected || !_deviceCalendar.isSupported) return;
-      await ensureLiveSync();
+      if (!_deviceCalendar.isSupported) return;
 
       // Alerts switched off: drop anything armed and stay out of the way.
       if (!alertsEnabled) {
         await _cancelArmed();
         return;
       }
-      if (!await _deviceCalendar.hasPermissions()) return;
+      if (!await _deviceCalendar.hasPermissions()) {
+        await cancelAll();
+        return;
+      }
       if (!_push.isLocalNotificationsReady) return;
+      await ensureLiveSync();
 
       Get.addTranslations(AppTranslations().keys);
       await _push.createAndroidChannel(
@@ -191,18 +154,16 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
           .where((id) => id.isNotEmpty)
           .toSet();
 
-      // Desired: timed meetings whose lead moment is still ahead and that have
-      // not already been triggered offline.
+      // Desired: timed upcoming meetings not managed by Atom linking and not already fired.
       final desired = <String, CalendarMeeting>{};
       for (final meeting in meetings) {
-        if (!meeting.isTimed || meeting.start.isBefore(now)) continue;
+        if (!meeting.isTimed || !meeting.start.isAfter(now)) continue;
         if (managedEventIds.contains(meeting.eventId)) continue;
         final dedupeKey = _offlineDedupeKey(
           title: meeting.title,
           startUtc: meeting.start.toUtc(),
         );
         if (dedupeKey != null && triggered.containsKey(dedupeKey)) continue;
-        if (!meeting.start.subtract(leadTime).isAfter(now)) continue;
         desired[meeting.eventId] = meeting;
       }
 
@@ -224,13 +185,18 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
         }
       }
 
-      // Arm the missing ones.
+      // Arm the missing ones (if lead window already elapsed for an imminent
+      // upcoming meeting, notify shortly rather than dropping it silently).
       for (final meeting in desired.values) {
         if (tracked.containsKey(meeting.eventId)) continue;
         final notificationId = _notificationIdFor(meeting.eventId);
+        final candidateFireAt = meeting.start.subtract(leadTime);
+        final fireAt = candidateFireAt.isAfter(now)
+            ? candidateFireAt
+            : now.add(const Duration(seconds: 5));
         await _push.scheduleLocalNotification(
           id: notificationId,
-          when: meeting.start.subtract(leadTime),
+          when: fireAt,
           title: AppLocales.calendar.reminderTitle.tr,
           body: AppLocales.calendar.reminderBody.trParams({
             'title': meeting.title,

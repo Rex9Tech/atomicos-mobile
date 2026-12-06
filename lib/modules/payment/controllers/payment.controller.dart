@@ -409,15 +409,29 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
     return accesses.any((a) => a.productId == productId && a.isCurrentlyActive);
   }
 
+  bool isLiveSubscription(SubscriptionModel subscription) {
+    if (!subscription.active || subscription.endedAt != null) return false;
+    if (subscription.provider == 'myanmyanpay' &&
+        subscription.currentPeriodEnd != null) {
+      final periodEnd = DateTime.tryParse(subscription.currentPeriodEnd!);
+      if (periodEnd != null && !periodEnd.isAfter(DateTime.now())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool get hasAnyActiveSubscription =>
+      subscriptions.any(isLiveSubscription);
+
   SubscriptionModel? getActiveSubscription(String productId) {
     try {
       return subscriptions.firstWhere(
         (s) =>
             s.productId == productId &&
-            s.active &&
+            isLiveSubscription(s) &&
             !s.scheduledForCancellation &&
-            s.canceledAt == null &&
-            s.endedAt == null,
+            s.canceledAt == null,
       );
     } catch (_) {
       return null;
@@ -429,9 +443,8 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
       return subscriptions.firstWhere(
         (s) =>
             s.productId == productId &&
-            (s.scheduledForCancellation || s.canceledAt != null) &&
-            s.endedAt == null &&
-            s.status != 'canceled',
+            isLiveSubscription(s) &&
+            (s.scheduledForCancellation || s.canceledAt != null),
       );
     } catch (_) {
       return null;

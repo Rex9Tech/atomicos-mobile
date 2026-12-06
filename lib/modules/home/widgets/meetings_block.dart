@@ -1,15 +1,16 @@
 // lib/modules/home/widgets/meetings_block.dart
 //
-// The Home meetings block: a "Next up" hero for the next Google Calendar
+// The Home meetings block: a "Next up" hero for the next Device Calendar
 // event, an Upcoming | Past toggle, and compact rows. Past rows are the
-// recorded meeting atoms; Upcoming comes from the server-side Google
-// connection. See AgendaPage for the full day-grouped list.
+// recorded meeting atoms; Upcoming comes from the device's native calendar
+// provider. See AgendaPage for the full day-grouped list.
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models/models.dart';
@@ -293,7 +294,7 @@ class MeetingsBlock extends StatelessWidget {
 
   String _pastTimeLabel(AtomModel atom) {
     final time =
-        parseMeetingTime(atom.meetingAt) ??
+        parseMeetingTime(atom.meetingStartedAt) ??
         DateTime.tryParse(atom.createdAt)?.toLocal();
     if (time == null) return '--:--';
     final now = DateTime.now();
@@ -307,8 +308,13 @@ class MeetingsBlock extends StatelessWidget {
 
   Future<void> _openEventLink(Map<String, dynamic> event) async {
     final link = event['link']?.toString();
-    if (link == null || link.isEmpty) return;
-    await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    if (link != null && link.isNotEmpty) {
+      await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+      return;
+    }
+    if (Get.isRegistered<DeviceCalendarService>()) {
+      await Get.find<DeviceCalendarService>().openCalendarApp();
+    }
   }
 }
 
@@ -375,18 +381,40 @@ class _TogglePill extends StatelessWidget {
   }
 }
 
-class _NextUpHero extends StatelessWidget {
+class _NextUpHero extends StatefulWidget {
   const _NextUpHero({required this.event});
 
   final Map<String, dynamic> event;
 
   @override
+  State<_NextUpHero> createState() => _NextUpHeroState();
+}
+
+class _NextUpHeroState extends State<_NextUpHero> {
+  final StorageService _storage = Get.find<StorageService>();
+
+  String get _eventKey {
+    final id = widget.event['id']?.toString() ?? '';
+    if (id.isNotEmpty) return id;
+    return '${widget.event['title']}_${widget.event['start']}';
+  }
+
+  void _dismissMissedPrompt() {
+    _storage.dismissMissedMeeting(_eventKey);
+    setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final start = parseMeetingTime(event['start']);
-    final end = parseMeetingTime(event['end']);
-    final title = event['title']?.toString() ?? '';
-    final link = event['link']?.toString() ?? '';
+    final start = parseMeetingTime(widget.event['start']);
+    final end = parseMeetingTime(widget.event['end']);
+    final title = widget.event['title']?.toString() ?? '';
+    final link = widget.event['link']?.toString() ?? '';
+    final now = DateTime.now();
+    final isStarted = start != null && now.isAfter(start);
+    final isMissedPromptVisible =
+        isStarted && !_storage.getDismissedMissedMeetings().contains(_eventKey);
 
     return AppNeumoSurface(
       padding: EdgeInsets.all(Design.spacing.lg),
@@ -412,13 +440,14 @@ class _NextUpHero extends StatelessWidget {
                     vertical: Design.spacing.xs / 2,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
+                    color: (isStarted ? colors.warning : colors.primary)
+                        .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    meetingCountdown(start, DateTime.now()),
+                    meetingCountdown(start, now),
                     style: context.typo.caption.copyWith(
-                      color: colors.primary,
+                      color: isStarted ? colors.warning : colors.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -446,35 +475,112 @@ class _NextUpHero extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
           ),
-          SizedBox(height: Design.spacing.md),
-          Row(
-            children: [
-              AppButton(
-                text: AppLocales.home.recordMeeting.tr,
-                onPressed: AppRoutes.toLiveActivity,
+          if (isMissedPromptVisible) ...[
+            SizedBox(height: Design.spacing.md),
+            Container(
+              padding: EdgeInsets.all(Design.spacing.md),
+              decoration: BoxDecoration(
+                color: colors.warning.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+                border: Border.all(
+                  color: colors.warning.withValues(alpha: 0.35),
+                ),
               ),
-              if (link.isNotEmpty) ...[
-                SizedBox(width: Design.spacing.sm),
-                AppNeumoPressable(
-                  onTap: () => launchUrl(
-                    Uri.parse(link),
-                    mode: LaunchMode.externalApplication,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Design.icons.warning,
+                        size: Design.spacing.iconSmall,
+                        color: colors.warning,
+                      ),
+                      SizedBox(width: Design.spacing.xs),
+                      Expanded(
+                        child: Text(
+                          AppLocales.home.missedStartTitle.tr,
+                          style: context.typo.labelMedium.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.md,
-                    vertical: Design.spacing.sm,
-                  ),
-                  radius: Design.spacing.radiusMedium,
-                  child: Text(
-                    AppLocales.home.openEvent.tr,
-                    style: context.typo.labelMedium.copyWith(
-                      fontWeight: FontWeight.w600,
+                  SizedBox(height: Design.spacing.xs),
+                  Text(
+                    AppLocales.home.missedStartSub.tr,
+                    style: context.typo.caption.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
+                  SizedBox(height: Design.spacing.sm),
+                  Row(
+                    children: [
+                      AppButton(
+                        text: AppLocales.home.startRecordingNow.tr,
+                        onPressed: AppRoutes.toLiveActivity,
+                      ),
+                      SizedBox(width: Design.spacing.sm),
+                      AppNeumoPressable(
+                        onTap: _dismissMissedPrompt,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Design.spacing.md,
+                          vertical: Design.spacing.sm,
+                        ),
+                        radius: Design.spacing.radiusMedium,
+                        child: Text(
+                          AppLocales.home.dismiss.tr,
+                          style: context.typo.labelMedium.copyWith(
+                            color: colors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            SizedBox(height: Design.spacing.md),
+            Row(
+              children: [
+                AppButton(
+                  text: AppLocales.home.recordMeeting.tr,
+                  onPressed: AppRoutes.toLiveActivity,
                 ),
+                if (link.isNotEmpty) ...[
+                  SizedBox(width: Design.spacing.sm),
+                  AppNeumoPressable(
+                    onTap: () => launchUrl(
+                      Uri.parse(link),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
+                      vertical: Design.spacing.sm,
+                    ),
+                    radius: Design.spacing.radiusMedium,
+                    child: Text(
+                      AppLocales.home.openEvent.tr,
+                      style: context.typo.labelMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
+            ),
+            SizedBox(height: Design.spacing.xs),
+            Text(
+              AppLocales.home.manualStartHint.tr,
+              style: context.typo.caption.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
         ],
       ),
     );

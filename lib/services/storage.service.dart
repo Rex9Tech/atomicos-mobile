@@ -81,6 +81,8 @@ class StorageService extends GetxService {
     _box.remove(StorageKeys.userEmail);
     _box.remove(StorageKeys.user);
     _box.remove(StorageKeys.continueUrl);
+    _box.remove(StorageKeys.meetingAlertsEnabled);
+    _box.remove(StorageKeys.meetingAlertLeadMinutes);
   }
 
   // ============================================================
@@ -157,13 +159,7 @@ class StorageService extends GetxService {
   void setCalendarEventLinks(Map<String, dynamic> links) =>
       _box.write(StorageKeys.calendarLinks, links);
 
-  // ===== GOOGLE CALENDAR CONNECT + MEETING REMINDERS =====
-  bool getGoogleCalendarConnected() =>
-      (_box.read(StorageKeys.googleCalendarConnected) as bool?) ?? false;
-
-  void setGoogleCalendarConnected(bool connected) =>
-      _box.write(StorageKeys.googleCalendarConnected, connected);
-
+  // ===== MEETING REMINDERS =====
   Map<String, dynamic> getMeetingReminders() {
     final value = _box.read(StorageKeys.meetingReminders);
     return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
@@ -189,12 +185,31 @@ class StorageService extends GetxService {
       _box.write(StorageKeys.meetingAlertsEnabled, enabled);
 
   /// How early a meeting alert fires, in minutes before the start
-  /// (default 10).
+  /// (default 30).
   int getMeetingAlertLeadMinutes() =>
-      (_box.read(StorageKeys.meetingAlertLeadMinutes) as int?) ?? 10;
+      (_box.read(StorageKeys.meetingAlertLeadMinutes) as int?) ?? 30;
 
   void setMeetingAlertLeadMinutes(int minutes) =>
       _box.write(StorageKeys.meetingAlertLeadMinutes, minutes);
+
+  /// Upcoming calendar events whose missed-start prompt the user dismissed.
+  Set<String> getDismissedMissedMeetings() {
+    final value = _box.read(StorageKeys.dismissedMissedMeetings);
+    if (value is List) {
+      return value.map((e) => e.toString()).toSet();
+    }
+    return <String>{};
+  }
+
+  void dismissMissedMeeting(String eventId) {
+    if (eventId.isEmpty) return;
+    final current = getDismissedMissedMeetings()..add(eventId);
+    // Cap stored history to avoid unbounded growth.
+    final trimmed = current.length > 50
+        ? current.toList().sublist(current.length - 50)
+        : current.toList();
+    _box.write(StorageKeys.dismissedMissedMeetings, trimmed);
+  }
 
   /// First-run welcome intro: shown once per install.
   bool getWelcomeIntroSeen() =>
@@ -203,8 +218,8 @@ class StorageService extends GetxService {
   void setWelcomeIntroSeen(bool seen) =>
       _box.write(StorageKeys.welcomeIntroSeen, seen);
 
-  /// Atoms the user was already asked to connect Google Calendar for (the
-  /// summary mentioned a next meeting) — asked once per atom.
+  /// Atoms the user was already asked to allow Device Calendar access for
+  /// (the summary mentioned a next meeting) — asked once per atom.
   Map<String, dynamic> getNextMeetingPrompts() {
     final value = _box.read(StorageKeys.nextMeetingPrompts);
     return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};

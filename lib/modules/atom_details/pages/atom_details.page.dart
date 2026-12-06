@@ -322,6 +322,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
   Widget _buildContent(BuildContext context, AtomModel atom) {
     final hasAudio = controller.audioUrl.value != null;
+    final failed = controller.isFailed;
     final processing = controller.isAiProcessing;
     final summaryPending = controller.isSummaryPending;
 
@@ -343,7 +344,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 SizedBox(height: Design.spacing.lg),
                 _buildPlayerCard(context),
               ],
-              if (processing) ...[
+              if (failed) ...[
+                SizedBox(height: Design.spacing.lg),
+                _buildFailedCard(context),
+              ] else if (processing) ...[
                 SizedBox(height: Design.spacing.lg),
                 _buildProcessingCard(context),
               ] else if (summaryPending) ...[
@@ -366,19 +370,118 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   /// Shown while summary/transcript are still being generated — keeps the
-  /// page from looking like a finished-but-empty atom.
+  /// page calm, transparent (with client-computed stage & ETA), and never empty.
   Widget _buildProcessingCard(BuildContext context) {
+    final colors = context.colors;
+    return Obx(() {
+      controller.etaTick.value;
+      final stageIdx = controller.processingStageIndex;
+      final stageLabel = stageIdx == 0
+          ? AppLocales.atom.processingStagePreparing.tr
+          : stageIdx == 1
+          ? AppLocales.atom.processingStageTranscribing.tr
+          : AppLocales.atom.processingStageSummarizing.tr;
+      final remaining = controller.estimatedRemainingMinutes;
+      final etaLabel = remaining > 0
+          ? AppLocales.atom.processingEtaMins.trParams({'mins': '$remaining'})
+          : AppLocales.atom.processingEtaSoon.tr;
+
+      return AppNeumoSurface(
+        padding: EdgeInsets.all(Design.spacing.lg),
+        radius: Design.spacing.radiusLarge,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Design.icons.sparkles,
+                  size: Design.spacing.iconMedium,
+                  color: colors.primary,
+                ),
+                SizedBox(width: Design.spacing.sm),
+                Expanded(
+                  child: Text(
+                    AppLocales.atom.processingTitle.tr,
+                    style: context.typo.headline4.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                AppLoading(
+                  size: LoadingSize.small,
+                  color: colors.primary,
+                  strokeWidth: 2,
+                ),
+              ],
+            ),
+            SizedBox(height: Design.spacing.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    stageLabel,
+                    style: context.typo.labelMedium.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  etaLabel,
+                  style: context.typo.caption.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: Design.spacing.xs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: controller.processingProgress,
+                minHeight: 6,
+                backgroundColor: colors.primary.withValues(alpha: 0.14),
+                valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
+              ),
+            ),
+            SizedBox(height: Design.spacing.sm),
+            Text(
+              AppLocales.atom.processingSafeToLeave.tr,
+              style: context.typo.caption.copyWith(color: colors.textSecondary),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  /// Shown when background AI processing failed — keeps audio safe and gives
+  /// a one-tap retry instead of leaving the user staring at an empty state.
+  Widget _buildFailedCard(BuildContext context) {
+    final hasRecording = controller.atom.value?.recordingId != null;
     return AppToneCard(
-      title: AppLocales.atom.processingTitle.tr,
-      subtitle: AppLocales.atom.processingSub.tr,
-      leadingIcon: Design.icons.sparkles,
-      tone: EAppToneCardTone.primary,
+      title: AppLocales.atom.failedTitle.tr,
+      subtitle: AppLocales.atom.failedSub.tr,
+      leadingIcon: Design.icons.error,
+      tone: EAppToneCardTone.error,
       padding: EdgeInsets.all(Design.spacing.lg),
-      trailing: AppLoading(
-        size: LoadingSize.small,
-        color: context.colors.primary,
-        strokeWidth: 2,
-      ),
+      trailing: hasRecording
+          ? Obx(
+              () => controller.isRetryingSummary.value
+                  ? AppLoading(
+                      size: LoadingSize.small,
+                      color: context.colors.error,
+                      strokeWidth: 2,
+                    )
+                  : AppButton(
+                      text: AppLocales.atom.retry.tr,
+                      onPressed: () => controller.retrySummary(),
+                    ),
+            )
+          : null,
     );
   }
 
@@ -449,15 +552,15 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         ),
         SizedBox(height: Design.spacing.sm),
         Obx(() {
-          final meetingAt = controller.meetingAt.value;
+          final startedAt = controller.meetingStartedAt.value;
           return Wrap(
             spacing: Design.spacing.sm,
             runSpacing: Design.spacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (meetingAt != null)
+              if (startedAt != null)
                 AppNeumoPressable(
-                  onTap: () => _pickMeetingDate(context, meetingAt),
+                  onTap: () => _pickMeetingDate(context, startedAt),
                   soft: true,
                   radius: 999,
                   padding: EdgeInsets.symmetric(
@@ -474,7 +577,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        _dateTimeLabel(context, meetingAt),
+                        _dateTimeLabel(context, startedAt),
                         overflow: TextOverflow.ellipsis,
                         style: context.typo.caption.copyWith(
                           color: colors.textPrimary,
@@ -1913,11 +2016,16 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     return false;
   }
 
-  /// "Speaker 3" -> localized "ပြောသူ 3"; unnumbered labels stay as-is.
+  /// Preserves Adj + Animal names (including "Blazing Fox 2") and custom names;
+  /// only localizes legacy generic placeholders like "Speaker 3" or "Unknown 2".
   String _speakerLabel(String speaker) {
-    final number = RegExp(r'\d+').firstMatch(speaker)?.group(0) ?? '';
+    final match = RegExp(
+      r'^(?:speaker|unknown)\s+(\d+)$',
+      caseSensitive: false,
+    ).firstMatch(speaker.trim());
+    if (match == null) return speaker;
     final base = AppLocales.recording.speakerLabel.tr;
-    return number.isEmpty ? speaker : '$base $number';
+    return '$base ${match.group(1)}';
   }
 
   Widget _markdown(BuildContext context, String text) {
