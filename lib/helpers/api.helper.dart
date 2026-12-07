@@ -1,7 +1,7 @@
 // lib/helpers/api.helper.dart
 //
 // Centralised Rails JSONAPI response parser.
-// Only [parseRecord] and [parseList] are public — [_flattenRecord] is an
+// Only [parseRecord] and [parseList] are public - [_flattenRecord] is an
 // implementation detail.
 import 'package:atomicos_mobile/constants/constants.dart';
 

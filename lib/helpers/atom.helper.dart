@@ -1,6 +1,6 @@
 // lib/helpers/atom.helper.dart
 //
-// Shared atom presentation helpers — one source of truth for how atoms'
+// Shared atom presentation helpers - one source of truth for how atoms'
 // dates, durations, sources and statuses render across surfaces (home/search
 // cards and the inline rows under expanded molecules on home).
 import 'package:flutter/material.dart';
@@ -22,7 +22,7 @@ IconData atomSourceIcon(String source) {
   }
 }
 
-/// "Oct 6" — short month + day in local time ('' when unparsable).
+/// "Oct 6" - short month + day in local time ('' when unparsable).
 String atomShortDate(String? iso) {
   if (iso == null || iso.isEmpty) return '';
   final dt = DateTime.tryParse(iso)?.toLocal();
@@ -34,7 +34,7 @@ String atomShortDate(String? iso) {
   return '${months[dt.month - 1]} ${dt.day}';
 }
 
-/// "06:30" — 24-hour local time ('' when unparsable).
+/// "06:30" - 24-hour local time ('' when unparsable).
 String atomShortTime(String? iso) {
   if (iso == null || iso.isEmpty) return '';
   final dt = DateTime.tryParse(iso)?.toLocal();
@@ -44,7 +44,7 @@ String atomShortTime(String? iso) {
   return '$hour:$minute';
 }
 
-/// "24s" / "2m" / "1h 5m" — compact duration ('' when none).
+/// "24s" / "2m" / "1h 5m" - compact duration ('' when none).
 String atomCompactDuration(int? secs) {
   if (secs == null || secs <= 0) return '';
   final h = secs ~/ 3600;

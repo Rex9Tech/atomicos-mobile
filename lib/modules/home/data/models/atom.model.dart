@@ -21,7 +21,7 @@ class AtomAssetModel {
     this.extractedText,
   });
 
-  /// The raw recording this atom was created from — it belongs in the player
+  /// The raw recording this atom was created from - it belongs in the player
   /// card, not the supporting-files list. Audio attached on purpose
   /// (`type: attachment`) still counts as a file.
   bool get isSourceRecording {
@@ -57,14 +57,14 @@ class AtomModel {
   final String? roomId;
   final String? recordingStatus;
 
-  /// The recording the atom was finished from (meeting flow) — retry target.
+  /// The recording the atom was finished from (meeting flow) - retry target.
   /// Recordings use UUID string ids.
   final String? recordingId;
   final Map<String, dynamic> metadata;
   final List<AtomAssetModel> assets;
   final String? categoryId;
 
-  /// When this meeting started (ISO-8601, server-persisted) — auto-populated
+  /// When this meeting started (ISO-8601, server-persisted) - auto-populated
   /// from recording start or edited from the details header.
   final String? meetingStartedAt;
 

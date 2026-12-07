@@ -53,7 +53,7 @@ void main() {
           id: 'msg_$i',
           role: i.isEven ? 'user' : 'assistant',
           content:
-              'Message $i — the quick brown fox jumps over the lazy dog and '
+              'Message $i - the quick brown fox jumps over the lazy dog and '
               'keeps running until the paragraph is comfortably long.',
           status: 'completed',
           createdAt: DateTime.now().toIso8601String(),

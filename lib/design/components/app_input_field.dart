@@ -68,7 +68,7 @@ class AppInputField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Helper/error sit below the neumo shell — not inside the inset surface.
+    // Helper/error sit below the neumo shell - not inside the inset surface.
     final field = _NeumoFieldShell(
       focusNode: focusNode,
       hasError: error != null,
@@ -146,7 +146,7 @@ class AppInputField extends StatelessWidget {
     );
   }
 
-  /// Platform text field only — helper/error are rendered by [build] outside
+  /// Platform text field only - helper/error are rendered by [build] outside
   /// the neumo shell.
   static Widget osTextField({
     TextEditingController? controller,
@@ -238,7 +238,7 @@ class AppInputField extends StatelessWidget {
 }
 
 /// Neumo shell for [AppInputField]: same-tone surface + soft dual shadow,
-/// with a thin tinted border only while focused or in error — so the field
+/// with a thin tinted border only while focused or in error - so the field
 /// still reads as interactive without a hairline at rest.
 class _NeumoFieldShell extends StatefulWidget {
   const _NeumoFieldShell({

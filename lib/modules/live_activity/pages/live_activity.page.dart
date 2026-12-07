@@ -8,7 +8,7 @@ import 'package:atomicos_mobile/design/design.dart';
 
 import '../controllers/live_activity.controller.dart';
 
-/// Live recording sheet — matches the AtomicOS morphism design:
+/// Live recording sheet - matches the AtomicOS morphism design:
 /// header (logo + close), frosted sheet with the live transcript, and a
 /// floating glass recording bar.
 class LiveActivityPage extends GetView<LiveActivityController> {
@@ -66,7 +66,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
     }
   }
 
-  /// Guards End while a session is live — confirms before turning the
+  /// Guards End while a session is live - confirms before turning the
   /// recording into an atom.
   Future<void> _confirmFinish(BuildContext context) async {
     if (controller.isFinishing.value) return;
@@ -488,7 +488,7 @@ class _LiveTranscriptPanelState extends State<_LiveTranscriptPanel> {
   }
 }
 
-/// Placeholder shown in place of the live transcript when captions are off —
+/// Placeholder shown in place of the live transcript when captions are off -
 /// keeps the sheet's shape and offers a clear way to turn captions on.
 class _CaptionsOffPanel extends StatelessWidget {
   const _CaptionsOffPanel({required this.onEnable});
@@ -946,7 +946,7 @@ class _WaveformBarState extends State<_WaveformBar>
   }
 }
 
-/// A file staged on the recording sheet — name plus remove. Uploaded and
+/// A file staged on the recording sheet - name plus remove. Uploaded and
 /// attached to the atom when the recording finishes.
 class _AttachmentChip extends StatelessWidget {
   const _AttachmentChip({required this.label, required this.onRemove});

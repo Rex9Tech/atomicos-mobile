@@ -6,8 +6,8 @@ import '../design.dart';
 
 /// Soft-UI toast used everywhere (including socket events).
 ///
-/// Renders as a raised [AppNeumoSurface] — same clay + dual shadow as the rest
-/// of the app — with a tinted leading icon for status. Flat Material/Cupertino
+/// Renders as a raised [AppNeumoSurface] - same clay + dual shadow as the rest
+/// of the app - with a tinted leading icon for status. Flat Material/Cupertino
 /// bars with hairline borders are intentionally not used.
 class AppSnackbar {
   AppSnackbar._();
@@ -93,7 +93,7 @@ class AppSnackbar {
       duration: duration ?? Design.timers.snackbar,
       overlayBlur: 0,
       isDismissible: true,
-      // Tap lives on the surface — GetX's snackbar onTap can miss custom
+      // Tap lives on the surface - GetX's snackbar onTap can miss custom
       // messageText hit tests when the host is transparent.
       messageText: GestureDetector(
         behavior: HitTestBehavior.opaque,

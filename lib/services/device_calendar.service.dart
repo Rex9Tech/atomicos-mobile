@@ -73,7 +73,7 @@ class CalendarMeeting {
   final DateTime end;
   final bool allDay;
 
-  /// A timed meeting with a name — the kind worth reminding about.
+  /// A timed meeting with a name - the kind worth reminding about.
   bool get isTimed => !allDay && title.trim().isNotEmpty;
 
   factory CalendarMeeting.fromMap(Map<dynamic, dynamic> map) => CalendarMeeting(
@@ -92,7 +92,7 @@ class CalendarMeeting {
 
 /// Result of trying to write a meeting into the device calendar.
 enum CalendarSyncResult {
-  /// Created or updated — the meeting is now in the device calendar.
+  /// Created or updated - the meeting is now in the device calendar.
   synced,
 
   /// The user refused calendar access.
@@ -333,7 +333,7 @@ class DeviceCalendarService extends GetxService {
       return raw
           .whereType<Map>()
           .map(CalendarMeeting.fromMap)
-          .where((meeting) => meeting.eventId.isNotEmpty)
+          .where((meeting) => meeting.eventId.isNotEmpty && meeting.isTimed)
           .toList();
     } catch (error) {
       debugPrint('🗓️ [DeviceCalendar] upcomingEvents failed: $error');
@@ -393,7 +393,7 @@ class DeviceCalendarService extends GetxService {
   // SYNC
   // ============================================================
 
-  /// Creates (or updates) this atom's event in the device calendar — silently,
+  /// Creates (or updates) this atom's event in the device calendar - silently,
   /// keeping exactly ONE event per atom, updated on every later edit.
   Future<CalendarSyncResult> syncMeeting({
     required String atomId,
@@ -454,7 +454,7 @@ class DeviceCalendarService extends GetxService {
         'calendarId': link.calendarId,
         'eventId': link.eventId,
       });
-      // Deleted — or already gone from the calendar — either way we stop
+      // Deleted - or already gone from the calendar - either way we stop
       // tracking it.
       _clearLink(atomId);
       return true;
@@ -464,8 +464,8 @@ class DeviceCalendarService extends GetxService {
     }
   }
 
-  /// Creates (or updates) the atom's NEXT-MEETING event — the date mentioned
-  /// in the AI summary — kept separate from the atom's own meeting-date event.
+  /// Creates (or updates) the atom's NEXT-MEETING event - the date mentioned
+  /// in the AI summary - kept separate from the atom's own meeting-date event.
   Future<CalendarSyncResult> syncNextMeeting({
     required String atomId,
     required String title,

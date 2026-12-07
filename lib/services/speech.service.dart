@@ -123,7 +123,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
           allowBackgroundListening && (isListening.value || _speechSubscribed);
       if (keepAlive) {
         debugPrint(
-          '🎤 [SpeechService] backgrounded mid-recording — keeping the mic alive',
+          '🎤 [SpeechService] backgrounded mid-recording - keeping the mic alive',
         );
         return;
       }
@@ -313,7 +313,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
           numChannels: AppConstants.speechNumChannels,
           streamBufferSize: AppConstants.speechChunkBytes,
           // The default (pause) stops the mic whenever another app takes audio
-          // focus — joining the meeting in Zoom, media playback, a call. A
+          // focus - joining the meeting in Zoom, media playback, a call. A
           // recorder must keep capturing through that.
           audioInterruption: AudioInterruptionMode.none,
         ),
@@ -351,7 +351,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       if (canStream) {
         _connSub = _socket.isConnected.listen((connected) {
           if (connected) {
-            // Socket is back — re-attach the live STT session without touching
+            // Socket is back - re-attach the live STT session without touching
             // the mic, so the transcript resumes where it left off.
             unawaited(_reattachSpeechChannel());
             return;
@@ -365,7 +365,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
             // session down.
             _speechSubscribed = false;
             debugPrint(
-              '🎤 [SpeechService] socket dropped — mic kept, STT will re-attach',
+              '🎤 [SpeechService] socket dropped - mic kept, STT will re-attach',
             );
             return;
           }
@@ -417,7 +417,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       if (_speechSubscribed) {
         _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
         // The backend keeps the Azure socket alive briefly so the turn's
-        // final phrase — proper casing and punctuation — still reaches us.
+        // final phrase - proper casing and punctuation - still reaches us.
         await Future<void>.delayed(_finalPhraseGrace);
         _socket.unsubscribe(SpeechKeys.channel);
         _speechSubscribed = false;
@@ -438,14 +438,14 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
 
     switch (eventType) {
       case ESpeechEventType.partial:
-        // Partials are the full current hypothesis for the unfinished phrase —
+        // Partials are the full current hypothesis for the unfinished phrase -
         // always replace, never append. Myanmar STT often re-emits nearly the
         // same text with different spacing; joining those duplicated the line
         // ~10× before the final arrived.
         final nextPartial = (event.message ?? '').trim();
         if (nextPartial.isEmpty) return;
         if (_sameSpeechHypothesis(_partialText, nextPartial)) {
-          // Spacing-only / growing-prefix churn — keep the longer form and
+          // Spacing-only / growing-prefix churn - keep the longer form and
           // skip a liveText rewrite when nothing visible changed.
           if (nextPartial.length >= _partialText.length) {
             _partialText = nextPartial;
@@ -521,7 +521,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   // AUDIO CAPTURE (WAV)
   // ============================================================
 
-  /// Opens [path] for capture. Called on resume too — an already open file is
+  /// Opens [path] for capture. Called on resume too - an already open file is
   /// kept, so one recording produces one continuous WAV.
   Future<void> _openCapture(String path) async {
     if (_captureFile != null) return;
@@ -674,7 +674,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     if (_pcmBuffer.isEmpty) return;
     if (!_speechSubscribed) {
       // Detached (socket dropped / reconnecting): drop this audio instead of
-      // buffering it up — the WAV capture still has it.
+      // buffering it up - the WAV capture still has it.
       _pcmBuffer.clear();
       return;
     }

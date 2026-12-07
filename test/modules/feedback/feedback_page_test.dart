@@ -30,7 +30,7 @@ void main() {
   tearDown(Get.reset);
 
   Future<void> pumpFeedbackRoute(WidgetTester tester) async {
-    // Mirror the physical test phone (1280x2772 @2.75 ≈ 465x1008 logical) —
+    // Mirror the physical test phone (1280x2772 @2.75 ≈ 465x1008 logical) -
     // a too-narrow viewport makes test-font metrics overflow the slider row.
     tester.view.physicalSize = const Size(1280, 2772);
     tester.view.devicePixelRatio = 2.75;
@@ -68,7 +68,7 @@ void main() {
     expect(find.text(AppLocales.feedback.submit.tr), findsOneWidget);
     expect(Get.isRegistered<FeedbackController>(), isTrue);
 
-    // Focus the text area — the keyboard comes up.
+    // Focus the text area - the keyboard comes up.
     await tester.tap(find.byType(TextField).first);
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isTrue);
@@ -93,7 +93,7 @@ void main() {
     expect(tester.testTextInput.isVisible, isFalse);
 
     // The success snackbar schedules its 3s auto-dismiss timer on the real
-    // GetX machinery — let it fire so teardown ends with no pending timers.
+    // GetX machinery - let it fire so teardown ends with no pending timers.
     await tester.pump(Design.timers.snackbar);
     await tester.pumpAndSettle();
   });

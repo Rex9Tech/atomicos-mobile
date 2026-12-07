@@ -40,7 +40,7 @@ class MainActivity : AudioServiceActivity() {
 
         // Deep-links the permission prompt straight to this app's
         // notification settings screen (the general app-info page hides the
-        // toggle one level down — testers could not find it).
+        // toggle one level down - testers could not find it).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "atomicos/notifications")
             .setMethodCallHandler { call, result ->
                 if (call.method == "openNotificationSettings") {

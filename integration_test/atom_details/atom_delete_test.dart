@@ -26,7 +26,7 @@ void main() {
       if (find.byType(TextField).evaluate().isNotEmpty) break;
     }
     if (find.byType(HomePage).evaluate().isEmpty) {
-      debugPrint('KEY SESSION_BOOTSTRAP — signing in as super@admin.com');
+      debugPrint('KEY SESSION_BOOTSTRAP - signing in as super@admin.com');
       final auth = Get.find<AuthController>();
       auth.email.value = 'super@admin.com';
       auth.password.value = '111111';

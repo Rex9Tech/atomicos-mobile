@@ -117,7 +117,7 @@ void main() {
 
       expect(raised, hasLength(2));
 
-      // Classic neumo: same clay as the page — dual shadows carry the depth.
+      // Classic neumo: same clay as the page - dual shadows carry the depth.
       expect(fill, equals(Design.theme.light.scaffoldBackgroundColor));
 
       // White highlight top-left; cool shade bottom-right.
@@ -142,7 +142,7 @@ void main() {
         ),
       );
 
-      // Shade bleeds in from the top-left, highlight from the bottom-right —
+      // Shade bleeds in from the top-left, highlight from the bottom-right -
       // the opposite of a raised surface, which is what reads as a well.
       expect(inset.first.offset.dx, greaterThan(0));
       expect(inset.first.offset.dy, greaterThan(0));

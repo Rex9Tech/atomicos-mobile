@@ -210,7 +210,7 @@ class SettingController extends GetxController {
   /// How early a meeting alert can fire, in minutes before the start.
   static const meetingAlertLeadOptions = <int>[5, 10, 15, 30, 60];
 
-  /// Meeting alert on/off — persisted, re-arms native local alerts, and syncs
+  /// Meeting alert on/off - persisted, re-arms native local alerts, and syncs
   /// to Core (`PUT /v1/settings/preferences`) when authenticated.
   void setMeetingAlertsEnabled(bool enabled) {
     meetingAlertsEnabled.value = enabled;
@@ -219,7 +219,7 @@ class SettingController extends GetxController {
     unawaited(_syncPreferencesToCore({'alerts_enabled': enabled}));
   }
 
-  /// How early meeting alerts fire — persisted, re-armed immediately, and
+  /// How early meeting alerts fire - persisted, re-armed immediately, and
   /// synced to Core (`PUT /v1/settings/preferences`) when authenticated.
   void setMeetingAlertLeadMinutes(int minutes) {
     meetingAlertLeadMinutes.value = minutes;

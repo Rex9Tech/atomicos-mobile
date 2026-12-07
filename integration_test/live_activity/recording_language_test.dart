@@ -30,7 +30,7 @@ void main() {
       if (find.byType(TextField).evaluate().isNotEmpty) break;
     }
     if (find.byType(HomePage).evaluate().isEmpty) {
-      debugPrint('KEY SESSION_BOOTSTRAP — signing in as super@admin.com');
+      debugPrint('KEY SESSION_BOOTSTRAP - signing in as super@admin.com');
       final auth = Get.find<AuthController>();
       auth.email.value = 'super@admin.com';
       auth.password.value = '111111';
@@ -49,7 +49,7 @@ void main() {
     }
     expect(find.byType(HomePage), findsOneWidget, reason: 'home available');
 
-    // Open the recording sheet — the language picker greets it.
+    // Open the recording sheet - the language picker greets it.
     AppRoutes.toLiveActivity();
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -61,7 +61,7 @@ void main() {
     // default on an English-locale app).
     expect(find.text('English'), findsWidgets);
 
-    // The sheet's text exists in the tree before the slide-up finishes —
+    // The sheet's text exists in the tree before the slide-up finishes -
     // wait until the option is actually on-screen before tapping (a tap
     // mid-animation derives an off-screen offset and misses).
     for (var i = 0; i < 30; i++) {

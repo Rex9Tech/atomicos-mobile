@@ -46,7 +46,7 @@ void main() {
         meetingCountdown(DateTime(2026, 11, 30, 12, 15), now),
         'in 2h 15m',
       );
-      // Tomorrow — both within 24h (e.g. evening -> next morning) and > 24h
+      // Tomorrow - both within 24h (e.g. evening -> next morning) and > 24h
       expect(
         meetingCountdown(
           DateTime(2026, 12, 1, 9, 0),
@@ -70,17 +70,17 @@ void main() {
     },
   );
 
-  testWidgets('past mode renders meeting rows with state chips', (
+  testWidgets('previous mode renders meeting rows with state chips', (
     tester,
   ) async {
     await tester.pumpWidget(
       _wrap(
         MeetingsBlock(
-          mode: 'past',
+          mode: 'previous',
           onModeChanged: (_) {},
           calendarConnected: false,
           upcoming: const [],
-          past: [
+          previous: [
             _atom('a1', 'Weekly sync'),
             _atom('a2', 'Client call', summarised: false),
           ],
@@ -108,7 +108,7 @@ void main() {
           onModeChanged: (_) {},
           calendarConnected: false,
           upcoming: const [],
-          past: const [],
+          previous: const [],
           onSeeAll: () {},
           onConnect: () => connected = true,
         ),
@@ -116,7 +116,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final cta = find.textContaining('Connect Google Calendar');
+    final cta = find.textContaining('Allow Device Calendar access');
     expect(cta, findsOneWidget);
 
     await tester.tap(cta);
@@ -147,7 +147,7 @@ void main() {
               'start': start.add(const Duration(hours: 4)).toIso8601String(),
             },
           ],
-          past: const [],
+          previous: const [],
           onSeeAll: () {},
           onConnect: () {},
         ),
@@ -159,7 +159,7 @@ void main() {
     expect(find.text('1:1 with Aung'), findsOneWidget);
     expect(find.text('NEXT UP'), findsOneWidget);
 
-    await tester.tap(find.text('Past'));
-    expect(switched, 'past');
+    await tester.tap(find.text('Previous'));
+    expect(switched, 'previous');
   });
 }

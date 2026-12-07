@@ -14,7 +14,7 @@ import UIKit
   ) -> Bool {
     application.beginReceivingRemoteControlEvents()
 
-    // Background calendar sync — BGTaskScheduler handlers must be registered
+    // Background calendar sync - BGTaskScheduler handlers must be registered
     // before the app finishes launching.
     BGTaskScheduler.shared.register(
       forTaskWithIdentifier: CalendarBackgroundSync.taskIdentifier,
@@ -84,7 +84,7 @@ import UIKit
       )
     }
 
-    // ===== Google Calendar integration — same channel contract as Android =====
+    // ===== Google Calendar integration - same channel contract as Android =====
     CalendarBridge.shared.attach(messenger: messenger)
     CalendarBackgroundSync.shared.attach(mainMessenger: messenger)
 
@@ -99,7 +99,7 @@ import UIKit
   }
 }
 
-// MARK: - Google Calendar (EventKit) — twin of the Android CalendarBridge
+// MARK: - Google Calendar (EventKit) - twin of the Android CalendarBridge
 
 /// EventKit-backed calendar bridge. Method names and payload shapes mirror
 /// `CalendarBridge.kt` so the Dart layer is platform-agnostic.
@@ -177,9 +177,19 @@ final class CalendarBridge {
       ?? startMillis + 7 * 24 * 60 * 60 * 1000
     let start = Date(timeIntervalSince1970: startMillis / 1000)
     let end = Date(timeIntervalSince1970: endMillis / 1000)
-    let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+    let calendars = store.calendars(for: .event).filter {
+      $0.allowsContentModifications && $0.type != .birthday && $0.type != .subscription
+    }
+    if calendars.isEmpty { return [] }
+    let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)
     return store.events(matching: predicate)
-      .filter { $0.status != .canceled }
+      .filter { event in
+        guard event.status != .canceled, !event.isAllDay else { return false }
+        let declined = event.attendees?.contains {
+          $0.isCurrentUser && $0.participantStatus == .declined
+        } ?? false
+        return !declined
+      }
       .sorted { $0.startDate < $1.startDate }
       .map { event in
         [
@@ -256,7 +266,7 @@ final class CalendarBridge {
 // MARK: - Live calendar observer (EKEventStoreChanged)
 
 /// Notifies Dart when the calendar store changes (debounced), so reminders
-/// re-arm within seconds while the app is alive — the twin of CalendarWatcher.kt.
+/// re-arm within seconds while the app is alive - the twin of CalendarWatcher.kt.
 final class CalendarWatcher {
   static let shared = CalendarWatcher()
   private var channel: FlutterMethodChannel?
@@ -299,7 +309,7 @@ final class CalendarWatcher {
 
 // MARK: - Background calendar sync (BGAppRefreshTask)
 
-/// Opportunistic background refresh — iOS decides when it runs (typically
+/// Opportunistic background refresh - iOS decides when it runs (typically
 /// every few hours, not a fixed 15-minute cadence). If the app process is
 /// alive it pokes the main engine; otherwise it boots a headless engine and
 /// runs the same `calendarSyncMain` entry point as Android.
@@ -320,7 +330,7 @@ final class CalendarBackgroundSync {
     do {
       try BGTaskScheduler.shared.submit(request)
     } catch {
-      // Background refresh unavailable (simulator, disabled in settings) —
+      // Background refresh unavailable (simulator, disabled in settings) -
       // the app-open refresh still covers the user.
     }
   }
@@ -330,10 +340,10 @@ final class CalendarBackgroundSync {
   }
 
   func handle(task: BGAppRefreshTask) {
-    // BG tasks are one-shot — re-arm for the next window immediately.
+    // BG tasks are one-shot - re-arm for the next window immediately.
     schedule()
 
-    // Process alive (suspended, not killed): the main engine is there — just
+    // Process alive (suspended, not killed): the main engine is there - just
     // poke it and let the Dart layer re-arm reminders.
     if let messenger = mainMessenger {
       FlutterMethodChannel(
@@ -378,7 +388,7 @@ final class CalendarBackgroundSync {
       self.headlessEngine = engine
       engine.run(withEntrypoint: "calendarSyncMain", libraryURI: nil)
 
-      // Safety net — never leave the BG task hanging.
+      // Safety net - never leave the BG task hanging.
       DispatchQueue.main.asyncAfter(deadline: .now() + 90) { [weak self] in
         if self?.headlessEngine != nil {
           self?.headlessEngine?.destroyContext()

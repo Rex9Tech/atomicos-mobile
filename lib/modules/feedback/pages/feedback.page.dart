@@ -8,7 +8,7 @@ import '../controllers/feedback.controller.dart';
 
 /// Full-screen feedback form.
 ///
-/// Was a bottom sheet — its keyboard handling was unreliable (closing the
+/// Was a bottom sheet - its keyboard handling was unreliable (closing the
 /// sheet could leave the IME floating over the next screen, and scrolling
 /// moved the close button off-screen). As a regular screen, back
 /// navigation + [KeyboardDismissObserver] give the keyboard its normal

@@ -14,7 +14,7 @@ import '../services/home.service.dart';
 /// Home-page lifecycle only: version reporting/update checks, the one-time
 /// notification permission prompt and the user's molecules refresh.
 ///
-/// The atoms list no longer lives here — Home renders the user's molecules
+/// The atoms list no longer lives here - Home renders the user's molecules
 /// and each molecule screen owns its own atom list ([MoleculeController]).
 class HomeController extends GetxController with WidgetsBindingObserver {
   final VersionService _version = Get.find<VersionService>();
@@ -37,13 +37,13 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       loadRecentAtoms();
       loadMeetings();
     });
-    // Best-effort telemetry — staggered so it doesn't compete for the first
+    // Best-effort telemetry - staggered so it doesn't compete for the first
     // socket while the workspace request is still in flight.
     Future<void>.delayed(const Duration(seconds: 3), reportUserVersion);
     // Ask for notification access on entry: the background-recording
     // notification (with its Pause/Stop controls) depends on it.
     Future<void>.delayed(const Duration(milliseconds: 900), _promptNotifications);
-    // First-run welcome — shown once ever, just after the notification prompt.
+    // First-run welcome - shown once ever, just after the notification prompt.
     Future<void>.delayed(
       const Duration(milliseconds: 1200),
       _maybeShowWelcomeIntro,
@@ -59,7 +59,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     if (_storage.getWelcomeIntroSeen()) return;
     if (Get.currentRoute == AppRoutes.welcomeIntro) return;
 
-    // Returning user logging in on a fresh install already has atoms — skip
+    // Returning user logging in on a fresh install already has atoms - skip
     // onboarding and persist the flag so they never see it.
     if (recentAtoms.isNotEmpty) {
       _storage.setWelcomeIntroSeen(true);
@@ -70,7 +70,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     AppRoutes.toWelcomeIntro();
   }
 
-  /// Prompts for notification permission once ever (persisted) — testers saw it
+  /// Prompts for notification permission once ever (persisted) - testers saw it
   /// on every launch. Skipped entirely when it is already granted.
   Future<void> _promptNotifications() async {
     final permissions = Get.find<PermissionService>();
@@ -135,7 +135,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     try {
       await _version.reportUserVersion(
         version: AppInfo.version,
-        buildNumber: AppInfo.versionCode,
+        buildNumber: AppInfo.buildNumberInt,
       );
     } catch (error) {
       debugPrint('Error: $error');
@@ -146,7 +146,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     try {
       final result = await _version.getCurrent(
         version: AppInfo.version,
-        buildNumber: AppInfo.versionCode,
+        buildNumber: AppInfo.buildNumberInt,
       );
       if (result.success && result.data != null) {
         final version = result.data!;
@@ -194,7 +194,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   /// Molecules the user expanded inline on home.
   final RxSet<String> expandedMolecules = <String>{}.obs;
 
-  /// First-page atoms per expanded molecule — lazily fetched on first
+  /// First-page atoms per expanded molecule - lazily fetched on first
   /// expand and kept fresh by socket atom events via
   /// [refreshExpandedMolecules].
   final RxMap<String, List<AtomModel>> moleculeAtoms =
@@ -234,7 +234,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Most recent atoms across the workspace — surfaced directly on Home so
+  /// Most recent atoms across the workspace - surfaced directly on Home so
   /// users can reopen their latest capture (including uncategorised atoms) in
   /// one tap without hunting inside molecules.
   final RxList<AtomModel> recentAtoms = <AtomModel>[].obs;
@@ -260,7 +260,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
   // ===== MEETINGS BLOCK (top of Home) =====
 
-  /// Block mode: 'upcoming' (Device Calendar) or 'past' (recorded meetings).
+  /// Block mode: 'upcoming' (Device Calendar) or 'previous' (recorded meetings).
   final RxString meetingsMode = 'upcoming'.obs;
 
   /// Upcoming events from the device calendar (payload items:
@@ -269,7 +269,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       <Map<String, dynamic>>[].obs;
 
   /// Recently finished meeting atoms (newest first).
-  final RxList<AtomModel> pastMeetings = <AtomModel>[].obs;
+  final RxList<AtomModel> previousMeetings = <AtomModel>[].obs;
 
   /// True while the upcoming fetch is in flight.
   final RxBool isLoadingUpcoming = false.obs;
@@ -279,10 +279,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
   void setMeetingsMode(String mode) => meetingsMode.value = mode;
 
-  /// Loads the meetings block: past from meeting atoms; upcoming from the
+  /// Loads the meetings block: previous from meeting atoms; upcoming from the
   /// native device calendar when permissions are granted.
   Future<void> loadMeetings() async {
-    await Future.wait([_loadPastMeetings(), _loadUpcomingMeetings()]);
+    await Future.wait([_loadPreviousMeetings(), _loadUpcomingMeetings()]);
   }
 
   /// Requests native device calendar permission and refreshes meetings + reminders.
@@ -301,14 +301,14 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _loadPastMeetings() async {
+  Future<void> _loadPreviousMeetings() async {
     try {
       final result = await _home.getAtoms(page: 1, limit: 5, source: 'meeting');
       if (result.success) {
-        pastMeetings.assignAll(result.records);
+        previousMeetings.assignAll(result.records);
       }
     } catch (error) {
-      debugPrint('🏠 [HomeController] past meetings error: $error');
+      debugPrint('🏠 [HomeController] previous meetings error: $error');
     }
   }
 
@@ -374,7 +374,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// The home surface became visible again — refresh silently so items that
+  /// The home surface became visible again - refresh silently so items that
   /// changed elsewhere are current even if a socket event was missed.
   Future<void> onHomeVisible() async {
     _categories.refresh();

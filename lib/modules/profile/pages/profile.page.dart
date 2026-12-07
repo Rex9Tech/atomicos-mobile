@@ -241,25 +241,12 @@ class _PhotoSourceSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(
-        left: Design.spacing.lg,
-        right: Design.spacing.lg,
-        top: Design.spacing.xl,
-        bottom: MediaQuery.of(context).viewInsets.bottom + Design.spacing.xxl,
-      ),
-      decoration: BoxDecoration(
-        color: context.colors.neumo,
-        boxShadow: context.colors.neumoShadow,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Design.spacing.radiusXLarge),
-        ),
-      ),
+    return AppBottomSheet(
+      avoidKeyboard: true,
+      crossAxisAlignment: CrossAxisAlignment.start,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const AppHandleBar(),
-          SizedBox(height: Design.spacing.lg),
           Align(
             alignment: Alignment.centerLeft,
             child: Text(

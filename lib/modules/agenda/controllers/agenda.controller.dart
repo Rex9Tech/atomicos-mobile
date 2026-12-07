@@ -15,7 +15,7 @@ class AgendaController extends GetxController {
 
   final RxString mode = 'upcoming'.obs;
   final RxList<Map<String, dynamic>> upcoming = <Map<String, dynamic>>[].obs;
-  final RxList<AtomModel> past = <AtomModel>[].obs;
+  final RxList<AtomModel> previous = <AtomModel>[].obs;
   final RxBool calendarConnected = false.obs;
   final RxBool isLoading = false.obs;
 
@@ -46,22 +46,22 @@ class AgendaController extends GetxController {
   Future<void> load() async {
     isLoading.value = true;
     try {
-      await Future.wait([_loadPast(), _loadUpcoming()]);
+      await Future.wait([_loadPrevious(), _loadUpcoming()]);
     } finally {
       isLoading.value = false;
     }
   }
 
-  Future<void> _loadPast() async {
+  Future<void> _loadPrevious() async {
     try {
       final result = await _home.getAtoms(
         page: 1,
         limit: 30,
         source: 'meeting',
       );
-      if (result.success) past.assignAll(result.records);
+      if (result.success) previous.assignAll(result.records);
     } catch (error) {
-      debugPrint('📅 [AgendaController] past error: $error');
+      debugPrint('📅 [AgendaController] previous error: $error');
     }
   }
 

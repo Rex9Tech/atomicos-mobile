@@ -85,7 +85,7 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: [
-        // Dimmed backdrop scrim — tapping anywhere outside collapses the dial.
+        // Dimmed backdrop scrim - tapping anywhere outside collapses the dial.
         IgnorePointer(
           ignoring: !_isOpen,
           child: GestureDetector(
@@ -253,58 +253,43 @@ class _SpeedDialActionItem extends StatelessWidget {
           ),
         );
       },
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
+      child: AppNeumoSurface(
+        radius: 999,
+        soft: true,
+        color: colors.neumo,
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: highlighted
-                    ? colors.primary.withValues(alpha: 0.55)
-                    : colors.border.withValues(alpha: 0.75),
-                width: highlighted ? 1.2 : 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: context.typo.labelMedium.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.22),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: context.typo.labelMedium.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: highlighted
-                        ? colors.primary
-                        : colors.primary.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
+              const SizedBox(width: 10),
+              AppNeumoSurface(
+                circle: true,
+                soft: true,
+                width: 36,
+                height: 36,
+                padding: EdgeInsets.zero,
+                depth: highlighted ? ENeumoDepth.raised : ENeumoDepth.inset,
+                gradient: highlighted ? colors.neumoPrimaryGradient() : null,
+                shadows: highlighted ? colors.neumoPrimaryShadowSoft : null,
+                child: Center(
                   child: Icon(
                     icon,
                     size: 18,
                     color: highlighted ? colors.onPrimary : colors.primary,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

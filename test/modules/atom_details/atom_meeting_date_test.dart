@@ -1,7 +1,7 @@
 // test/modules/atom_details/atom_meeting_date_test.dart
 //
-// The details meeting-date chip: dates save on the ATOM (server) — never the
-// device calendar — and clearing sends an explicit null.
+// The details meeting-date chip: dates save on the ATOM (server) - never the
+// device calendar - and clearing sends an explicit null.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/modules/atom_details/controllers/atom_details.controller.dart';

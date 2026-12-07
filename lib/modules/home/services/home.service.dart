@@ -16,7 +16,7 @@ class HomeService extends GetxService {
     _api = Get.find<ApiService>();
   }
 
-  /// GET /v1/atoms — recent list with optional search/filter/pagination.
+  /// GET /v1/atoms - recent list with optional search/filter/pagination.
   Future<PaginatedResponse<AtomModel>> getAtoms({
     int? page,
     int? limit,
@@ -48,7 +48,7 @@ class HomeService extends GetxService {
     );
   }
 
-  /// GET /v1/atoms/:id — single atom.
+  /// GET /v1/atoms/:id - single atom.
   Future<ApiResponse<AtomModel>> getAtom(String id) async {
     final response = await _api.get(
       ServerRoutes.atomDetail(id),
@@ -65,7 +65,7 @@ class HomeService extends GetxService {
     });
   }
 
-  /// POST /v1/atoms/:id/assets — attach an already-uploaded asset to the atom.
+  /// POST /v1/atoms/:id/assets - attach an already-uploaded asset to the atom.
   Future<ApiResponse<AtomAssetModel>> attachAsset({
     required String atomId,
     required String assetId,
@@ -87,7 +87,7 @@ class HomeService extends GetxService {
     });
   }
 
-  /// PUT /v1/atoms/:id — rename an atom.
+  /// PUT /v1/atoms/:id - rename an atom.
   Future<ApiResponse<AtomModel>> renameAtom({
     required String atomId,
     required String title,
@@ -108,7 +108,7 @@ class HomeService extends GetxService {
     });
   }
 
-  /// PUT /v1/atoms/:id — saves the atom's note (empty input clears it).
+  /// PUT /v1/atoms/:id - saves the atom's note (empty input clears it).
   Future<ApiResponse<AtomModel>> saveNote({
     required String atomId,
     required String note,
@@ -129,7 +129,7 @@ class HomeService extends GetxService {
     });
   }
 
-  /// GET /v1/atoms/:id/speaker-suggestions — AI-extracted speaker names/roles
+  /// GET /v1/atoms/:id/speaker-suggestions - AI-extracted speaker names/roles
   /// from the atom's transcript (cached server-side).
   Future<List<String>> getSpeakerSuggestions(String atomId) async {
     try {
@@ -151,7 +151,7 @@ class HomeService extends GetxService {
     }
   }
 
-  /// PUT /v1/atoms/:id — updates transcript segments (e.g., speaker renames).
+  /// PUT /v1/atoms/:id - updates transcript segments (e.g., speaker renames).
   Future<ApiResponse<AtomModel>> updateTranscriptSegments({
     required String atomId,
     required List<Map<String, dynamic>> segments,
@@ -172,7 +172,7 @@ class HomeService extends GetxService {
     });
   }
 
-  /// PUT /v1/atoms/:id — sets (or clears, with a null [categoryId]) this
+  /// PUT /v1/atoms/:id - sets (or clears, with a null [categoryId]) this
   /// atom's category. Explicit null is sent so the server sees the change.
   Future<ApiResponse<AtomModel>> setCategory({
     required String atomId,
@@ -194,7 +194,7 @@ class HomeService extends GetxService {
     });
   }
 
-  /// PUT /v1/atoms/:id — sets (or clears, with a null [meetingStartedAt])
+  /// PUT /v1/atoms/:id - sets (or clears, with a null [meetingStartedAt])
   /// this atom's meeting start date. Explicit null is sent so the server sees
   /// the clear; nothing touches the device calendar.
   Future<ApiResponse<AtomModel>> setMeetingDate({
@@ -217,7 +217,7 @@ class HomeService extends GetxService {
     });
   }
 
-  /// DELETE /v1/atoms/:id — soft-removes the atom from the user's library.
+  /// DELETE /v1/atoms/:id - soft-removes the atom from the user's library.
   Future<ApiResponse<dynamic>> deleteAtom(String atomId) async {
     final response = await _api.delete(
       ServerRoutes.atomDetail(atomId),

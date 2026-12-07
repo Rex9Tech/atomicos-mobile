@@ -388,7 +388,7 @@ void main() {
           const CategoryModel(id: 'mol-1', name: 'Work'),
         );
 
-        // One context at a time — a molecule replaces any pinned atom.
+        // One context at a time - a molecule replaces any pinned atom.
         expect(controller.contextAtom.value, isNull);
         expect(controller.contextMolecule.value?.id, 'mol-1');
 

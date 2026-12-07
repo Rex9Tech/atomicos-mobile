@@ -60,7 +60,7 @@ void main() async {
   await Get.find<MediaDownloadService>().initializeDownloader();
 
   // Best-effort boot steps. Each is time-boxed and guarded so a plugin that
-  // stalls or fails can NEVER block the first frame — a wedged init here
+  // stalls or fails can NEVER block the first frame - a wedged init here
   // white-screens the whole app (seen on MIUI: the media downloader's
   // foreground-service start never returning).
   Future<void> bootStep(
@@ -73,7 +73,7 @@ void main() async {
       await step().timeout(timeout);
       debugPrint('BOOT ok: $label (${sw.elapsedMilliseconds}ms)');
     } catch (e) {
-      debugPrint('BOOT skip: $label after ${sw.elapsedMilliseconds}ms — $e');
+      debugPrint('BOOT skip: $label after ${sw.elapsedMilliseconds}ms - $e');
     }
   }
 
@@ -90,7 +90,7 @@ void main() async {
 
   runApp(const MyApp());
 
-  // Media stack initializes after the first frame — downloads only start
+  // Media stack initializes after the first frame - downloads only start
   // from user actions, so nothing needs it earlier.
   await bootStep(
     'media-download-notifications',

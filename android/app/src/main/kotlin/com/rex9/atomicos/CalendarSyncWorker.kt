@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Periodic (~15 min) fallback for the calendar live sync: boots a headless
  * Flutter engine, runs the meeting-reminder refresh (`calendarSyncMain`), and
- * shuts the engine down. Skipped while the main engine is alive — the
+ * shuts the engine down. Skipped while the main engine is alive - the
  * in-process ContentObserver already handles calendar changes then.
  */
 class CalendarSyncWorker(

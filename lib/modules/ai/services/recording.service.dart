@@ -16,7 +16,7 @@ class RecordingService extends GetxService {
     _api = Get.find<ApiService>();
   }
 
-  /// POST /v1/recordings/:id/reprocess — re-runs the AI summary when it never
+  /// POST /v1/recordings/:id/reprocess - re-runs the AI summary when it never
   /// landed. Success/failure messages come from the server and are
   /// user-facing ("Summary is being generated again" / "Nothing to
   /// reprocess for this recording").
@@ -34,7 +34,7 @@ class RecordingService extends GetxService {
     );
   }
 
-  /// POST /v1/recordings — start a recording session.
+  /// POST /v1/recordings - start a recording session.
   Future<ApiResponse<RecordingModel>> start(String title) async {
     final response = await _api.post(
       ServerRoutes.recordings,
@@ -44,13 +44,13 @@ class RecordingService extends GetxService {
     return _parse(response);
   }
 
-  /// GET /v1/recordings/:id — poll status.
+  /// GET /v1/recordings/:id - poll status.
   Future<ApiResponse<RecordingModel>> getRecording(String id) async {
     final response = await _api.get(ServerRoutes.recordingDetail(id));
     return _parse(response);
   }
 
-  /// PUT /v1/recordings/:id — pause/resume/update.
+  /// PUT /v1/recordings/:id - pause/resume/update.
   Future<ApiResponse<RecordingModel>> updateRecording(
     String id, {
     String? status,
@@ -69,7 +69,7 @@ class RecordingService extends GetxService {
     return _parse(response);
   }
 
-  /// POST /v1/recordings/:id/finish — end and turn into an Atom. The live
+  /// POST /v1/recordings/:id/finish - end and turn into an Atom. The live
   /// transcript captured on the device (and any note) ride along so the atom
   /// is created with real content.
   Future<ApiResponse<RecordingModel>> finish(

@@ -12,7 +12,7 @@ import '../design.dart';
 /// - unselected: muted track with a soft ring, white knob.
 ///
 /// Note: flutter resolves `Switch.trackColor` (the WidgetStateProperty) with
-/// priority over `activeTrackColor`/`inactiveTrackColor` in EVERY state — a
+/// priority over `activeTrackColor`/`inactiveTrackColor` in EVERY state - a
 /// single `WidgetStateProperty.all(...)` would paint the selected track with
 /// the unselected color too (previous bug: border-gray track + default
 /// outline-gray knob on a white card = an invisible "blank" switch in light

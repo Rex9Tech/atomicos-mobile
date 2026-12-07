@@ -25,7 +25,7 @@ class PushNotificationService extends GetxService {
   bool _localNotificationsReady = false;
 
   /// Headless sync-isolate mode (see `background_calendar_sync.dart`): skips
-  /// OneSignal and listener setup — only local notifications are used there.
+  /// OneSignal and listener setup - only local notifications are used there.
   static bool backgroundMode = false;
 
   bool get isLocalNotificationsReady => _localNotificationsReady;
@@ -45,13 +45,13 @@ class PushNotificationService extends GetxService {
     _setupListeners();
   }
 
-  /// Local notifications + Live Activities — call once from app startup.
+  /// Local notifications + Live Activities - call once from app startup.
   Future<void> initializePlatform() async {
     await _initializeLocalNotifications();
     await _initializeLiveActivities();
   }
 
-  /// Local notifications only — used by the headless background sync isolate
+  /// Local notifications only - used by the headless background sync isolate
   /// (no Live Activities, no OneSignal there).
   Future<void> initializeLocalOnly() => _initializeLocalNotifications();
 
@@ -121,7 +121,7 @@ class PushNotificationService extends GetxService {
   Future<void> _initializeLocalNotifications() async {
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
-    // Do not auto-prompt on iOS — OneSignal.requestPermission() handles it
+    // Do not auto-prompt on iOS - OneSignal.requestPermission() handles it
     // after auth. Default DarwinInitializationSettings requests alert/badge/sound
     // and caused a duplicate system dialog on first install.
     const iosSettings = DarwinInitializationSettings(

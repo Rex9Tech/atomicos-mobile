@@ -1,8 +1,8 @@
 // test/modules/live_activity/live_activity_duration_test.dart
 //
-// Regression guards for the tester row "audio input — duration longer than the
+// Regression guards for the tester row "audio input - duration longer than the
 // file": every duration that accompanies a finished recording must come from
-// the CAPTURED FILE's real length — never the wall-clock timer, which runs
+// the CAPTURED FILE's real length - never the wall-clock timer, which runs
 // longer than the audio whenever background chunks get dropped.
 import 'dart:io';
 
@@ -67,7 +67,7 @@ void main() {
     } catch (_) {}
   });
 
-  /// Stub WAV of `dataBytes` audio bytes (44-byte header + payload) — the
+  /// Stub WAV of `dataBytes` audio bytes (44-byte header + payload) - the
   /// length math only needs real bytes on disk.
   File writeWav(int dataBytes) {
     final file = File('${dir.path}/rec.wav');
@@ -110,7 +110,7 @@ void main() {
       final uploads = Get.find<MediaUploadService>() as FakeMediaUploadService;
 
       // The file holds 7.5s of audio while the on-screen timer ran 11s
-      // (background chunks were dropped) — everything must record 8.
+      // (background chunks were dropped) - everything must record 8.
       final file = writeWav(bytesPerSecond * 7 + bytesPerSecond ~/ 2);
       speech.captureResultPath = file.path;
       recording.finishResponse = ApiResponse.success(

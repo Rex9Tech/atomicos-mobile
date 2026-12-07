@@ -1,7 +1,7 @@
 // test/modules/search/search_filter_test.dart
 //
-// The search screen's filter is the CURRENT USER's own category list — 'All'
-// plus live CategoryService entries — and selecting one filters the atom
+// The search screen's filter is the CURRENT USER's own category list - 'All'
+// plus live CategoryService entries - and selecting one filters the atom
 // query by `category_id`. (It used to be a hardcoded All/AtomOS/New/Personal
 // list with string-matching "filtering".)
 import 'package:flutter/material.dart';

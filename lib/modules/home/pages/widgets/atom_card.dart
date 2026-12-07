@@ -13,7 +13,7 @@ import '../../controllers/home.controller.dart';
 import '../../data/models/atom.model.dart';
 import '../../services/home.service.dart';
 
-/// Summary card for one atom — shared by Home and Search results.
+/// Summary card for one atom - shared by Home and Search results.
 ///
 /// Classic raised soft-UI: same clay as the page, extruded by the dual
 /// diagonal shadow pair. The source tag sits in a soft inset well.
@@ -142,55 +142,52 @@ class AtomCard extends StatelessWidget {
     final colors = context.colors;
 
     Get.bottomSheet<void>(
-      AppNeumoSurface(
-        margin: EdgeInsets.all(Design.spacing.sm),
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                atom.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.typo.labelLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+      AppBottomSheet(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              atom.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.typo.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              SizedBox(height: Design.spacing.md),
-              _QuickActionTile(
-                icon: Design.icons.molecule,
-                label: AppLocales.atom.setCategory.tr,
-                onTap: () async {
-                  Get.back();
-                  await _moveToMolecule();
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _QuickActionTile(
-                icon: Design.icons.edit,
-                label: AppLocales.common.rename.tr,
-                onTap: () async {
-                  Get.back();
-                  await _promptRename(context);
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _QuickActionTile(
-                icon: Design.icons.delete,
-                label: AppLocales.atom.deleteAtom.tr,
-                color: colors.error,
-                onTap: () async {
-                  Get.back();
-                  await _confirmDelete(context);
-                },
-              ),
-            ],
-          ),
+            ),
+            SizedBox(height: Design.spacing.md),
+            _QuickActionTile(
+              icon: Design.icons.molecule,
+              label: AppLocales.atom.setCategory.tr,
+              onTap: () async {
+                Get.back();
+                await _moveToMolecule();
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _QuickActionTile(
+              icon: Design.icons.edit,
+              label: AppLocales.common.rename.tr,
+              onTap: () async {
+                Get.back();
+                await _promptRename(context);
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _QuickActionTile(
+              icon: Design.icons.delete,
+              label: AppLocales.atom.deleteAtom.tr,
+              color: colors.error,
+              onTap: () async {
+                Get.back();
+                await _confirmDelete(context);
+              },
+            ),
+          ],
         ),
       ),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
     );
   }
 

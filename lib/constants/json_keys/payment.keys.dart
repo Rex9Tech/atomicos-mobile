@@ -22,7 +22,7 @@ class PaymentKeys {
   static const provider = 'provider';
   static const providerStripe = 'stripe';
   static const providerMyanmyanpay = 'myanmyanpay';
-  static const myanmyanpayEnabled = 'myanmyanpay_enabled';
+  static const myanmyanpayEnabled = 'payment.myanmyanpay_enabled';
   static const providerPaymentId = 'provider_payment_id';
   static const providerSubscriptionId = 'provider_subscription_id';
   static const providerPriceId = 'provider_price_id';
@@ -108,6 +108,11 @@ class PaymentKeys {
   static const couponTitle = 'coupon_title';
   static const userEmail = 'user_email';
   static const paymentId = 'payment_id';
+
+  // ===== Canonical Payment::Coupon::Metadata keys =====
+  static const syncError = 'sync_error';
+  static const failedAt = 'failed_at';
+  static const syncedAt = 'synced_at';
   static const paymentType = 'payment_type';
   static const originalAmount = 'original_amount';
   static const remainingAttempts = 'remaining_attempts';

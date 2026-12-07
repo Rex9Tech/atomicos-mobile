@@ -32,7 +32,7 @@ class LiveActivityController extends GetxController {
   final RecordingSessionService _background = Get.find<RecordingSessionService>();
   final SocketService _socket = Get.find<SocketService>();
 
-  /// Lazy — test setups that construct this controller without a storage
+  /// Lazy - test setups that construct this controller without a storage
   /// service still work; persistence is simply skipped there.
   StorageService? get _storage =>
       Get.isRegistered<StorageService>() ? Get.find<StorageService>() : null;
@@ -58,7 +58,7 @@ class LiveActivityController extends GetxController {
   final RxBool isTranscriptLive = false.obs;
 
   /// Whether live captions (and live STT) are on for this recording.
-  /// Always starts off each session — turning on asks for confirmation
+  /// Always starts off each session - turning on asks for confirmation
   /// because live transcription consumes credits.
   final RxBool captionsVisible = false.obs;
 
@@ -69,12 +69,12 @@ class LiveActivityController extends GetxController {
   Worker? _transcriptWorker;
   bool _started = false;
 
-  /// Bounds how long every teardown step of [finishRecording] may wait — a
+  /// Bounds how long every teardown step of [finishRecording] may wait - a
   /// stalled mic, socket or OEM plugin must never trap the user on the
   /// recording screen. Static so tests can shorten it.
   static Duration teardownTimeout = const Duration(seconds: 12);
 
-  /// How long the finish may wait on the audio upload before moving on — the
+  /// How long the finish may wait on the audio upload before moving on - the
   /// request keeps running in the background and the attach broadcasts when
   /// it lands. Static so tests can shorten it.
   static Duration uploadWaitTimeout = const Duration(seconds: 20);
@@ -92,7 +92,7 @@ class LiveActivityController extends GetxController {
   String get activeLanguageLabel =>
       recordingLanguageLabel(_speech.activeRecordingLanguage);
 
-  /// Completes after the next rendered frame — defers UI side effects that
+  /// Completes after the next rendered frame - defers UI side effects that
   /// would otherwise run while the page is still building (onInit).
   Future<void> _waitForPostFrame() {
     final completer = Completer<void>();
@@ -110,7 +110,7 @@ class LiveActivityController extends GetxController {
     );
     liveTranscript.value = '';
 
-    // Never restore a previous "on" — older builds defaulted on and persisted
+    // Never restore a previous "on" - older builds defaulted on and persisted
     // that choice, which skipped the credit confirm on the next meeting.
     captionsVisible.value = false;
     _storage?.setCaptionsVisible(false);
@@ -127,7 +127,7 @@ class LiveActivityController extends GetxController {
       return;
     }
 
-    // Unit tests have no dialog surface — treat as confirmed.
+    // Unit tests have no dialog surface - treat as confirmed.
     if (!Get.testMode) {
       final context = Get.context;
       if (context == null || !context.mounted) return;
@@ -271,7 +271,7 @@ class LiveActivityController extends GetxController {
       await _recording.updateRecording(
         id,
         status: 'paused',
-        // Report what's actually captured so far — the file, not the clock.
+        // Report what's actually captured so far - the file, not the clock.
         durationSecs:
             capturedAudioSeconds(_capturePath) ?? elapsedSeconds.value,
       );
@@ -308,7 +308,7 @@ class LiveActivityController extends GetxController {
     }
   }
 
-  /// Stages a picked file — kept separate from [pickAttachment] so tests can
+  /// Stages a picked file - kept separate from [pickAttachment] so tests can
   /// stage files without the platform picker.
   void stageAttachment({String? path, required String name}) {
     if (path == null || path.isEmpty) {
@@ -371,19 +371,19 @@ class LiveActivityController extends GetxController {
       // Best-effort teardown: every step is bounded so a stalled mic, socket
       // or OEM plugin can never wedge the finish (testers: "End does nothing,
       // can't exit"). On timeout the underlying step keeps running in the
-      // background — only the wait ends.
+      // background - only the wait ends.
       await _speech
           .stopListening()
           .timeout(teardownTimeout, onTimeout: () {});
       isTranscriptLive.value = false;
-      // The session is over — drop the foreground service (and its
+      // The session is over - drop the foreground service (and its
       // notification) now that the mic no longer needs background access.
       _speech.allowBackgroundListening = false;
       _socket.allowBackgroundReconnect = false;
       await _background.stop();
       // Closes the WAV so it can be uploaded.
       final audioPath = await _speech.finishCapture();
-      // Report the file's real length, not the timer — background chunks can
+      // Report the file's real length, not the timer - background chunks can
       // be dropped, which made the atom show more time than the audio
       // actually has.
       final capturedSecs = capturedAudioSeconds(audioPath);
@@ -411,7 +411,7 @@ class LiveActivityController extends GetxController {
         final atomId = result.data?.atomId ?? '';
         if (atomId.isNotEmpty) {
           if (audioPath != null) {
-            // A slow upload must not hold the screen hostage — the atom
+            // A slow upload must not hold the screen hostage - the atom
             // already exists, and the attach broadcasts when it lands so
             // atom details picks the audio up live.
             await _uploadAudio(
@@ -428,7 +428,7 @@ class LiveActivityController extends GetxController {
               attachments.toList(),
             ).timeout(uploadWaitTimeout, onTimeout: () {});
           }
-          // Ask which molecule the new atom belongs to — dismissing leaves it
+          // Ask which molecule the new atom belongs to - dismissing leaves it
           // uncategorized, and a failure here must never block the finish.
           try {
             final picked = await showMoleculePickerSheet();
@@ -438,7 +438,7 @@ class LiveActivityController extends GetxController {
             }
           } catch (_) {}
           // Return to Home while the recording processes in the background
-          // queue — the user gets notified once transcription & summary land.
+          // queue - the user gets notified once transcription & summary land.
           AppRoutes.toHome();
           AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
           return;
@@ -496,7 +496,7 @@ class LiveActivityController extends GetxController {
         filePath: path,
         filename: 'recording.wav',
         // Server asset TYPES are avatar|thumbnail|subtitle|tts|attachment|
-        // general — "audio" is a LISTING filter, not a type, and sends came
+        // general - "audio" is a LISTING filter, not a type, and sends came
         // back 422 (recording never attached). `general` is correct for
         // recording audio (format=audio is derived from the extension).
         type: AssetKeys.typeGeneral,
@@ -517,7 +517,7 @@ class LiveActivityController extends GetxController {
     }
   }
 
-  /// Uploads every staged attachment and attaches it to the finished atom —
+  /// Uploads every staged attachment and attaches it to the finished atom -
   /// the same upload → attach rail the recording audio rides. One failure
   /// never stops the rest.
   Future<void> _uploadAttachments(
@@ -558,7 +558,7 @@ class LiveActivityController extends GetxController {
       elapsedSeconds.value++;
       // Android can quietly refresh the ongoing FGS notification. On iOS,
       // flutter_foreground_task re-posts a UNNotification on every update and
-      // always presents it as .alert — so a 1s tick floods banners. Only push
+      // always presents it as .alert - so a 1s tick floods banners. Only push
       // elapsed text on Android; pause/resume still update both platforms.
       if (Platform.isAndroid) {
         unawaited(_background.markRunning(formattedElapsed));

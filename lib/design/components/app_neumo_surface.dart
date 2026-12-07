@@ -8,10 +8,10 @@ import '../design.dart';
 
 /// Depth direction of a soft-UI surface.
 enum ENeumoDepth {
-  /// Pushed out of the page — lifted by outer shadows.
+  /// Pushed out of the page - lifted by outer shadows.
   raised,
 
-  /// Pressed into the page — a well, lit from inside its own edges.
+  /// Pressed into the page - a well, lit from inside its own edges.
   inset,
 }
 
@@ -44,7 +44,7 @@ class AppNeumoSurface extends StatelessWidget {
   /// Corner radius; ignored when [circle] is true. Defaults to `radiusLarge`.
   final double? radius;
 
-  /// Paints a perfect circle — use for icon buttons and avatars.
+  /// Paints a perfect circle - use for icon buttons and avatars.
   final bool circle;
 
   final EdgeInsetsGeometry? padding;

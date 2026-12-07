@@ -1,6 +1,6 @@
 // integration_test/ask/ask_reentry_test.dart
 //
-// Reproduces the tester report: "open Ask Atomic, exit, re-enter — it gets
+// Reproduces the tester report: "open Ask Atomic, exit, re-enter - it gets
 // stuck on the same screen." Opens the ask page three times (in-app back,
 // system back, in-app back) and asserts it opens + the composer accepts text
 // every time.
@@ -30,10 +30,10 @@ void main() {
     await _dismissPermissionPrompt(tester);
 
     // Session bootstrap (not the behaviour under test): if the stored session
-    // is gone the app sits on the sign-in screen — sign in with the seed
+    // is gone the app sits on the sign-in screen - sign in with the seed
     // account so the re-entry checks can run.
     if (find.byType(HomePage).evaluate().isEmpty) {
-      debugPrint('🔑 SESSION_BOOTSTRAP — signing in as super@admin.com');
+      debugPrint('🔑 SESSION_BOOTSTRAP - signing in as super@admin.com');
       final auth = Get.find<AuthController>();
       auth.email.value = 'super@admin.com';
       auth.password.value = '111111';
@@ -56,7 +56,7 @@ void main() {
     await _dismissPermissionPrompt(tester);
 
     for (var round = 1; round <= 3; round++) {
-      debugPrint('▶▶ ROUND $round — route=${Get.currentRoute}');
+      debugPrint('▶▶ ROUND $round - route=${Get.currentRoute}');
 
       final ask = find.text('Ask Atom');
       expect(ask, findsWidgets, reason: 'home should offer Ask Atom (r$round)');
@@ -95,7 +95,7 @@ void main() {
         }
       }
 
-      // The composer must accept text — proves the page is interactive, not
+      // The composer must accept text - proves the page is interactive, not
       // a frozen screenshot.
       final pageCount = find.byType(AiPage).evaluate().length;
       final scoped = find.descendant(

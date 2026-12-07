@@ -80,7 +80,7 @@ class NotificationBell extends StatelessWidget {
 Future<void> showNotificationsSheet() async {
   final controller = Get.find<NotificationController>();
 
-  // Refresh in the background — the sheet renders instantly and updates live.
+  // Refresh in the background - the sheet renders instantly and updates live.
   controller.fetchNotifications(refresh: true);
 
   await Get.bottomSheet<void>(
@@ -99,32 +99,24 @@ class _NotificationsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppNeumoSurface(
-      margin: EdgeInsets.all(Design.spacing.sm),
-      radius: Design.spacing.radiusXLarge,
-      // Keep content clear of the raised neumo rim/shadow on both sides —
-      // without this, timestamps sit flush against the right edge.
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.lg,
-        Design.spacing.lg,
-        Design.spacing.lg,
-        Design.spacing.md,
-      ),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.68,
+    return AppBottomSheet(
+      maxHeightFraction: 0.72,
+      padding: EdgeInsets.zero,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.lg,
+              Design.spacing.sm,
+              Design.spacing.lg,
+              Design.spacing.md,
+            ),
+            child: _buildHeader(context),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildHeader(context),
-              SizedBox(height: Design.spacing.md),
-              Flexible(child: _buildBody(context)),
-            ],
-          ),
-        ),
+          Flexible(child: _buildBody(context)),
+        ],
       ),
     );
   }
@@ -224,15 +216,14 @@ class _NotificationsSheet extends StatelessWidget {
 
       final visible = items.take(_maxVisible).toList();
 
-      // clipBehavior.none + side padding so raised neumo shadows (offset ~5,
-      // blur ~12) are not chopped on the right/bottom — that clip is what made
-      // the trailing timestamp look flush against a "cut" card edge.
       return ListView.separated(
         shrinkWrap: true,
-        clipBehavior: Clip.none,
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.xs,
-          vertical: Design.spacing.xs,
+        physics: const ClampingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.lg,
+          Design.spacing.xs,
+          Design.spacing.lg,
+          Design.spacing.lg,
         ),
         itemCount: visible.length + 1,
         separatorBuilder: (_, index) => SizedBox(
@@ -299,7 +290,7 @@ class _NotificationRow extends StatelessWidget {
         Get.closeAllSnackbars();
         Get.back();
 
-        // Sign-in alerts are informational — mark read is the whole action.
+        // Sign-in alerts are informational - mark read is the whole action.
         if (item.link != null && item.link!.isNotEmpty && !item.isSignInAlert) {
           AppRoutes.handleDeepLink(item.link);
         }

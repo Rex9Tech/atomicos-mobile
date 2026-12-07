@@ -99,67 +99,64 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     if (atom == null) return;
 
     Get.bottomSheet<void>(
-      AppNeumoSurface(
-        margin: EdgeInsets.all(Design.spacing.sm),
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _SheetAction(
-                icon: Design.icons.edit,
-                label: AppLocales.common.rename.tr,
-                onTap: () {
-                  Get.back();
-                  _promptRename(context, atom);
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _SheetAction(
-                icon: Design.icons.category,
-                label: AppLocales.atom.setCategory.tr,
-                onTap: () {
-                  Get.back();
-                  _pickCategory(context, atom);
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _SheetAction(
-                icon: Design.icons.clipboard,
-                label: AppLocales.atom.copy.tr,
-                onTap: () {
-                  Get.back();
-                  _copyAtom(atom);
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _SheetAction(
-                icon: Design.icons.sparkles,
-                label: AppLocales.ai.askAboutThisAtom.tr,
-                onTap: () async {
-                  Get.back();
-                  await askWithNeuronPicker(
-                    atomId: atom.id,
-                    atomTitle: atom.title,
-                  );
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _SheetAction(
-                icon: Design.icons.delete,
-                label: AppLocales.atom.deleteAtom.tr,
-                destructive: true,
-                onTap: () {
-                  Get.back();
-                  _confirmDelete(context, atom);
-                },
-              ),
-            ],
-          ),
+      AppBottomSheet(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SheetAction(
+              icon: Design.icons.edit,
+              label: AppLocales.common.rename.tr,
+              onTap: () {
+                Get.back();
+                _promptRename(context, atom);
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _SheetAction(
+              icon: Design.icons.category,
+              label: AppLocales.atom.setCategory.tr,
+              onTap: () {
+                Get.back();
+                _pickCategory(context, atom);
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _SheetAction(
+              icon: Design.icons.clipboard,
+              label: AppLocales.atom.copy.tr,
+              onTap: () {
+                Get.back();
+                _copyAtom(atom);
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _SheetAction(
+              icon: Design.icons.sparkles,
+              label: AppLocales.ai.askAboutThisAtom.tr,
+              onTap: () async {
+                Get.back();
+                await askWithNeuronPicker(
+                  atomId: atom.id,
+                  atomTitle: atom.title,
+                );
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _SheetAction(
+              icon: Design.icons.delete,
+              label: AppLocales.atom.deleteAtom.tr,
+              destructive: true,
+              onTap: () {
+                Get.back();
+                _confirmDelete(context, atom);
+              },
+            ),
+          ],
         ),
       ),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
     );
   }
 
@@ -181,98 +178,91 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     final deleted = await controller.deleteAtom();
     if (!deleted) return;
 
-    // Keep the molecule screen fresh if it's open — the deleted atom may be
+    // Keep the molecule screen fresh if it's open - the deleted atom may be
     // shown on it.
     MoleculeController.active?.reload();
     Get.back();
     AppSnackbar.success(AppLocales.atom.deleted.tr);
   }
 
-  /// Category picker — 'No category' plus the current user's own list, with
+  /// Category picker - 'No category' plus the current user's own list, with
   /// the atom's current choice checked. Mirrors the create-flow picker.
   void _pickCategory(BuildContext context, AtomModel atom) {
     final categoryService = Get.find<CategoryService>();
 
     Get.bottomSheet<void>(
-      AppNeumoSurface(
-        margin: EdgeInsets.all(Design.spacing.sm),
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.6,
+      AppBottomSheet(
+        maxHeightFraction: 0.6,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              AppLocales.category.selectTitle.tr,
+              style: context.typo.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  AppLocales.category.selectTitle.tr,
-                  style: context.typo.labelLarge.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: Design.spacing.lg),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Obx(
-                      () => Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _SheetAction(
-                            icon: Design.icons.close,
-                            label: AppLocales.category.none.tr,
-                            selected: atom.categoryId == null,
-                            onTap: () async {
-                              Get.back();
-                              await controller.updateCategory(null);
-                            },
-                          ),
-                          for (final category
-                              in categoryService.categories) ...[
-                            SizedBox(height: Design.spacing.sm),
-                            _SheetAction(
-                              icon: Design.icons.category,
-                              label: category.name,
-                              selected: atom.categoryId == category.id,
-                              onTap: () async {
-                                Get.back();
-                                await controller.updateCategory(category.id);
-                              },
-                            ),
-                          ],
-                          if (categoryService.categories.isEmpty) ...[
-                            SizedBox(height: Design.spacing.md),
-                            Text(
-                              AppLocales.category.empty.tr,
-                              textAlign: TextAlign.center,
-                              style: context.typo.caption.copyWith(
-                                color: context.colors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ],
+            SizedBox(height: Design.spacing.lg),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Obx(
+                  () => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SheetAction(
+                        icon: Design.icons.close,
+                        label: AppLocales.category.none.tr,
+                        selected: atom.categoryId == null,
+                        onTap: () async {
+                          Get.back();
+                          await controller.updateCategory(null);
+                        },
                       ),
-                    ),
+                      for (final category
+                          in categoryService.categories) ...[
+                        SizedBox(height: Design.spacing.sm),
+                        _SheetAction(
+                          icon: Design.icons.category,
+                          label: category.name,
+                          selected: atom.categoryId == category.id,
+                          onTap: () async {
+                            Get.back();
+                            await controller.updateCategory(category.id);
+                          },
+                        ),
+                      ],
+                      if (categoryService.categories.isEmpty) ...[
+                        SizedBox(height: Design.spacing.md),
+                        Text(
+                          AppLocales.category.empty.tr,
+                          textAlign: TextAlign.center,
+                          style: context.typo.caption.copyWith(
+                            color: context.colors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
     );
   }
 
-  /// Tappable pill showing the atom's molecule — or a friendly prompt to
+  /// Tappable pill showing the atom's molecule - or a friendly prompt to
   /// assign one when uncategorized.
   Widget _buildCategoryChip(BuildContext context, AtomModel atom) {
     final categoryService = Get.find<CategoryService>();
 
     return Obx(() {
-      // Force a read on every build — byId short-circuits when categoryId
+      // Force a read on every build - byId short-circuits when categoryId
       // is null and would otherwise leave this Obx with no Rx dependency.
       final categories = categoryService.categories.toList();
       final id = atom.categoryId;
@@ -369,7 +359,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     );
   }
 
-  /// Shown while summary/transcript are still being generated — keeps the
+  /// Shown while summary/transcript are still being generated - keeps the
   /// page calm, transparent (with client-computed stage & ETA), and never empty.
   Widget _buildProcessingCard(BuildContext context) {
     final colors = context.colors;
@@ -458,7 +448,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     });
   }
 
-  /// Shown when background AI processing failed — keeps audio safe and gives
+  /// Shown when background AI processing failed - keeps audio safe and gives
   /// a one-tap retry instead of leaving the user staring at an empty state.
   Widget _buildFailedCard(BuildContext context) {
     final hasRecording = controller.atom.value?.recordingId != null;
@@ -486,7 +476,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   /// Shown when the summary never landed even though the recording finished
-  /// with a transcript — offers a one-tap retry.
+  /// with a transcript - offers a one-tap retry.
   Widget _buildSummaryPendingCard(BuildContext context) {
     return AppToneCard(
       title: AppLocales.atom.processingTitle.tr,
@@ -706,7 +696,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
   /// Tabs that actually have content, in canonical order:
   /// 0 Summary · 1 Transcript · 2 Note · 3 Assets. Empty Summary/Transcript
-  /// tabs are hidden — testers asked for note atoms to drop them.
+  /// tabs are hidden - testers asked for note atoms to drop them.
   List<int> _visibleTabIndexes(AtomModel atom) => [
     if (atom.summaryBlocks.isNotEmpty) 0,
     if (atom.transcriptSegments.isNotEmpty) 1,
@@ -1520,62 +1510,50 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   /// Chooser sheet so iOS and Android users can pick either from their
   /// Photo Library or from the system Files browser.
   void _showAddAssetSourceSheet(BuildContext context) {
-    final colors = context.colors;
-
     Get.bottomSheet(
-      AppNeumoSurface(
-        margin: EdgeInsets.all(Design.spacing.sm),
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.md),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  height: 4,
-                  width: 44,
-                  decoration: BoxDecoration(
-                    color: colors.border,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
+      AppBottomSheet(
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.lg,
+          Design.spacing.sm,
+          Design.spacing.lg,
+          Design.spacing.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              AppLocales.atom.addFiles.tr,
+              style: context.typo.headline4.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              SizedBox(height: Design.spacing.md),
-              Text(
-                AppLocales.atom.addFiles.tr,
-                style: context.typo.headline4.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: Design.spacing.md),
-              _buildAssetSourceOption(
-                context: context,
-                icon: Icons.photo_library_outlined,
-                title: AppLocales.atom.addFromPhotos.tr,
-                subtitle: AppLocales.atom.addFromPhotosSub.tr,
-                onTap: () {
-                  Get.back();
-                  controller.addAttachmentFromPhotos();
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _buildAssetSourceOption(
-                context: context,
-                icon: Design.icons.folder,
-                title: AppLocales.atom.addFromFiles.tr,
-                subtitle: AppLocales.atom.addFromFilesSub.tr,
-                onTap: () {
-                  Get.back();
-                  controller.addAttachmentFromFiles();
-                },
-              ),
-            ],
-          ),
+            ),
+            SizedBox(height: Design.spacing.md),
+            _buildAssetSourceOption(
+              context: context,
+              icon: Icons.photo_library_outlined,
+              title: AppLocales.atom.addFromPhotos.tr,
+              subtitle: AppLocales.atom.addFromPhotosSub.tr,
+              onTap: () {
+                Get.back();
+                controller.addAttachmentFromPhotos();
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _buildAssetSourceOption(
+              context: context,
+              icon: Design.icons.folder,
+              title: AppLocales.atom.addFromFiles.tr,
+              subtitle: AppLocales.atom.addFromFilesSub.tr,
+              onTap: () {
+                Get.back();
+                controller.addAttachmentFromFiles();
+              },
+            ),
+          ],
         ),
       ),
+      backgroundColor: Colors.transparent,
       isScrollControlled: true,
     );
   }
@@ -2160,7 +2138,7 @@ class _SheetAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// Shows a check instead of the chevron — used by the category picker.
+  /// Shows a check instead of the chevron - used by the category picker.
   final bool selected;
 
   /// Danger styling for destructive actions (delete).

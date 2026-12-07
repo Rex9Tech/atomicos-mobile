@@ -43,7 +43,7 @@ class MmpayCheckoutPage extends GetView<MmpayCheckoutController> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // MMQR mark — this is a national MMQR payment
+                    // MMQR mark - this is a national MMQR payment
                     Center(
                       child: Image.asset(
                         'assets/images/payments/mmqr.png',

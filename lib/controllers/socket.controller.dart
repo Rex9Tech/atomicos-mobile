@@ -112,7 +112,7 @@ class SocketController extends GetxController {
   }
 
   // ============================================================
-  // SNACKBAR — single source of truth for all socket toasts
+  // SNACKBAR - single source of truth for all socket toasts
   // ============================================================
 
   void _showSnackbar(
@@ -142,7 +142,7 @@ class SocketController extends GetxController {
         break;
 
       case EWsEventType.aiResponseReady:
-        // Tap was a no-op before — openNotificationRoom exists for this toast.
+        // Tap was a no-op before - openNotificationRoom exists for this toast.
         AppSnackbar.success(
           message,
           onTap: () => _openAiFromReadySnackbar(event),
@@ -208,7 +208,7 @@ class SocketController extends GetxController {
   }
 
   // ============================================================
-  // DISPATCH — per-controller data refresh / navigation
+  // DISPATCH - per-controller data refresh / navigation
   // ============================================================
 
   Future<void> _dispatch(SocketMessage event, EWsEventType eventType) async {
@@ -241,7 +241,7 @@ class SocketController extends GetxController {
     if (eventType == EWsEventType.atomUpdated ||
         eventType == EWsEventType.recordingCompleted ||
         eventType == EWsEventType.assetProcessed) {
-      // An open atom-details page reloads itself when ITS atom changes —
+      // An open atom-details page reloads itself when ITS atom changes -
       // audio processing finishing lands here, so summary/transcript appear
       // without leaving the page.
       final atomId = event.data?[AtomKeys.atomId]?.toString();
@@ -254,7 +254,7 @@ class SocketController extends GetxController {
       // The atom list now lives on the molecule screen; keep it fresh while
       // it is open (Home itself renders molecules, which don't change here).
       MoleculeController.active?.reload();
-      // Home's molecule cards show atom counts — keep them in step with the
+      // Home's molecule cards show atom counts - keep them in step with the
       // event that just changed an atom. Expanded molecules also reload
       // their inline atom rows.
       Get.find<CategoryService>().refresh();

@@ -5,7 +5,7 @@ allprojects {
     }
 }
 
-// NOTE: the old blanket JVM-17 forcing block was removed — Gradle 9.1's
+// NOTE: the old blanket JVM-17 forcing block was removed - Gradle 9.1's
 // stricter Kotlin DSL rejects the star-projected CommonExtension.apply{}
 // pattern, and the upstream toolchain (AGP 9.0.1 + Gradle 9.1 +
 // kotlin.jvm.target.validation.mode=warning) no longer needs it.

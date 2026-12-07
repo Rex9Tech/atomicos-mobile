@@ -9,10 +9,14 @@ import 'package:atomicos_mobile/constants/constants.dart';
 
 class SocketMessage {
   final String? id;
+  final String? notificationId;
   final String type;
   final String? title;
   final String? message;
   final String? link;
+  final String? operationId;
+  final String? operationType;
+  final String? operationStatus;
   final List<String>? clients;
   final Map<String, dynamic>? data;
   final String? createdAt;
@@ -20,10 +24,14 @@ class SocketMessage {
 
   SocketMessage({
     this.id,
+    this.notificationId,
     required this.type,
     this.title,
     this.message,
     this.link,
+    this.operationId,
+    this.operationType,
+    this.operationStatus,
     this.clients,
     this.data,
     this.createdAt,
@@ -33,10 +41,14 @@ class SocketMessage {
   factory SocketMessage.fromJson(Map<String, dynamic> json, {String? channel}) {
     return SocketMessage(
       id: json[ApiKeys.id]?.toString(),
+      notificationId: json[NotificationKeys.notificationId]?.toString(),
       type: json[SocketKeys.type]?.toString() ?? '',
       title: json[NotificationKeys.title]?.toString(),
       message: json[SocketKeys.message]?.toString(),
       link: json[NotificationKeys.link]?.toString(),
+      operationId: json[NotificationKeys.operationId]?.toString(),
+      operationType: json[NotificationKeys.operationType]?.toString(),
+      operationStatus: json[NotificationKeys.operationStatus]?.toString(),
       clients: json[NotificationKeys.clients] is List
           ? List<String>.from(json[NotificationKeys.clients] as List)
           : null,
@@ -60,7 +72,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   bool _isInBackground = false;
 
   /// While true, a dropped socket is reconnected even in the background and
-  /// the retries never give up — a live recording streams over this socket.
+  /// the retries never give up - a live recording streams over this socket.
   bool allowBackgroundReconnect = false;
 
   final StreamController<SocketMessage> _streamController =
@@ -86,7 +98,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   }
 
   // ============================================================
-  // APP LIFECYCLE — pause/resume reconnects around background events
+  // APP LIFECYCLE - pause/resume reconnects around background events
   // (e.g. Stripe checkout, Google auth, in-app browser)
   // ============================================================
 
@@ -96,7 +108,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       case AppLifecycleState.paused:
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
-        // App went to background — set flag so any _handleDone that fires
+        // App went to background - set flag so any _handleDone that fires
         // after this point (OS kills TCP asynchronously) won't schedule a
         // reconnect that times out while the browser is in the foreground.
         _isInBackground = true;
@@ -110,12 +122,12 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         }
         _reconnectTimer?.cancel();
         _reconnectTimer = null;
-        debugPrint('🔌 [SocketService] App backgrounded — reconnects paused');
+        debugPrint('🔌 [SocketService] App backgrounded - reconnects paused');
 
       case AppLifecycleState.resumed:
         _isInBackground = false;
         if (_token != null && !isConnected.value && !_isConnecting) {
-          debugPrint('🔌 [SocketService] App resumed — reconnecting...');
+          debugPrint('🔌 [SocketService] App resumed - reconnecting...');
           _reconnectAttempts = 0;
           connect(_token);
         }
@@ -214,7 +226,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _subscribed.clear();
   }
 
-  /// Full identifier strings per channel — remembers subscribe-time parameters
+  /// Full identifier strings per channel - remembers subscribe-time parameters
   /// (e.g. the STT language) so `perform`/`unsubscribe` reuse the SAME
   /// identifier Action Cable matched on subscribe.
   final Map<String, String> _identifiers = {};
@@ -337,7 +349,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         return;
       }
 
-      // Ping keepalive — silent
+      // Ping keepalive - silent
       if (frameType == 'ping') {
         return;
       }
@@ -380,7 +392,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         return;
       }
 
-      // Unknown frame — log it so we can debug
+      // Unknown frame - log it so we can debug
       debugPrint(
         '⚠️ [SocketService] Unhandled frame type=$frameType | raw=$raw',
       );
@@ -406,9 +418,9 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   void _scheduleReconnect() {
     if (_isInBackground && !allowBackgroundReconnect) {
       // WebSocket closed while app is backgrounded (e.g. Stripe checkout open).
-      // Don't try to reconnect — didChangeAppLifecycleState(resumed) will do it.
+      // Don't try to reconnect - didChangeAppLifecycleState(resumed) will do it.
       debugPrint(
-        '🔄 [SocketService] Skipping reconnect — app is in background',
+        '🔄 [SocketService] Skipping reconnect - app is in background',
       );
       return;
     }

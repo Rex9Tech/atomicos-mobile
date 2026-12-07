@@ -78,7 +78,7 @@ class ApiService extends GetConnect {
       if (showLoading) _showLoading();
       return await fn();
     } finally {
-      // Always rebalance when a show was requested — the show may have failed
+      // Always rebalance when a show was requested - the show may have failed
       // partway (e.g. an Rx write during a build phase), and it can already
       // have incremented the counter; leaking it leaves the app stuck behind
       // the blocking overlay forever.
@@ -259,7 +259,7 @@ class ApiService extends GetConnect {
     // The AtomicOS core returns auth fields inside `data` (e.g.
     // {user: {...}, token: "…"}, {otp_sent: true},
     // {remaining_attempts: …, cooldown_remaining: …}) while upstream-style
-    // callers read them from `meta`. Lift them so both contracts work —
+    // callers read them from `meta`. Lift them so both contracts work -
     // without this, password sign-in failed despite correct credentials
     // because `meta.token` was always null.
     if (data is Map) {
@@ -281,7 +281,7 @@ class ApiService extends GetConnect {
 
     // Single-record envelopes: our core wraps records as `{ <singular>: {…} }`
     // (auth adds siblings like `token`). Merge the inner map up so flat models
-    // (UserModel, AtomModel, …) parse directly — the pre-merge client
+    // (UserModel, AtomModel, …) parse directly - the pre-merge client
     // unwrapped these at call sites; merged upstream callers rely on this
     // parser instead.
     var recordData = data is Map ? flattenRecord(data) : null;
@@ -429,7 +429,7 @@ class ApiService extends GetConnect {
   }
 
   /// Parses a paginated collection response into [PaginatedResponse<T>],
-  /// reading `meta.pagination` — the app's Pagy-style envelope.
+  /// reading `meta.pagination` - the app's Pagy-style envelope.
   PaginatedResponse<T> parsePaginatedResponse<T>(
     Response response,
     T Function(Map<String, dynamic> data) fromJson,
@@ -452,7 +452,7 @@ class ApiService extends GetConnect {
         response.statusText ??
         HttpStatusMap.getMessage(statusCode);
 
-    // Items are JSON:API records (`{id, type, attributes}`) — flatten each one
+    // Items are JSON:API records (`{id, type, attributes}`) - flatten each one
     // (attributes merged + id lifted) exactly like the pre-merge
     // ApiHelper.parseList did; without this every model parsed empty (that was
     // the "atom cards show no text" bug).

@@ -3,7 +3,7 @@
 // Guards against raw keys leaking into the UI: every `AppLocales.*.tr` /
 // `.trParams` usage in lib/ must resolve to a key that exists in BOTH the
 // en_US and my_MM translation blocks. (Two batches of entries were silently
-// lost to crashed scripts before this test existed — testers saw
+// lost to crashed scripts before this test existed - testers saw
 // 'create.import' etc. instead of text.)
 import 'dart:io';
 

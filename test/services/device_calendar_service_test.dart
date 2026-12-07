@@ -2,7 +2,7 @@
 //
 // The device-calendar sync workflow: meetings are written through the native
 // CalendarContract bridge (mocked here), one event per atom, kept in sync on
-// later edits and removable — with the atom→event link persisted locally.
+// later edits and removable - with the atom→event link persisted locally.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -20,6 +20,7 @@ void main() {
   // Controllable fake of the native bridge.
   bool permissionGranted = true;
   List<Map<String, Object?>> calendars = [];
+  List<Map<String, Object?>> upcomingRawEvents = [];
   final List<MethodCall> calls = [];
   String? nextEventId;
 
@@ -33,6 +34,7 @@ void main() {
 
     permissionGranted = true;
     nextEventId = 'evt-100';
+    upcomingRawEvents = [];
     calendars = [
       {
         'id': '1',
@@ -62,6 +64,8 @@ void main() {
           return nextEventId;
         case 'deleteEvent':
           return true;
+        case 'listUpcomingEvents':
+          return upcomingRawEvents;
         default:
           return null;
       }
@@ -276,5 +280,41 @@ void main() {
 
     expect(revived.linkFor('atom-1')?.eventId, 'evt-100');
     expect(revived.linkFor('atom-1')?.date, DateTime(2026, 10, 5, 14));
+  });
+
+  test('upcomingEvents keeps timed meetings and excludes all-day or blank events',
+      () async {
+    final now = DateTime(2026, 12, 8, 9, 0);
+    upcomingRawEvents = [
+      {
+        'eventId': 'evt-holiday',
+        'calendarId': '2',
+        'title': 'Public Holiday',
+        'startMillis': now.millisecondsSinceEpoch,
+        'endMillis': now.add(const Duration(hours: 24)).millisecondsSinceEpoch,
+        'allDay': true,
+      },
+      {
+        'eventId': 'evt-blank',
+        'calendarId': '1',
+        'title': '   ',
+        'startMillis': now.millisecondsSinceEpoch,
+        'endMillis': now.add(const Duration(minutes: 30)).millisecondsSinceEpoch,
+        'allDay': false,
+      },
+      {
+        'eventId': 'evt-meeting',
+        'calendarId': '1',
+        'title': 'Product Sync',
+        'startMillis': now.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+        'endMillis': now.add(const Duration(hours: 2)).millisecondsSinceEpoch,
+        'allDay': false,
+      },
+    ];
+
+    final events = await service.upcomingEvents();
+
+    expect(events.map((e) => e.eventId), equals(['evt-meeting']));
+    expect(events.single.title, 'Product Sync');
   });
 }

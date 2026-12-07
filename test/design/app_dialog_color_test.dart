@@ -1,8 +1,8 @@
 // test/design/app_dialog_color_test.dart
 //
 // Regression guard for the "Enable notifications" dialog: ordinary confirm
-// actions render in Atomic Green (or the caller's explicit color) — never
-// the destructive red — and explicit action colors actually survive to the
+// actions render in Atomic Green (or the caller's explicit color) - never
+// the destructive red - and explicit action colors actually survive to the
 // rendered button (AppButton's text variant used to drop them, so every
 // dialog action fell back to a single default style).
 import 'package:flutter/material.dart';

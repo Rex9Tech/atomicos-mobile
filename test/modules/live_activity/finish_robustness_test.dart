@@ -34,7 +34,7 @@ class _FakeRecordingSessionService extends RecordingSessionService {
   Future<void> markPaused(String elapsed) async {}
 }
 
-/// stopListening never completes — simulates a stalled audio teardown.
+/// stopListening never completes - simulates a stalled audio teardown.
 class _HangingSpeechService extends FakeSpeechService {
   @override
   Future<void> stopListening() => Completer<void>().future;

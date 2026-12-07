@@ -1,7 +1,7 @@
 // test/services/meeting_reminder_service_test.dart
 //
 // Meeting alerts are configurable in Settings: on/off + how early the
-// reminder fires. The arming pass honours both — this covers the default
+// reminder fires. The arming pass honours both - this covers the default
 // lead, a lead change (re-arm) and switching alerts off (drop).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';

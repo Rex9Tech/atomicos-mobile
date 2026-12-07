@@ -10,7 +10,7 @@ import 'package:atomicos_mobile/services/storage.service.dart';
 
 /// First-run welcome: three quick cards that explain Atoms, Neurons and the
 /// AI workspace, then one guided action (record a meeting / write a note).
-/// Shown once per install — see HomeController._maybeShowWelcomeIntro.
+/// Shown once per install - see HomeController._maybeShowWelcomeIntro.
 class WelcomeIntroPage extends StatefulWidget {
   const WelcomeIntroPage({super.key});
 
@@ -32,7 +32,7 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
 
   /// Marks the intro as seen, closes it, then optionally continues into the
   /// guided action. Pop-first: GetX 4.7.3 swallows route pops while a snackbar
-  /// is open, but this page never shows one — pop before push none the less.
+  /// is open, but this page never shows one - pop before push none the less.
   void _finish({VoidCallback? then}) {
     Get.find<StorageService>().setWelcomeIntroSeen(true);
     final navigator = Get.key.currentState;
@@ -136,7 +136,7 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
 
             SizedBox(height: Design.spacing.md),
 
-            // Cards — horizontal padding lives inside each slide so PageView
+            // Cards - horizontal padding lives inside each slide so PageView
             // never clips left/right neumorphic shadows.
             Expanded(
               child: PageView(

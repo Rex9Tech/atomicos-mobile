@@ -31,7 +31,7 @@ class SettingPage extends GetView<SettingController> {
 
           SizedBox(height: Design.spacing.xl),
 
-          // 2. Integrations — Device Calendar + Meeting Alerts
+          // 2. Integrations - Device Calendar + Meeting Alerts
           _buildSectionHeader(context, AppLocales.setting.integrations.tr),
           _buildDeviceCalendarTile(context),
           SizedBox(height: Design.spacing.sm),
@@ -199,7 +199,7 @@ class SettingPage extends GetView<SettingController> {
     );
   }
 
-  /// Device Calendar connect — grants native calendar permission (Android
+  /// Device Calendar connect - grants native calendar permission (Android
   /// CalendarContract / iOS EventKit) or opens the native calendar app once
   /// permission is already granted.
   Widget _buildDeviceCalendarTile(BuildContext context) {
@@ -254,7 +254,7 @@ class SettingPage extends GetView<SettingController> {
     );
   }
 
-  /// Meeting alerts — on/off plus how early the reminder fires.
+  /// Meeting alerts - on/off plus how early the reminder fires.
   Widget _buildMeetingAlertsCard(BuildContext context) {
     return AppCard(
       borderRadius: Design.spacing.radiusLarge,

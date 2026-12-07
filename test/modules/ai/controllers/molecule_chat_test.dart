@@ -131,7 +131,7 @@ void main() {
     expect(
       controller.contextAtom.value?.id,
       'atom-1',
-      reason: 'the ask is about this atom — it must survive the room switch',
+      reason: 'the ask is about this atom - it must survive the room switch',
     );
     expect(controller.contextMolecule.value?.id, 'cat-1');
     expect(controller.currentRoomId.value, 'room-cat-1');

@@ -885,7 +885,7 @@ class FakeAiService extends AiService {
   ApiResponse<AiMessageModel>? chatResponse;
   ApiResponse<AiRoomModel>? createRoomResponse;
 
-  /// The most recent [createRoom] request — lets tests assert which molecule
+  /// The most recent [createRoom] request - lets tests assert which molecule
   /// a room was opened for.
   CreateRoomRequest? lastCreateRoomRequest;
   ApiResponse<AiRoomModel>? renameRoomResponse;
@@ -895,13 +895,13 @@ class FakeAiService extends AiService {
   /// Records the room id of the most recent [getHistory] call.
   String? lastHistoryRoomId;
 
-  /// The most recent [chat] request — lets tests assert the composed context.
+  /// The most recent [chat] request - lets tests assert the composed context.
   AiChatRequest? lastChatRequest;
 
   /// Total [getHistory] calls made.
   int historyCalls = 0;
 
-  /// When set, the FIRST [getHistory] call awaits this before returning —
+  /// When set, the FIRST [getHistory] call awaits this before returning -
   /// lets tests park an older request while a newer one completes.
   Completer<void>? delayFirstHistory;
 
@@ -1023,7 +1023,7 @@ class FakeHomeService extends GetxService implements HomeService {
   /// Every requested category id, in call order (filter assertions).
   final List<String?> requestedCategoryIds = [];
 
-  /// When true, [getAtoms] throws — exercises load-more failure paths.
+  /// When true, [getAtoms] throws - exercises load-more failure paths.
   bool throwOnGetAtoms = false;
 
   /// Every requested source, in call order (meetings-block assertions).
@@ -1200,7 +1200,7 @@ class FakeHomeService extends GetxService implements HomeService {
   /// Every atom id sent to [deleteAtom], in call order.
   final List<String> deletedAtomIds = [];
 
-  /// When true, [deleteAtom] throws — exercises the failure path.
+  /// When true, [deleteAtom] throws - exercises the failure path.
   bool throwOnDelete = false;
 
   @override
@@ -1216,7 +1216,7 @@ class FakeRecordingService extends GetxService implements RecordingService {
   int? lastUpdatedDurationSecs;
   int? lastFinishDurationSecs;
 
-  /// Response returned by [finish] — tests can point it at a specific atom.
+  /// Response returned by [finish] - tests can point it at a specific atom.
   ApiResponse<RecordingModel>? finishResponse;
 
   @override
@@ -1342,7 +1342,7 @@ class FakeSpeechService extends GetxService
   @override
   Future<bool> setLiveSttEnabled(bool enabled) async => enabled;
 
-  /// Path returned by [finishCapture] — tests set it to a real temp WAV file
+  /// Path returned by [finishCapture] - tests set it to a real temp WAV file
   /// so the captured-length logic can be exercised.
   String? captureResultPath;
 
@@ -1828,7 +1828,7 @@ class FakeProfileService extends ProfileService {
   }
 }
 
-/// Fake Category Service — in-memory taxonomy for chips / pickers / admin UI.
+/// Fake Category Service - in-memory taxonomy for chips / pickers / admin UI.
 class FakeCategoryService extends CategoryService {
   @override
   void onInit() {}

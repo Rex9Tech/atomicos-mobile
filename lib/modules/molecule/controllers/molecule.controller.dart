@@ -60,7 +60,7 @@ class MoleculeController extends GetxController {
   }
 
   /// Loads the molecule's first page of atoms, retrying transient cold-start
-  /// failures quietly — the same tolerance the old home list had.
+  /// failures quietly - the same tolerance the old home list had.
   Future<void> reload() async {
     if (moleculeId.isEmpty) {
       isLoading.value = false;
@@ -102,7 +102,7 @@ class MoleculeController extends GetxController {
     isLoading.value = false;
   }
 
-  /// Appends the next page — driven by infinite scroll. A failed page leaves
+  /// Appends the next page - driven by infinite scroll. A failed page leaves
   /// the list untouched so the next scroll retries.
   Future<void> loadMore() async {
     if (isLoading.value || isLoadingMore.value || !hasMore.value) return;

@@ -2,7 +2,7 @@
 //
 // Verifies the atom-details audio fix: the source recording must actually
 // PLAY. Regression it guards: just_audio_background requires every audio
-// source to carry a MediaItem tag — the screen used a plain `setUrl()`, so
+// source to carry a MediaItem tag - the screen used a plain `setUrl()`, so
 // playback died with "type 'Null' is not a subtype of type 'MediaItem'" and
 // the position stayed at 00:00.
 import 'package:flutter/material.dart';
@@ -31,9 +31,9 @@ void main() {
     }
 
     // Session bootstrap (not the behaviour under test): after a fresh install
-    // the app sits on the sign-in screen — use the seed admin account.
+    // the app sits on the sign-in screen - use the seed admin account.
     if (find.byType(HomePage).evaluate().isEmpty) {
-      debugPrint('🔑 SESSION_BOOTSTRAP — signing in as super@admin.com');
+      debugPrint('🔑 SESSION_BOOTSTRAP - signing in as super@admin.com');
       final auth = Get.find<AuthController>();
       auth.email.value = 'super@admin.com';
       auth.password.value = '111111';
@@ -89,7 +89,7 @@ void main() {
       reason: 'found an atom with a playable recording',
     );
 
-    // Play and watch the clock move — the actual regression check.
+    // Play and watch the clock move - the actual regression check.
     await controller!.togglePlayback();
     var advanced = false;
     for (var i = 0; i < 80; i++) {

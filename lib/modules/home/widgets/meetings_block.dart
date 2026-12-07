@@ -1,7 +1,7 @@
 // lib/modules/home/widgets/meetings_block.dart
 //
 // The Home meetings block: a "Next up" hero for the next Device Calendar
-// event, an Upcoming | Past toggle, and compact rows. Past rows are the
+// event, an Upcoming | Previous toggle, and compact rows. Previous rows are the
 // recorded meeting atoms; Upcoming comes from the device's native calendar
 // provider. See AgendaPage for the full day-grouped list.
 import 'package:flutter/material.dart';
@@ -80,7 +80,7 @@ DateTime? parseMeetingTime(dynamic value) {
   return DateTime.tryParse(raw)?.toLocal();
 }
 
-/// A single compact meeting row — reused by the Home block and the agenda.
+/// A single compact meeting row - reused by the Home block and the agenda.
 class MeetingRow extends StatelessWidget {
   const MeetingRow({
     super.key,
@@ -136,7 +136,7 @@ class MeetingRow extends StatelessWidget {
   }
 }
 
-/// Small state chip for past meetings: Summary ready / Processing.
+/// Small state chip for previous meetings: Summary ready / Processing.
 class MeetingStateChip extends StatelessWidget {
   const MeetingStateChip({super.key, required this.label, required this.ready});
 
@@ -176,21 +176,21 @@ class MeetingsBlock extends StatelessWidget {
     required this.onModeChanged,
     required this.calendarConnected,
     required this.upcoming,
-    required this.past,
+    required this.previous,
     required this.onSeeAll,
     required this.onConnect,
   });
 
-  /// 'upcoming' | 'past'
+  /// 'upcoming' | 'previous'
   final String mode;
   final ValueChanged<String> onModeChanged;
   final bool calendarConnected;
   final List<Map<String, dynamic>> upcoming;
-  final List<AtomModel> past;
+  final List<AtomModel> previous;
   final VoidCallback onSeeAll;
   final VoidCallback onConnect;
 
-  bool get _isUpcoming => mode != 'past';
+  bool get _isUpcoming => mode != 'previous';
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +229,7 @@ class MeetingsBlock extends StatelessWidget {
         SizedBox(height: Design.spacing.sm),
         MeetingsModeToggle(mode: mode, onChanged: onModeChanged),
         SizedBox(height: Design.spacing.md),
-        if (_isUpcoming) _buildUpcoming(context) else _buildPast(context),
+        if (_isUpcoming) _buildUpcoming(context) else _buildPrevious(context),
       ],
     );
   }
@@ -261,26 +261,26 @@ class MeetingsBlock extends StatelessWidget {
     );
   }
 
-  Widget _buildPast(BuildContext context) {
-    if (past.isEmpty) {
-      return _EmptyLine(text: AppLocales.home.noPastMeetings.tr);
+  Widget _buildPrevious(BuildContext context) {
+    if (previous.isEmpty) {
+      return _EmptyLine(text: AppLocales.home.noPreviousMeetings.tr);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < past.length && i < 3; i++) ...[
+        for (var i = 0; i < previous.length && i < 3; i++) ...[
           if (i > 0) SizedBox(height: Design.spacing.sm),
           MeetingRow(
-            title: past[i].title,
-            timeLabel: _pastTimeLabel(past[i]),
+            title: previous[i].title,
+            timeLabel: _previousTimeLabel(previous[i]),
             trailing: MeetingStateChip(
-              label: past[i].summaryBlocks.isNotEmpty
+              label: previous[i].summaryBlocks.isNotEmpty
                   ? AppLocales.home.summaryReady.tr
                   : AppLocales.home.processingShort.tr,
-              ready: past[i].summaryBlocks.isNotEmpty,
+              ready: previous[i].summaryBlocks.isNotEmpty,
             ),
-            onTap: () => AppRoutes.toAtomDetail(atomId: past[i].id),
+            onTap: () => AppRoutes.toAtomDetail(atomId: previous[i].id),
           ),
         ],
       ],
@@ -292,7 +292,7 @@ class MeetingsBlock extends StatelessWidget {
     return start == null ? '--:--' : meetingTimeLabel(start);
   }
 
-  String _pastTimeLabel(AtomModel atom) {
+  String _previousTimeLabel(AtomModel atom) {
     final time =
         parseMeetingTime(atom.meetingStartedAt) ??
         DateTime.tryParse(atom.createdAt)?.toLocal();
@@ -330,53 +330,21 @@ class MeetingsModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _TogglePill(
+    final activeMode = mode == 'previous' ? 'previous' : 'upcoming';
+
+    return AppTabBar<String>(
+      value: activeMode,
+      onChanged: onChanged,
+      items: [
+        AppTabItem(
+          value: 'upcoming',
           label: AppLocales.home.meetingsUpcoming.tr,
-          active: mode != 'past',
-          onTap: () => onChanged('upcoming'),
         ),
-        SizedBox(width: Design.spacing.sm),
-        _TogglePill(
-          label: AppLocales.home.meetingsPast.tr,
-          active: mode == 'past',
-          onTap: () => onChanged('past'),
+        AppTabItem(
+          value: 'previous',
+          label: AppLocales.home.meetingsPrevious.tr,
         ),
       ],
-    );
-  }
-}
-
-class _TogglePill extends StatelessWidget {
-  const _TogglePill({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return AppNeumoPressable(
-      onTap: onTap,
-      padding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.md,
-        vertical: Design.spacing.sm,
-      ),
-      radius: 999,
-      child: Text(
-        label,
-        style: context.typo.labelMedium.copyWith(
-          color: active ? colors.primary : colors.textSecondary,
-          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-        ),
-      ),
     );
   }
 }
@@ -391,7 +359,8 @@ class _NextUpHero extends StatefulWidget {
 }
 
 class _NextUpHeroState extends State<_NextUpHero> {
-  final StorageService _storage = Get.find<StorageService>();
+  final StorageService? _storage =
+      Get.isRegistered<StorageService>() ? Get.find<StorageService>() : null;
 
   String get _eventKey {
     final id = widget.event['id']?.toString() ?? '';
@@ -400,7 +369,7 @@ class _NextUpHeroState extends State<_NextUpHero> {
   }
 
   void _dismissMissedPrompt() {
-    _storage.dismissMissedMeeting(_eventKey);
+    _storage?.dismissMissedMeeting(_eventKey);
     setState(() {});
   }
 
@@ -414,7 +383,8 @@ class _NextUpHeroState extends State<_NextUpHero> {
     final now = DateTime.now();
     final isStarted = start != null && now.isAfter(start);
     final isMissedPromptVisible =
-        isStarted && !_storage.getDismissedMissedMeetings().contains(_eventKey);
+        isStarted &&
+        !(_storage?.getDismissedMissedMeetings().contains(_eventKey) ?? false);
 
     return AppNeumoSurface(
       padding: EdgeInsets.all(Design.spacing.lg),

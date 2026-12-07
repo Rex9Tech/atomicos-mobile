@@ -195,7 +195,7 @@ class AppDialog {
     final label = confirmLabel ?? AppLocales.setting.confirmDelete.tr;
     final cancelText = cancelLabel ?? AppLocales.common.cancel.tr;
     // The primary action reads as the app's green (Atomic Green) unless the
-    // caller asked for a destructive confirm — red is reserved for
+    // caller asked for a destructive confirm - red is reserved for
     // destructive/dangerous actions, never for ordinary actions like
     // "Enable" or "Open Settings".
     final actionColor = destructive

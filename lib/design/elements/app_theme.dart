@@ -106,7 +106,7 @@ ThemeData _buildLightTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      // Same clay as the page — soft-UI wells, not white Material fields.
+      // Same clay as the page - soft-UI wells, not white Material fields.
       fillColor: Design.colors.day.background,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
@@ -156,7 +156,7 @@ ThemeData _buildLightTheme() {
     bottomSheetTheme: const BottomSheetThemeData(
       // Neumo sheets paint their own same-tone container; the Material sheet
       // behind must be transparent (the default surface fill made every
-      // bottom sheet read near-white — tester report).
+      // bottom sheet read near-white - tester report).
       backgroundColor: Colors.transparent,
       modalBackgroundColor: Colors.transparent,
       elevation: 0,
@@ -265,7 +265,7 @@ ThemeData _buildDarkTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      // Same clay as the page — soft-UI wells, not light Material fields.
+      // Same clay as the page - soft-UI wells, not light Material fields.
       fillColor: Design.colors.night.background,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),

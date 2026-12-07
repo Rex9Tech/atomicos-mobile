@@ -190,7 +190,7 @@ void main() {
   });
 
   group('ApiService.parsePaginatedResponse', () {
-    test('flattens JSON:API items — regression: atom cards parsed empty', () {
+    test('flattens JSON:API items - regression: atom cards parsed empty', () {
       final response = Response(
         statusCode: 200,
         body: {
@@ -227,7 +227,7 @@ void main() {
   });
 
   group('ApiService.parseRecord single-record envelopes', () {
-    test('unwraps { user: {...}, token } — regression: empty profile', () {
+    test('unwraps { user: {...}, token } - regression: empty profile', () {
       final response = Response(
         statusCode: 200,
         body: {

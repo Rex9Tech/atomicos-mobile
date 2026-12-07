@@ -107,7 +107,7 @@ void main() {
     await controller.loadMore();
     expect(controller.atoms.length, 25);
 
-    // A refresh starts over from page 1 — the previously appended page must
+    // A refresh starts over from page 1 - the previously appended page must
     // not duplicate rows.
     await controller.reload();
 

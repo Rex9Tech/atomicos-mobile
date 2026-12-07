@@ -12,7 +12,7 @@ import 'package:atomicos_mobile/services/api.service.dart';
 /// Shared atom-category taxonomy.
 ///
 /// Everyone reads it (home chips, create-flow picker); only admins create or
-/// delete (via the settings → Categories screen). All calls are silent —
+/// delete (via the settings → Categories screen). All calls are silent -
 /// surfaces render whatever is already loaded and refresh in place.
 class CategoryService extends GetxService {
   late final ApiService _api;
@@ -28,7 +28,7 @@ class CategoryService extends GetxService {
     _api = Get.find<ApiService>();
   }
 
-  /// True while the framework is building/laying out the current frame — Rx
+  /// True while the framework is building/laying out the current frame - Rx
   /// writes are not allowed then.
   bool get _inBuildPhase {
     final phase = WidgetsBinding.instance.schedulerPhase;
@@ -51,11 +51,11 @@ class CategoryService extends GetxService {
     );
   }
 
-  /// Silent refresh into [categories] — chips keep their last state on failure.
+  /// Silent refresh into [categories] - chips keep their last state on failure.
   ///
   /// Callers include route `onInit`s (they run while the page is still
   /// building), and the first Rx write here would throw "markNeedsBuild
-  /// during build" — defer to after the frame in that case.
+  /// during build" - defer to after the frame in that case.
   Future<void> refresh() async {
     if (isLoading.value) return;
     if (_inBuildPhase) {
@@ -90,7 +90,7 @@ class CategoryService extends GetxService {
     return null;
   }
 
-  /// GET /v1/users/current/iam — gates the admin-only management screen.
+  /// GET /v1/users/current/iam - gates the admin-only management screen.
   /// Cached: subsequent calls are no-ops unless [force] is set.
   bool _iamLoaded = false;
   Future<void> loadIam({bool force = false}) async {
@@ -111,7 +111,7 @@ class CategoryService extends GetxService {
     }
   }
 
-  /// POST /v1/categories — the CURRENT USER's own list (every user manages
+  /// POST /v1/categories - the CURRENT USER's own list (every user manages
   /// their own; no admin gate).
   Future<ApiResponse<CategoryModel>> create(String name) async {
     final response = await _api.post(

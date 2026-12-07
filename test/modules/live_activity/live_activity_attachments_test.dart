@@ -1,7 +1,7 @@
 // test/modules/live_activity/live_activity_attachments_test.dart
 //
 // Recording-sheet attachments: files staged while recording must survive the
-// session — each one is uploaded and attached to the atom the finish creates,
+// session - each one is uploaded and attached to the atom the finish creates,
 // riding the same upload → attach rail as the captured audio.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';

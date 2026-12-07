@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 /// Hides the on-screen keyboard whenever navigation changes the screen.
 ///
-/// The IME only goes away when the focused field gives up focus — screens
+/// The IME only goes away when the focused field gives up focus - screens
 /// that pushed or popped routes while a field was focused used to leave the
 /// keyboard floating over the next screen (tester report: "navigating away
 /// does not dismiss the keyboard; it remains visible and appears stuck over

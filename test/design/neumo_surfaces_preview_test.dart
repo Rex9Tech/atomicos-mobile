@@ -1,4 +1,4 @@
-// TEMP preview harness — renders affected popup surfaces to goldens so the
+// TEMP preview harness - renders affected popup surfaces to goldens so the
 // visual result can be reviewed. Not part of the permanent suite; delete
 // after review.
 import 'package:flutter/material.dart';

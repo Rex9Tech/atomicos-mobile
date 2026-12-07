@@ -239,7 +239,7 @@ void main() {
       expect(task.group, MediaUploadConstants.uploadTaskGroup);
       expect(task.displayName, 'Voice recording');
 
-      // Uploading and completion intentionally have no system notification —
+      // Uploading and completion intentionally have no system notification -
       // processing state is surfaced in-app and the backend sends a push
       // notification on completion. Only failures notify so the user can retry.
       final config = fakeTransport.notificationConfigs.single;

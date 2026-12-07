@@ -297,7 +297,7 @@ class _MoleculePageState extends State<MoleculePage> {
     );
   }
 
-  /// Hands the whole neuron — every atom inside it — to the AI.
+  /// Hands the whole neuron - every atom inside it - to the AI.
   Widget _buildBottomDock(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../design.dart';
 
-/// Raised neumorphic surface — formerly the frosted-glass card.
+/// Raised neumorphic surface - formerly the frosted-glass card.
 class AppGlassCard extends StatelessWidget {
   const AppGlassCard({
     super.key,

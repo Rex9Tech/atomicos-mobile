@@ -17,9 +17,9 @@ enum LoadingSize {
 }
 
 /// Loading animation variants.
-/// - [circular] — OS-adaptive spinner (default for global overlay & general use)
-/// - [dots]     — Animated 3-dot bounce (used in AI thinking bubble)
-/// - [pulse]    — Radial pulse glow (used on Splash screen)
+/// - [circular] - OS-adaptive spinner (default for global overlay & general use)
+/// - [dots]     - Animated 3-dot bounce (used in AI thinking bubble)
+/// - [pulse]    - Radial pulse glow (used on Splash screen)
 enum LoadingType { circular, dots, pulse }
 
 // ===== WIDGET =====
@@ -54,7 +54,7 @@ class AppLoading extends StatelessWidget {
     _activeOverlayCount++;
     _applyState(() {
       // A matching hide may already have run (request finished before the
-      // deferred retry below) — never resurrect a cleared overlay.
+      // deferred retry below) - never resurrect a cleared overlay.
       if (_activeOverlayCount <= 0) return;
       globalLoadingMessage.value = message;
       isGlobalLoading.value = true;
@@ -68,7 +68,7 @@ class AppLoading extends StatelessWidget {
     if (_activeOverlayCount <= 0) {
       _activeOverlayCount = 0;
       _applyState(() {
-        // A newer show is active — keep its overlay up.
+        // A newer show is active - keep its overlay up.
         if (_activeOverlayCount > 0) return;
         isGlobalLoading.value = false;
         globalLoadingMessage.value = null;
@@ -104,7 +104,7 @@ class AppLoading extends StatelessWidget {
   /// escape. Setting an Rx during a build phase trips flutter's
   /// "markNeedsBuild during build" guard; if that happens the same (guarded)
   /// update is retried after the frame, so the counter and the overlay can
-  /// never wedge apart — a stuck overlay blocks the whole app.
+  /// never wedge apart - a stuck overlay blocks the whole app.
   static void _applyState(VoidCallback apply) {
     try {
       apply();

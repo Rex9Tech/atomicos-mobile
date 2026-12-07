@@ -1,7 +1,7 @@
 // test/locales/hardcoded_strings_guard_test.dart
 //
 // Guards against user-facing English (or Burmese) literals sneaking back into
-// widgets and controllers — the "mixed language" complaint (Nov 2026).
+// widgets and controllers - the "mixed language" complaint (Nov 2026).
 // Every AppSnackbar/AppDialog message and key widget params must go through
 // AppLocales.*.tr. Brand names and product nouns are explicitly allow-listed.
 import 'dart:io';

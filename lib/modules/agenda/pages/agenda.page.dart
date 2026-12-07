@@ -11,7 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../home/widgets/meetings_block.dart';
 import '../controllers/agenda.controller.dart';
 
-/// Day-grouped meetings agenda: Upcoming (Device Calendar) | Past (recorded).
+/// Day-grouped meetings agenda: Upcoming (Device Calendar) | Previous (recorded).
 class AgendaPage extends GetView<AgendaController> {
   const AgendaPage({super.key});
 
@@ -24,22 +24,30 @@ class AgendaPage extends GetView<AgendaController> {
       showBackButton: true,
       showTimeZone: false,
       backgroundColor: colors.background,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Obx(
-            () => MeetingsModeToggle(
-              mode: controller.mode.value,
-              onChanged: controller.setMode,
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.sm,
+              Design.spacing.screenPadding,
+              Design.spacing.md,
+            ),
+            child: Obx(
+              () => MeetingsModeToggle(
+                mode: controller.mode.value,
+                onChanged: controller.setMode,
+              ),
             ),
           ),
-          SizedBox(height: Design.spacing.md),
           Expanded(
             child: Obx(() {
               final mode = controller.mode.value;
               final rows = <Widget>[];
-              if (mode == 'past') {
-                _groupPast(context, rows);
+              if (mode == 'previous') {
+                _groupPrevious(context, rows);
               } else {
                 _groupUpcoming(context, rows);
               }
@@ -47,7 +55,7 @@ class AgendaPage extends GetView<AgendaController> {
                 return const AppSkeletonList(itemCount: 4, itemHeight: 72);
               }
               if (rows.isEmpty) {
-                if (mode != 'past' && !controller.calendarConnected.value) {
+                if (mode != 'previous' && !controller.calendarConnected.value) {
                   rows.add(
                     Padding(
                       padding: EdgeInsets.only(top: Design.spacing.md),
@@ -80,8 +88,8 @@ class AgendaPage extends GetView<AgendaController> {
                     Padding(
                       padding: EdgeInsets.only(top: Design.spacing.xl),
                       child: Text(
-                        mode == 'past'
-                            ? AppLocales.home.noPastMeetings.tr
+                        mode == 'previous'
+                            ? AppLocales.home.noPreviousMeetings.tr
                             : AppLocales.home.noUpcomingMeetings.tr,
                         textAlign: TextAlign.center,
                         style: context.typo.bodyMedium.copyWith(
@@ -96,9 +104,13 @@ class AgendaPage extends GetView<AgendaController> {
                 onRefresh: controller.load,
                 color: colors.primary,
                 child: ListView(
-                  clipBehavior: Clip.hardEdge,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.only(bottom: Design.spacing.xxl),
+                  padding: EdgeInsets.fromLTRB(
+                    Design.spacing.screenPadding,
+                    Design.spacing.xs,
+                    Design.spacing.screenPadding,
+                    Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+                  ),
                   children: rows,
                 ),
               );
@@ -147,9 +159,9 @@ class AgendaPage extends GetView<AgendaController> {
     }
   }
 
-  void _groupPast(BuildContext context, List<Widget> rows) {
+  void _groupPrevious(BuildContext context, List<Widget> rows) {
     String? last;
-    for (final atom in controller.past) {
+    for (final atom in controller.previous) {
       final time =
           parseMeetingTime(atom.meetingStartedAt) ??
           DateTime.tryParse(atom.createdAt)?.toLocal();
@@ -193,12 +205,12 @@ class AgendaPage extends GetView<AgendaController> {
     rows.add(
       Padding(
         padding: EdgeInsets.only(
-          top: rows.isEmpty ? 0 : Design.spacing.lg,
-          bottom: Design.spacing.xs,
+          top: rows.isEmpty ? Design.spacing.xs : Design.spacing.lg,
+          bottom: Design.spacing.sm,
         ),
         child: Text(
           label,
-          style: context.typo.labelMedium.copyWith(
+          style: context.typo.labelLarge.copyWith(
             color: context.colors.textSecondary,
             fontWeight: FontWeight.w700,
           ),

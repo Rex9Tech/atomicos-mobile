@@ -47,7 +47,7 @@ class AppTranslations extends Translations {
       // Auth Initial
       AppLocales.auth.initial.title: 'Welcome to AtomicOS',
       AppLocales.auth.initial.subtitle:
-          'Capture meetings, notes, and ideas — effortlessly organised',
+          'Capture meetings, notes, and ideas - effortlessly organised',
       AppLocales.auth.initial.continueWithGoogle: 'Continue with Google',
       AppLocales.auth.initial.or: 'or',
       AppLocales.auth.initial.emailHelper:
@@ -188,7 +188,7 @@ class AppTranslations extends Translations {
       AppLocales.ai.sourceAtomSub: 'Ask about one of your atoms',
       AppLocales.ai.usingAsContext: 'Using "@name" as context',
       AppLocales.ai.usingMoleculeAsContext:
-          'Using "@name" — every atom in it — as context',
+          'Using "@name" - every atom in it - as context',
       AppLocales.ai.selected: 'Selected',
       AppLocales.ai.processing: 'AI is thinking...',
       AppLocales.ai.clearHistory: 'Clear History',
@@ -220,7 +220,7 @@ class AppTranslations extends Translations {
       AppLocales.feedback.rateExperience: 'Rate your experience (1 - 10)',
       AppLocales.feedback.tellUsMore: "What's on your mind?",
       AppLocales.feedback.placeholder:
-          'Tell us anything — bugs, suggestions, questions, or ideas. We triage automatically!',
+          'Tell us anything - bugs, suggestions, questions, or ideas. We triage automatically!',
       AppLocales.feedback.submit: 'Send Feedback',
       AppLocales.feedback.submitting: 'Submitting...',
       AppLocales.feedback.successMessage: 'Thank you for your feedback!',
@@ -379,7 +379,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.processingEtaMins: '~@mins min remaining',
       AppLocales.atom.processingEtaSoon: 'Wrapping up soon',
       AppLocales.atom.processingSafeToLeave:
-          'Feel free to leave — we’ll notify you as soon as your summary is ready.',
+          'Feel free to leave - we’ll notify you as soon as your summary is ready.',
       AppLocales.atom.failedTitle: 'Processing couldn’t finish',
       AppLocales.atom.failedSub:
           'Your audio is safe. Tap Retry to run AI transcription and summary again.',
@@ -450,7 +450,7 @@ class AppTranslations extends Translations {
           'Every meeting, note, link or file you bring in becomes an Atom. Find them all on Home.',
       AppLocales.welcome.step2Title: 'Neurons keep Atoms together',
       AppLocales.welcome.step2Body:
-          'Group related Atoms into a Neuron so you can find them fast — and ask AI across all of them.',
+          'Group related Atoms into a Neuron so you can find them fast - and ask AI across all of them.',
       AppLocales.welcome.step3Title: 'Ask your AI anything',
       AppLocales.welcome.step3Body:
           'Open any Neuron and ask questions across everything inside it. Your AI grows as your Atoms do.',
@@ -472,12 +472,12 @@ class AppTranslations extends Translations {
       AppLocales.calendar.connectAction: 'Allow Access',
       AppLocales.calendar.notNow: 'Not now',
       AppLocales.calendar.storeOpened:
-          'Opening Settings — enable Calendar access, then come back.',
+          'Opening Settings - enable Calendar access, then come back.',
       AppLocales.calendar.appOpened: 'Calendar opened',
       AppLocales.calendar.connectDone:
-          'Calendar connected — @count upcoming meeting reminders armed',
+          'Calendar connected - @count upcoming meeting reminders armed',
       AppLocales.calendar.permissionDenied:
-          'Calendar access was denied — enable it in system Settings to see upcoming meetings.',
+          'Calendar access was denied - enable it in system Settings to see upcoming meetings.',
       AppLocales.calendar.connectFailed: 'Could not enable calendar access',
       AppLocales.calendar.reminderTitle: 'Meeting soon',
       AppLocales.calendar.reminderBody: '@title starts at @time',
@@ -488,7 +488,7 @@ class AppTranslations extends Translations {
       AppLocales.calendar.nextMeetingEventDescription:
           'Scheduled from an AtomicOS meeting summary.',
       AppLocales.calendar.nextMeetingAdded:
-          'Next meeting added to your calendar — @date',
+          'Next meeting added to your calendar - @date',
       AppLocales.calendar.nextMeetingConnectMessage:
           'This summary mentions a next meeting on @date. Allow calendar access to add it automatically.',
 
@@ -592,9 +592,9 @@ class AppTranslations extends Translations {
           'Create an atom first, then attach it as context.',
       AppLocales.ai.chooseMolecule: 'Choose a neuron',
       AppLocales.ai.chooseMoleculeSub:
-          'Pick one of your neurons — AtomicOS will be aware of every atom inside it.',
+          'Pick one of your neurons - AtomicOS will be aware of every atom inside it.',
       AppLocales.ai.noMoleculesHere:
-          'No neurons yet — create one to get started.',
+          'No neurons yet - create one to get started.',
       AppLocales.ai.workWithAnswer: 'Work with this answer',
       AppLocales.ai.runActionHint:
           'Run an action to generate a backend response preview.',
@@ -634,7 +634,7 @@ class AppTranslations extends Translations {
       AppLocales.category.empty: 'No neurons yet',
       AppLocales.category.deleteTitle: 'Delete neuron',
       AppLocales.category.deleteMessage:
-          'Atoms keep their content — they only lose this neuron.',
+          'Atoms keep their content - they only lose this neuron.',
       AppLocales.category.created: 'Neuron added',
       AppLocales.category.deleted: 'Neuron deleted',
       AppLocales.category.quickAdd: 'New',
@@ -702,11 +702,11 @@ class AppTranslations extends Translations {
       AppLocales.recording.captionsEnableConfirm: 'Enable',
       AppLocales.recording.captionsTurnOn: 'Enable live captions',
       AppLocales.recording.transcriptOffline:
-          'Live transcript is offline — reconnect to stream it.',
+          'Live transcript is offline - reconnect to stream it.',
       AppLocales.recording.transcriptMicNeeded:
           'Microphone permission is needed for the live transcript.',
       AppLocales.recording.transcriptOfflineRecording:
-          'Live transcript is offline — the audio is still being recorded.',
+          'Live transcript is offline - the audio is still being recorded.',
       AppLocales.recording.transcriptUnavailable:
           'Live transcript is unavailable right now.',
 
@@ -775,6 +775,12 @@ class AppTranslations extends Translations {
           'USD payments are coming soon. Please pay in MMK for now.',
       AppLocales.payment.supportedApps: 'Supported payment apps',
       AppLocales.payment.creditsLeft: 'You have @count credits left',
+      AppLocales.payment.savePercent: 'Save @amount (@percent% off)',
+      AppLocales.payment.manageAppStoreRenewal:
+          'Manage renewal in App Store settings.',
+      AppLocales.payment.manageGooglePlayRenewal:
+          'Manage renewal in Google Play settings.',
+      AppLocales.payment.activeStatusBanner: '@name · @status',
       AppLocales.ai.sourcePhotoSub: 'Attach a photo',
       AppLocales.ai.sourceFilesSub: 'Attach a file',
       AppLocales.ai.attachedFile: 'Attached @name',
@@ -788,26 +794,26 @@ class AppTranslations extends Translations {
       // Meetings block (top of Home) + agenda.
       AppLocales.home.meetings: 'Meetings',
       AppLocales.home.meetingsUpcoming: 'Upcoming',
-      AppLocales.home.meetingsPast: 'Previous',
+      AppLocales.home.meetingsPrevious: 'Previous',
       AppLocales.home.nextUp: 'Next up',
       AppLocales.home.startingSoon: 'starting soon',
       AppLocales.home.inTime: 'in @time',
       AppLocales.home.noUpcomingMeetings: 'No upcoming meetings',
       AppLocales.home.connectForMeetings:
           'Allow Device Calendar access to see upcoming meetings',
-      AppLocales.home.noPastMeetings: 'No previous meetings yet',
+      AppLocales.home.noPreviousMeetings: 'No previous meetings yet',
       AppLocales.home.summaryReady: 'Summary',
       AppLocales.home.processingShort: 'Processing',
       AppLocales.home.recordMeeting: 'Record',
       AppLocales.home.openEvent: 'Open',
       AppLocales.home.missedStartTitle:
-          'Meeting started — recording isn’t running yet',
+          'Meeting started - recording isn’t running yet',
       AppLocales.home.missedStartSub:
           'Tap below to start recording now, or dismiss if you don’t need it.',
       AppLocales.home.startRecordingNow: 'Start Recording Now',
       AppLocales.home.dismiss: 'Dismiss',
       AppLocales.home.manualStartHint:
-          'Manual start — tap Record when your meeting begins',
+          'Manual start - tap Record when your meeting begins',
       AppLocales.home.seeAllMeetings: 'See all',
       AppLocales.home.today: 'Today',
       AppLocales.home.tomorrow: 'Tomorrow',
@@ -820,7 +826,7 @@ class AppTranslations extends Translations {
       AppLocales.create.openAsk: 'Open Ask AtomicOS',
       AppLocales.create.uploading: 'Uploading…',
       AppLocales.create.uploadQueuedNamed:
-          'Uploading @name in the background — we\'ll notify you when it\'s done.',
+          'Uploading @name in the background - we\'ll notify you when it\'s done.',
       AppLocales.create.uploadsInProgress:
           '@count file(s) uploading in the background',
       AppLocales.create.captureLive: 'Capture a live conversation',
@@ -1363,7 +1369,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.processingEtaMins: 'ခန့်မှန်း ~@mins မိနစ် ကျန်သေးသည်',
       AppLocales.atom.processingEtaSoon: 'မကြာမီ ပြီးစီးတော့မည်',
       AppLocales.atom.processingSafeToLeave:
-          'အက်ပ်မှ ထွက်ထားနိုင်ပါသည် — အနှစ်ချုပ် ပြီးစီးသည်နှင့် ချက်ချင်း အသိပေးပါမည်။',
+          'အက်ပ်မှ ထွက်ထားနိုင်ပါသည် - အနှစ်ချုပ် ပြီးစီးသည်နှင့် ချက်ချင်း အသိပေးပါမည်။',
       AppLocales.atom.failedTitle: 'လုပ်ဆောင်မှု မပြီးမြောက်ပါ',
       AppLocales.atom.failedSub:
           'သင့်အသံဖိုင် ရှိနေသေးပါသည်။ AI အနှစ်ချုပ် ထပ်မံလုပ်ဆောင်ရန် Retry ကို နှိပ်ပါ။',
@@ -1431,10 +1437,10 @@ class AppTranslations extends Translations {
       AppLocales.welcome.subtitle: 'အဆင့်သုံးဆင့် ကြည့်ပြီး စတင်လိုက်ပါ။',
       AppLocales.welcome.step1Title: 'Atom များသည် သင့်မှတ်တမ်းများ',
       AppLocales.welcome.step1Body:
-          'အစည်းအဝေး၊ မှတ်စု၊ လင့် သို့မဟုတ် ဖိုင် — သင်ထည့်လိုက်တိုင်း Atom တစ်ခု ဖြစ်လာပြီး Home တွင် အားလုံး တွေ့နိုင်ပါသည်။',
+          'အစည်းအဝေး၊ မှတ်စု၊ လင့် သို့မဟုတ် ဖိုင် - သင်ထည့်လိုက်တိုင်း Atom တစ်ခု ဖြစ်လာပြီး Home တွင် အားလုံး တွေ့နိုင်ပါသည်။',
       AppLocales.welcome.step2Title: 'Neuron များက Atom များကို စုစည်းပေးသည်',
       AppLocales.welcome.step2Body:
-          'ဆက်စပ် Atom များကို Neuron တစ်ခုအဖြစ် စုစည်းပြီး လျင်မြန်စွာ ရှာနိုင်ပါသည် — AI ကိုလည်း အားလုံးအပေါ် မေးနိုင်ပါသည်။',
+          'ဆက်စပ် Atom များကို Neuron တစ်ခုအဖြစ် စုစည်းပြီး လျင်မြန်စွာ ရှာနိုင်ပါသည် - AI ကိုလည်း အားလုံးအပေါ် မေးနိုင်ပါသည်။',
       AppLocales.welcome.step3Title: 'သင့် AI ကို ဘာမဆို မေးပါ',
       AppLocales.welcome.step3Body:
           'Neuron တစ်ခုခုကို ဖွင့်ပြီး အတွင်းရှိ အရာအားလုံးအပေါ် မေးခွန်းများ မေးနိုင်ပါသည်။ Atom များ တိုးလာသည်နှင့်အမျှ AI လည်း ကြီးထွားလာပါသည်။',
@@ -1457,15 +1463,15 @@ class AppTranslations extends Translations {
       AppLocales.calendar.connectAction: 'ခွင့်ပြုမည်',
       AppLocales.calendar.notNow: 'နောက်မှ',
       AppLocales.calendar.storeOpened:
-          'ဆက်တင်ကို ဖွင့်နေသည် — ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်ပြီး ပြန်လာပါ။',
+          'ဆက်တင်ကို ဖွင့်နေသည် - ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်ပြီး ပြန်လာပါ။',
       AppLocales.calendar.appOpened: 'ပြက္ခဒိန် ဖွင့်ပြီးပါပြီ',
       AppLocales.calendar.connectDone:
-          'ပြက္ခဒိန် ချိတ်ဆက်ပြီးပါပြီ — လာမည့် အစည်းအဝေး သတိပေးချက် @count ခု ပြင်ဆင်ပြီးပါပြီ',
+          'ပြက္ခဒိန် ချိတ်ဆက်ပြီးပါပြီ - လာမည့် အစည်းအဝေး သတိပေးချက် @count ခု ပြင်ဆင်ပြီးပါပြီ',
       AppLocales.calendar.permissionDenied:
-          'ပြက္ခဒိန် ခွင့်ပြုချက် ငြင်းပယ်ခံရသည် — စက်ပစ္စည်း ဆက်တင်တွင် ဖွင့်ပေးပါ။',
+          'ပြက္ခဒိန် ခွင့်ပြုချက် ငြင်းပယ်ခံရသည် - စက်ပစ္စည်း ဆက်တင်တွင် ဖွင့်ပေးပါ။',
       AppLocales.calendar.connectFailed: 'ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်၍ မရပါ',
       AppLocales.calendar.reminderTitle: 'အစည်းအဝေး နီးလာပါပြီ',
-      AppLocales.calendar.reminderBody: '@title — @time တွင် စတင်ပါမည်',
+      AppLocales.calendar.reminderBody: '@title - @time တွင် စတင်ပါမည်',
       AppLocales.calendar.channelName: 'အစည်းအဝေး သတိပေးချက်များ',
       AppLocales.calendar.channelDescription:
           'ပြက္ခဒိန်မှ အစည်းအဝေး မစမီ သတိပေးပါမည်။',
@@ -1473,7 +1479,7 @@ class AppTranslations extends Translations {
       AppLocales.calendar.nextMeetingEventDescription:
           'AtomicOS အစည်းအဝေး အနှစ်ချုပ်မှ ဖန်တီးထားသည်။',
       AppLocales.calendar.nextMeetingAdded:
-          'လာမည့် အစည်းအဝေးကို ပြက္ခဒိန်သို့ ထည့်ပြီးပါပြီ — @date',
+          'လာမည့် အစည်းအဝေးကို ပြက္ခဒိန်သို့ ထည့်ပြီးပါပြီ - @date',
       AppLocales.calendar.nextMeetingConnectMessage:
           'ဤအနှစ်ချုပ်တွင် လာမည့် အစည်းအဝေးကို @date တွင် ဖော်ပြထားသည်။ အလိုအလျောက် ထည့်ရန် ပြက္ခဒိန် ခွင့်ပြုချက် ပေးပါ။',
 
@@ -1488,7 +1494,7 @@ class AppTranslations extends Translations {
           'အသံဖမ်းနေစဉ် နောက်ခံတွင် ဆက်လက်လည်ပတ်နိုင်ရန်နှင့် အသိပေးချက်မှ ခေတ္တရပ်/ရပ်နိုင်ရန် အသိပေးချက်များကို ခွင့်ပြုပေးပါ။',
       AppLocales.permission.notificationEnable: 'ဖွင့်မည်',
       AppLocales.permission.notificationSettingsMessage:
-          'Atomic အတွက် အသိပေးချက်များကို ဖွင့်ပါ — ဖွင့်လာသည့် ဆက်တင်တွင် Notifications ကို ရွေးပြီး \'Allow Notifications\' ကို ဖွင့်ပေးပါ။',
+          'Atomic အတွက် အသိပေးချက်များကို ဖွင့်ပါ - ဖွင့်လာသည့် ဆက်တင်တွင် Notifications ကို ရွေးပြီး \'Allow Notifications\' ကို ဖွင့်ပေးပါ။',
 
       // Search
       AppLocales.search.placeholder: 'အက်တမ်များ သို့မဟုတ် အစည်းအဝေးများ ရှာပါ',
@@ -1577,9 +1583,9 @@ class AppTranslations extends Translations {
           'အက်တမ်တစ်ခု အရင်ဖန်တီးပြီးမှ အကြောင်းအရာအဖြစ် ပူးတွဲပါ။',
       AppLocales.ai.chooseMolecule: 'နျူရွန် ရွေးချယ်ပါ',
       AppLocales.ai.chooseMoleculeSub:
-          'သင့်နျူရွန်တစ်ခုကို ရွေးပါ — အတွင်းရှိ အက်တမ်တိုင်းကို AtomicOS သိရှိမည်။',
+          'သင့်နျူရွန်တစ်ခုကို ရွေးပါ - အတွင်းရှိ အက်တမ်တိုင်းကို AtomicOS သိရှိမည်။',
       AppLocales.ai.noMoleculesHere:
-          'နျူရွန် မရှိသေးပါ — စတင်ရန် တစ်ခု ဖန်တီးပါ။',
+          'နျူရွန် မရှိသေးပါ - စတင်ရန် တစ်ခု ဖန်တီးပါ။',
       AppLocales.ai.workWithAnswer: 'ဤအဖြေဖြင့် ဆက်လုပ်ပါ',
       AppLocales.ai.runActionHint:
           'အဖြေ preview ဖန်တီးရန် လုပ်ဆောင်ချက်တစ်ခု လုပ်ဆောင်ပါ။',
@@ -1620,7 +1626,7 @@ class AppTranslations extends Translations {
       AppLocales.category.empty: 'နျူရွန် မရှိသေးပါ',
       AppLocales.category.deleteTitle: 'နျူရွန် ဖျက်မည်',
       AppLocales.category.deleteMessage:
-          'အက်တမ်များ၏ အကြောင်းအရာ ကျန်ရှိမည် — ဤနျူရွန်သာ ဖြုတ်ခံရမည်။',
+          'အက်တမ်များ၏ အကြောင်းအရာ ကျန်ရှိမည် - ဤနျူရွန်သာ ဖြုတ်ခံရမည်။',
       AppLocales.category.created: 'နျူရွန် ထည့်ပြီးပါပြီ',
       AppLocales.category.deleted: 'နျူရွန် ဖျက်ပြီးပါပြီ',
       AppLocales.category.quickAdd: 'အသစ်',
@@ -1689,11 +1695,11 @@ class AppTranslations extends Translations {
       AppLocales.recording.captionsEnableConfirm: 'ဖွင့်မည်',
       AppLocales.recording.captionsTurnOn: 'တိုက်ရိုက် စာတန်းထိုးများ ဖွင့်မည်',
       AppLocales.recording.transcriptOffline:
-          'တိုက်ရိုက်စာသား အော့ဖ်လိုင်း — ပြန်ချိတ်ဆက်ပါ။',
+          'တိုက်ရိုက်စာသား အော့ဖ်လိုင်း - ပြန်ချိတ်ဆက်ပါ။',
       AppLocales.recording.transcriptMicNeeded:
           'တိုက်ရိုက်စာသားအတွက် မိုက်ခရိုဖုန်း ခွင့်ပြုချက် လိုအပ်သည်။',
       AppLocales.recording.transcriptOfflineRecording:
-          'တိုက်ရိုက်စာသား အော့ဖ်လိုင်း — အသံကို ဆက်လက်ဖမ်းယူနေသည်။',
+          'တိုက်ရိုက်စာသား အော့ဖ်လိုင်း - အသံကို ဆက်လက်ဖမ်းယူနေသည်။',
       AppLocales.recording.transcriptUnavailable:
           'တိုက်ရိုက်စာသား ယခုအချိန် မရနိုင်ပါ။',
 
@@ -1763,6 +1769,12 @@ class AppTranslations extends Translations {
           'USD ဖြင့် ငွေပေးချေမှုကို မကြာမီ ရရှိနိုင်ပါမည်။ ကျေးဇူးပြု၍ ယခုအချိန်တွင် MMK ဖြင့် ပေးချေပါ။',
       AppLocales.payment.supportedApps: 'ပံ့ပိုးထားသော ငွေပေးချေမှု အက်ပ်များ',
       AppLocales.payment.creditsLeft: 'သင့်တွင် ခရက်ဒစ် @count ကျန်ရှိပါသည်',
+      AppLocales.payment.savePercent: '@amount သက်သာမည် (@percent% လျှော့ဈေး)',
+      AppLocales.payment.manageAppStoreRenewal:
+          'သက်တမ်းတိုးခြင်းကို App Store ဆက်တင်များတွင် စီမံပါ။',
+      AppLocales.payment.manageGooglePlayRenewal:
+          'သက်တမ်းတိုးခြင်းကို Google Play ဆက်တင်များတွင် စီမံပါ။',
+      AppLocales.payment.activeStatusBanner: '@name · @status',
       AppLocales.ai.sourcePhotoSub: 'ဓာတ်ပုံ ပူးတွဲပါ',
       AppLocales.ai.sourceFilesSub: 'ဖိုင် ပူးတွဲပါ',
       AppLocales.ai.attachedFile: '@name ပူးတွဲပြီးပါပြီ',
@@ -1776,26 +1788,26 @@ class AppTranslations extends Translations {
       // Meetings block (top of Home) + agenda.
       AppLocales.home.meetings: 'အစည်းအဝေးများ',
       AppLocales.home.meetingsUpcoming: 'လာမည့်',
-      AppLocales.home.meetingsPast: 'ပြီးခဲ့သည်',
+      AppLocales.home.meetingsPrevious: 'ပြီးခဲ့သည်',
       AppLocales.home.nextUp: 'နောက်တစ်ခု',
       AppLocales.home.startingSoon: 'မကြာမီ စတင်တော့မည်',
       AppLocales.home.inTime: 'နောက် @time',
       AppLocales.home.noUpcomingMeetings: 'လာမည့် အစည်းအဝေး မရှိပါ',
       AppLocales.home.connectForMeetings:
           'လာမည့် အစည်းအဝေးများ ကြည့်ရန် ပြက္ခဒိန် ခွင့်ပြုချက် ဖွင့်ပါ',
-      AppLocales.home.noPastMeetings: 'ပြီးခဲ့သော အစည်းအဝေး မရှိသေးပါ',
+      AppLocales.home.noPreviousMeetings: 'ပြီးခဲ့သော အစည်းအဝေး မရှိသေးပါ',
       AppLocales.home.summaryReady: 'အနှစ်ချုပ်',
       AppLocales.home.processingShort: 'လုပ်ဆောင်နေသည်',
       AppLocales.home.recordMeeting: 'မှတ်တမ်းတင်မည်',
       AppLocales.home.openEvent: 'ဖွင့်မည်',
       AppLocales.home.missedStartTitle:
-          'အစည်းအဝေး စတင်နေပါပြီ — မှတ်တမ်းတင်ခြင်း မစတင်ရသေးပါ',
+          'အစည်းအဝေး စတင်နေပါပြီ - မှတ်တမ်းတင်ခြင်း မစတင်ရသေးပါ',
       AppLocales.home.missedStartSub:
           'ယခု မှတ်တမ်းတင်ရန် အောက်ပါခလုတ်ကို နှိပ်ပါ သို့မဟုတ် မလိုအပ်ပါက ပိတ်ပါ။',
       AppLocales.home.startRecordingNow: 'ယခု မှတ်တမ်းတင်မည်',
       AppLocales.home.dismiss: 'ပိတ်မည်',
       AppLocales.home.manualStartHint:
-          'ကိုယ်တိုင် စတင်ရမည် — အစည်းအဝေး စသည်နှင့် Record ကို နှိပ်ပါ',
+          'ကိုယ်တိုင် စတင်ရမည် - အစည်းအဝေး စသည်နှင့် Record ကို နှိပ်ပါ',
       AppLocales.home.seeAllMeetings: 'အားလုံး ကြည့်ရန်',
       AppLocales.home.today: 'ယနေ့',
       AppLocales.home.tomorrow: 'မနက်ဖြန်',
@@ -1808,7 +1820,7 @@ class AppTranslations extends Translations {
       AppLocales.create.openAsk: 'Ask AtomicOS ဖွင့်ပါ',
       AppLocales.create.uploading: 'တင်နေသည်…',
       AppLocales.create.uploadQueuedNamed:
-          '@name ကို နောက်ခံတွင် အပ်လုဒ်တင်နေပါသည် — ပြီးပါက အသိပေးပါမည်။',
+          '@name ကို နောက်ခံတွင် အပ်လုဒ်တင်နေပါသည် - ပြီးပါက အသိပေးပါမည်။',
       AppLocales.create.uploadsInProgress:
           'ဖိုင် @count ခု နောက်ခံတွင် အပ်လုဒ်တင်နေသည်',
       AppLocales.create.captureLive: 'တိုက်ရိုက် စကားပြောကို ဖမ်းယူပါ',

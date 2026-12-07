@@ -116,7 +116,7 @@ class AiRoomModel {
   final String updatedAt;
   final bool processing;
 
-  /// The molecule this room belongs to — null for plain chats.
+  /// The molecule this room belongs to - null for plain chats.
   final String? categoryId;
 
   AiRoomModel({

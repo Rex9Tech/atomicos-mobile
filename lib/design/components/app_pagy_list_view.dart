@@ -109,7 +109,8 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
   ScrollController? _internalScrollController;
 
   ScrollController get _effectiveScrollController =>
-      widget.scrollController ?? (_internalScrollController ??= ScrollController());
+      widget.scrollController ??
+      (_internalScrollController ??= ScrollController());
 
   @override
   void initState() {
@@ -150,11 +151,15 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final effectivePadding = widget.padding ??
+    final basePadding =
+        widget.padding ??
         EdgeInsets.symmetric(
           horizontal: Design.spacing.screenPadding,
           vertical: Design.spacing.md,
         );
+    final effectivePadding = basePadding.add(
+      EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+    );
 
     // Case 1: Initial Loading State
     if (widget.isLoading && widget.items.isEmpty) {
@@ -225,7 +230,8 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
     // Case 4: Populated List with Infinite Scroll
     final hasHeader = widget.header != null;
     final headerOffset = hasHeader ? 1 : 0;
-    final totalItemCount = widget.items.length + headerOffset + (widget.isLoadingMore ? 1 : 0);
+    final totalItemCount =
+        widget.items.length + headerOffset + (widget.isLoadingMore ? 1 : 0);
 
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
@@ -299,7 +305,9 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
             SizedBox(height: Design.spacing.md),
             Text(
               widget.errorMessage ?? 'Something went wrong while loading.',
-              style: context.typo.bodyMedium.copyWith(color: context.colors.textPrimary),
+              style: context.typo.bodyMedium.copyWith(
+                color: context.colors.textPrimary,
+              ),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: Design.spacing.lg),

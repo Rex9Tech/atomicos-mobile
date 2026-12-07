@@ -3,7 +3,7 @@ import 'package:atomicos_mobile/constants/constants.dart';
 class CreateRoomRequest {
   final String title;
 
-  /// When set, the server reuses (or creates) this molecule's home room —
+  /// When set, the server reuses (or creates) this molecule's home room -
   /// one conversation per molecule.
   final String? categoryId;
 

@@ -42,7 +42,6 @@ class VersionService extends GetxService {
       {
         VersionKeys.userVersion: {
           VersionKeys.version: version,
-          VersionKeys.versionCode: buildNumber,
           VersionKeys.buildNumber: buildNumber,
         },
       },

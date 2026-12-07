@@ -1,7 +1,7 @@
 // lib/helpers/money.helper.dart
 import '../constants/payment.constants.dart';
 
-/// Currencies stored as WHOLE units (no minor unit) — displayed without /100.
+/// Currencies stored as WHOLE units (no minor unit) - displayed without /100.
 const Set<String> zeroDecimalCurrencyCodes = {'mmk'};
 
 bool isZeroDecimalCurrency(String currency) =>
@@ -22,7 +22,7 @@ String withThousandsSeparator(int value) {
 /// Format a payment amount stored in the payment tables.
 ///
 /// USD/SGD use minor units (divided by 100 for display); zero-decimal
-/// currencies such as MMK are stored as whole units (whole kyats) — the same
+/// currencies such as MMK are stored as whole units (whole kyats) - the same
 /// value the MMQR gateway charges.
 String formatPaymentAmount(int amount, String currency) {
   final code = currency.toLowerCase();

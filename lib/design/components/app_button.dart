@@ -126,7 +126,7 @@ class AppButton extends StatelessWidget {
     }
     return TextButton(
       onPressed: onPressed,
-      // Explicit colors must survive to the rendered button — they used to be
+      // Explicit colors must survive to the rendered button - they used to be
       // dropped here, which forced every dialog action to the default style
       // (the "Open Settings" action rendered red on iOS, green-on-green
       // elsewhere, regardless of what the caller asked for).
@@ -310,7 +310,7 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
       // Idle is a raised neumo surface; pressing lights it up in brand green,
-      // so the glow — not depth — carries the active state here.
+      // so the glow - not depth - carries the active state here.
       child: (_isPressed && isEnabled)
           ? AppNeumoSurface(
               depth: ENeumoDepth.inset,

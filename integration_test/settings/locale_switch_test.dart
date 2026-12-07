@@ -71,14 +71,14 @@ void main() {
     debugPrint('🏁 popup buttons=${menu.evaluate().length}');
     if (menu.evaluate().isNotEmpty) {
       // Physical tap first; if it doesn't open, use the button's own
-      // showButtonMenu() — same route/onSelected machinery the user triggers.
+      // showButtonMenu() - same route/onSelected machinery the user triggers.
       await tester.tap(
         find.byIcon(Design.icons.downArrow).first,
         warnIfMissed: false,
       );
       await tester.pump(const Duration(milliseconds: 900));
       if (find.byType(PopupMenuItem<String>).evaluate().isEmpty) {
-        debugPrint('🏁 tap did not open menu — showButtonMenu()');
+        debugPrint('🏁 tap did not open menu - showButtonMenu()');
         tester.state<PopupMenuButtonState<String>>(menu.first).showButtonMenu();
         await tester.pump(const Duration(milliseconds: 900));
       }
@@ -101,11 +101,11 @@ void main() {
           'loading=${AppLoading.isGlobalLoading.value}',
         );
         if (Get.locale == null || Get.locale!.languageCode != 'my') {
-          debugPrint('🏁 item tap did not switch — fallback direct call');
+          debugPrint('🏁 item tap did not switch - fallback direct call');
           Get.find<SettingController>().changeLocale('my_MM');
         }
       } else {
-        debugPrint('🏁 no burmese item — fallback direct changeLocale');
+        debugPrint('🏁 no burmese item - fallback direct changeLocale');
         Get.find<SettingController>().changeLocale('my_MM');
       }
     } else {

@@ -1,6 +1,6 @@
 // integration_test/ai/conversation_select_test.dart
 //
-// Regression: selecting a conversation must show ITS thread —
+// Regression: selecting a conversation must show ITS thread -
 //  - "choose conversation → routes to atom details / shows new conversation"
 //    (entryMode must be 'ask' and askStage 'prompt_result', not 'landing').
 //  - selecting the empty "New Conversation" room correctly returns to the
@@ -27,7 +27,7 @@ void main() {
       if (find.byType(TextField).evaluate().isNotEmpty) break;
     }
     if (find.byType(HomePage).evaluate().isEmpty) {
-      debugPrint('🔑 SESSION_BOOTSTRAP — signing in as super@admin.com');
+      debugPrint('🔑 SESSION_BOOTSTRAP - signing in as super@admin.com');
       final auth = Get.find<AuthController>();
       auth.email.value = 'super@admin.com';
       auth.password.value = '111111';

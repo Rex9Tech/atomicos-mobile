@@ -23,7 +23,7 @@ class AtomDetailsController extends GetxController {
 
   final RxnString atomId = RxnString();
 
-  /// The controller of the currently open details page — the socket router
+  /// The controller of the currently open details page - the socket router
   /// reloads it when ITS atom changes server-side (audio processing
   /// finishing, molecule assignments, date edits), so the page updates
   /// without leaving it.
@@ -69,7 +69,7 @@ class AtomDetailsController extends GetxController {
   // ===== Delete =====
   final RxBool isDeleting = false.obs;
 
-  /// Supporting files — the raw source recording is excluded (it lives in the
+  /// Supporting files - the raw source recording is excluded (it lives in the
   /// player card instead of the file list).
   List<AtomAssetModel> get attachments => _allAssets
       .where((asset) => !asset.isSourceRecording)
@@ -96,7 +96,7 @@ class AtomDetailsController extends GetxController {
     if (status == 'completed' || status == 'failed') return false;
 
     // Audio-backed atoms often arrive with an empty/pending status before
-    // summary and transcript land — treat that as processing too.
+    // summary and transcript land - treat that as processing too.
     if (!_isAudioBacked(current)) return false;
     return current.summaryBlocks.isEmpty && current.transcriptSegments.isEmpty;
   }
@@ -213,7 +213,7 @@ class AtomDetailsController extends GetxController {
       hasError.value = true;
     }
 
-    // The category chip / picker need the current user's list — silent
+    // The category chip / picker need the current user's list - silent
     // refresh keeps whatever is already loaded on failure.
     unawaited(_categories.refresh());
 
@@ -288,7 +288,7 @@ class AtomDetailsController extends GetxController {
 
   void selectTab(int index) => activeTab.value = index;
 
-  /// PUT /v1/atoms/:id — rename this atom from the details menu.
+  /// PUT /v1/atoms/:id - rename this atom from the details menu.
   Future<bool> renameAtom(String title) async {
     final id = atomId.value;
     final clean = title.trim();
@@ -309,7 +309,7 @@ class AtomDetailsController extends GetxController {
     return false;
   }
 
-  /// PUT /v1/atoms/:id — sets (or clears, with null) this atom's category
+  /// PUT /v1/atoms/:id - sets (or clears, with null) this atom's category
   /// from the details menu / category chip.
   Future<bool> updateCategory(String? categoryId) async {
     final id = atomId.value;
@@ -343,7 +343,7 @@ class AtomDetailsController extends GetxController {
 
   void cancelEditingNote() => isEditingNote.value = false;
 
-  /// PUT /v1/atoms/:id — persists the note typed on the details screen
+  /// PUT /v1/atoms/:id - persists the note typed on the details screen
   /// (an empty input clears it server-side).
   Future<bool> saveNote() async {
     final id = atomId.value;
@@ -473,7 +473,7 @@ class AtomDetailsController extends GetxController {
       '${time.year}-${time.month.toString().padLeft(2, '0')}-${time.day.toString().padLeft(2, '0')} '
       '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 
-  /// Persists the picked date on the ATOM (server) — this is the update the
+  /// Persists the picked date on the ATOM (server) - this is the update the
   /// whole app sees; nothing is written to any device calendar.
   Future<bool> saveMeetingDate(DateTime value) {
     final iso = AppDateTime.toUtcIso(value);
@@ -703,7 +703,7 @@ class AtomDetailsController extends GetxController {
   }
 
   /// just_audio_background (initialized in main) requires every audio source to
-  /// carry a MediaItem tag — an untagged source (plain `setUrl`) fails with
+  /// carry a MediaItem tag - an untagged source (plain `setUrl`) fails with
   /// "type 'Null' is not a subtype of type 'MediaItem'" and the recording never
   /// plays. That was the atom-details play bug.
   AudioSource _atomAudioSource(String url) {

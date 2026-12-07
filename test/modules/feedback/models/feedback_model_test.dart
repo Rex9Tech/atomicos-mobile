@@ -17,7 +17,10 @@ void main() {
         FeedbackKeys.os: 'Android 14',
         FeedbackKeys.device: 'Pixel 8',
         FeedbackKeys.page: '/dashboard',
-        FeedbackKeys.metadata: {'theme': 'dark', 'network': 'wifi'},
+        FeedbackKeys.metadata: {
+          FeedbackKeys.locale: 'en-US',
+          FeedbackKeys.viewport: '390x844',
+        },
         FeedbackKeys.adminNotes: 'Reviewed by support',
         FeedbackKeys.userId: 'usr_1',
         FeedbackKeys.userName: 'Rex',
@@ -39,7 +42,7 @@ void main() {
       expect(feedback.device, 'Pixel 8');
       expect(feedback.page, '/dashboard');
       expect(feedback.metadata, isNotNull);
-      expect(feedback.metadata?['theme'], 'dark');
+      expect(feedback.metadata?.locale, 'en-US');
       expect(feedback.userId, 'usr_1');
       expect(feedback.userName, 'Rex');
       expect(feedback.createdAt, isNotNull);
@@ -56,7 +59,7 @@ void main() {
         platform: 'android',
         page: '/settings',
         appVersion: '1.2.1',
-        metadata: {'screen_width': 390},
+        metadata: const FeedbackMetadata(viewport: '390x844'),
       );
 
       final json = feedback.toJson();

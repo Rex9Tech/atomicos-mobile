@@ -75,7 +75,7 @@ class BackgroundUploaderTransport implements UploadTransport {
 
   @override
   Future<void> configure() async {
-    // Do not force foreground upload notifications — uploads run silently in
+    // Do not force foreground upload notifications - uploads run silently in
     // the background while the app surfaces processing state and the backend
     // sends a push notification when the atom completes.
     await FileDownloader().configure(
@@ -88,7 +88,7 @@ class BackgroundUploaderTransport implements UploadTransport {
     try {
       await FileDownloader().start(autoCleanDatabase: true);
     } catch (error) {
-      // Already started by the offline-download stack — safe to continue.
+      // Already started by the offline-download stack - safe to continue.
       debugPrint('ℹ️ [MediaUploadService] downloader start skipped: $error');
     }
   }
@@ -136,8 +136,8 @@ class BackgroundUploaderTransport implements UploadTransport {
 ///
 /// The picked file is copied into app storage, enqueued with the background
 /// downloader (which uploads it even when the app is backgrounded), and when
-/// the upload lands a follow-up runs — creating the atom
-/// (`from-asset`) or attaching the file to an existing atom — followed by a
+/// the upload lands a follow-up runs - creating the atom
+/// (`from-asset`) or attaching the file to an existing atom - followed by a
 /// local notification. No screen ever waits on the network.
 class MediaUploadService extends GetxService {
   MediaUploadService({UploadTransport? transport}) : _transportOverride = transport;
@@ -219,7 +219,7 @@ class MediaUploadService extends GetxService {
       .length;
 
   /// Copies [filePath] into app storage and queues the background upload.
-  /// Returns immediately — the upload continues without any screen waiting.
+  /// Returns immediately - the upload continues without any screen waiting.
   Future<MediaUploadModel> enqueueUpload({
     required String filePath,
     required String filename,
@@ -399,7 +399,7 @@ class MediaUploadService extends GetxService {
     );
   }
 
-  /// Upload progress and completion intentionally have no system notification —
+  /// Upload progress and completion intentionally have no system notification -
   /// the UI surfaces the processing state in-app and the backend sends a push
   /// notification when AI processing completes. Only failures notify so the
   /// user can tap retry.
@@ -624,7 +624,7 @@ class MediaUploadService extends GetxService {
   }) async {
     // Stale-session 401s are recoverable: the task captured its Authorization
     // header at enqueue time (see _buildTask), but the server only honors the
-    // user's LATEST token (the "active session" rule) — signing in again on
+    // user's LATEST token (the "active session" rule) - signing in again on
     // any device rotates it, leaving older queued uploads on a dead token.
     // Re-enqueue once with the token the app holds right now instead of
     // parking the upload until someone taps retry.

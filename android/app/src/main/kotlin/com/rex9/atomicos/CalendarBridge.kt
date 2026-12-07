@@ -14,7 +14,7 @@ import java.util.TimeZone
  * Minimal bridge to the DEVICE calendar provider (CalendarContract).
  *
  * Meetings are written straight into the user's own calendar through the
- * provider — no "save the event" hand-off in a second app — so they show up
+ * provider - no "save the event" hand-off in a second app - so they show up
  * in the built-in calendar apps automatically.
  *
  * Also hosts the live-sync controls: the calendar-change observer
@@ -98,8 +98,48 @@ object CalendarBridge {
     }
 
     /**
-     * Reads upcoming events (the user's Google account included) between two
-     * instants. Cancelled events are skipped.
+     * Returns visible, writable calendar IDs, excluding Google holiday and
+     * contact/birthday feed calendars so home/reminder meeting lists stay clean.
+     */
+    private fun writableMeetingCalendarIds(context: Context): List<String> {
+        val ids = mutableListOf<String>()
+        val projection = arrayOf(
+            CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.OWNER_ACCOUNT,
+        )
+        val selection =
+            CalendarContract.Calendars.VISIBLE + " = 1 AND " +
+                CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL + " >= ?"
+        val selectionArgs = arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString())
+
+        context.contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            projection,
+            selection,
+            selectionArgs,
+            null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0) ?: continue
+                val accountName = (cursor.getString(1) ?: "").lowercase()
+                val ownerAccount = (cursor.getString(2) ?: "").lowercase()
+                val isHolidayOrContactsFeed =
+                    accountName.contains("#holiday@group.v.calendar.google.com") ||
+                        ownerAccount.contains("#holiday@group.v.calendar.google.com") ||
+                        accountName.contains("#contacts@group.v.calendar.google.com") ||
+                        ownerAccount.contains("#contacts@group.v.calendar.google.com")
+                if (!isHolidayOrContactsFeed) {
+                    ids.add(id)
+                }
+            }
+        }
+        return ids
+    }
+
+    /**
+     * Reads upcoming timed, non-declined meetings from user/writable calendars
+     * between two instants. Cancelled, all-day, holiday, and birthday events are excluded.
      */
     private fun listUpcomingEvents(context: Context, call: MethodCall): List<Map<String, Any?>> {
         val startMillis =
@@ -107,6 +147,9 @@ object CalendarBridge {
         val endMillis =
             call.argument<Number>("endMillis")?.toLong()
                 ?: (startMillis + 7L * 24L * 60L * 60L * 1000L)
+
+        val allowedCalendarIds = writableMeetingCalendarIds(context)
+        if (allowedCalendarIds.isEmpty()) return emptyList()
 
         val events = mutableListOf<Map<String, Any?>>()
         val projection = arrayOf(
@@ -116,19 +159,30 @@ object CalendarBridge {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
         )
         val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
         ContentUris.appendId(builder, startMillis)
         ContentUris.appendId(builder, endMillis)
 
+        val placeholders = allowedCalendarIds.joinToString(",") { "?" }
+        val selection =
+            CalendarContract.Instances.STATUS + " != " + CalendarContract.Events.STATUS_CANCELED +
+                " AND " + CalendarContract.Instances.ALL_DAY + " = 0" +
+                " AND " + CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")"
+
         context.contentResolver.query(
             builder.build(),
             projection,
-            CalendarContract.Instances.STATUS + " != " + CalendarContract.Events.STATUS_CANCELED,
-            null,
+            selection,
+            allowedCalendarIds.toTypedArray(),
             CalendarContract.Instances.BEGIN + " ASC",
         )?.use { cursor ->
             while (cursor.moveToNext()) {
+                val selfAttendeeStatus = cursor.getInt(6)
+                if (selfAttendeeStatus == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) {
+                    continue
+                }
                 events.add(
                     mapOf(
                         "eventId" to cursor.getString(0),
@@ -172,7 +226,7 @@ object CalendarBridge {
             if (context.contentResolver.update(uri, values, null, null) > 0) {
                 return eventId
             }
-            // The event was deleted in the calendar app — fall through and
+            // The event was deleted in the calendar app - fall through and
             // create a fresh one so the meeting is never silently lost.
         }
 
@@ -193,7 +247,7 @@ object CalendarBridge {
                     },
                 )
             } catch (ignored: Exception) {
-                // A reminder is a nicety — never fail the sync over it.
+                // A reminder is a nicety - never fail the sync over it.
             }
         }
         return newId

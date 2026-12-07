@@ -58,7 +58,7 @@ class SplashController extends GetxController with WidgetsBindingObserver {
     try {
       final result = await _version.getCurrent(
         version: AppInfo.version,
-        buildNumber: AppInfo.versionCode,
+        buildNumber: AppInfo.buildNumberInt,
       );
       if (result.success && result.data != null) {
         latestVersion.value = result.data;

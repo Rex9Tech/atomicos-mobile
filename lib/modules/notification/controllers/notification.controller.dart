@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/models/models.dart';
-// Commented along with the isIamUpdated block below — restore together.
+// Commented along with the isIamUpdated block below - restore together.
 // import 'package:atomicos_mobile/modules/auth/auth.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/socket.service.dart';
@@ -139,7 +139,7 @@ class NotificationController extends GetxController {
     //   return;
     // }
 
-    // Sign-in alerts are informational — tap keeps only the mark-as-read
+    // Sign-in alerts are informational - tap keeps only the mark-as-read
     // side effect (no navigation, no external/web dialogs).
     if (item.isSignInAlert) return;
 
@@ -195,10 +195,20 @@ class NotificationController extends GetxController {
       return;
     }
 
-    unreadCount.value++;
+    final eventId = event.id?.trim();
+    final eventTitle = event.title?.trim();
+    if (eventId == null ||
+        eventId.isEmpty ||
+        eventTitle == null ||
+        eventTitle.isEmpty) {
+      return;
+    }
+
+    var isNewNotification = true;
 
     if (event.data != null && event.data is Map) {
       try {
+        final operationId = event.operationId;
         final notiMap = <String, dynamic>{
           ApiKeys.id: event.id,
           NotificationKeys.title: event.title,
@@ -206,19 +216,35 @@ class NotificationController extends GetxController {
           NotificationKeys.link: event.link,
           NotificationKeys.clients: event.clients,
           NotificationKeys.metadata: event.data,
+          NotificationKeys.operationId: operationId,
+          NotificationKeys.operationType: event.operationType,
+          NotificationKeys.operationStatus: event.operationStatus,
           NotificationKeys.createdAt: event.createdAt,
         };
         final newNotification = NotificationModel.fromJson(notiMap);
+        final existingIndex = notifications.indexWhere(
+          (n) =>
+              n.id == newNotification.id ||
+              (operationId != null &&
+                  operationId.isNotEmpty &&
+                  n.operationId == operationId),
+        );
+        isNewNotification = existingIndex < 0;
 
         if (currentFilter.value != NotificationConstants.filterRead) {
-          // Check if already in list
-          if (!notifications.any((n) => n.id == newNotification.id)) {
+          if (existingIndex >= 0) {
+            notifications[existingIndex] = newNotification;
+          } else {
             notifications.insert(0, newNotification);
           }
         }
       } catch (e) {
         debugPrint('⚠️ [NotificationController] Socket parse error: $e');
       }
+    }
+
+    if (isNewNotification) {
+      unreadCount.value++;
     }
 
     // Refresh count from server to stay perfectly accurate

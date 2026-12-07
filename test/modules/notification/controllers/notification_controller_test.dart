@@ -203,6 +203,38 @@ void main() {
       expect(controller.notifications.first.link, equals(AppRoutes.payment));
     });
 
+    test(
+      'onSocketNotification deduplicates repeated deliveries by id without double-counting',
+      () {
+        final firstEvent = SocketMessage(
+          id: 'socket_dup_1',
+          type: SocketKeys.notification,
+          title: 'Initial Title',
+          message: 'Initial Message',
+          link: AppRoutes.payment,
+          data: {NotificationKeys.type: NotificationConstants.paymentSuccess},
+          createdAt: DateTime.now().toIso8601String(),
+        );
+        final duplicateEvent = SocketMessage(
+          id: 'socket_dup_1',
+          type: SocketKeys.notification,
+          title: 'Updated Title',
+          message: 'Updated Message',
+          link: AppRoutes.payment,
+          data: {NotificationKeys.type: NotificationConstants.paymentSuccess},
+          createdAt: DateTime.now().toIso8601String(),
+        );
+
+        controller.onSocketNotification(firstEvent);
+        controller.onSocketNotification(duplicateEvent);
+
+        expect(controller.notifications.length, equals(1));
+        expect(controller.notifications.single.id, equals('socket_dup_1'));
+        expect(controller.notifications.single.title, equals('Updated Title'));
+        expect(controller.unreadCount.value, equals(1));
+      },
+    );
+
     test('onSocketNotification ignores Web-only notifications', () {
       final event = SocketMessage(
         id: 'web_only',
@@ -219,12 +251,30 @@ void main() {
       expect(controller.unreadCount.value, equals(0));
     });
 
+    test(
+      'onSocketNotification ignores raw domain events without id or title',
+      () {
+        final event = SocketMessage(
+          id: '',
+          type: SocketKeys.notification,
+          title: null,
+          message: 'Atom updated',
+          data: const {'type': 'atom_updated', 'atom_id': 'atom_1'},
+        );
+
+        controller.onSocketNotification(event);
+
+        expect(controller.notifications, isEmpty);
+        expect(controller.unreadCount.value, equals(0));
+      },
+    );
+
     test('handleNotificationTap marks notification as read', () async {
       final notification = NotificationModel(
         id: 'noti_1',
         title: 'Access updated',
         message: 'Your access changed.',
-        metadata: const {},
+        metadata: const NotificationMetadata(),
         createdAt: DateTime.now(),
       );
       controller.notifications.assignAll([notification]);
@@ -243,9 +293,9 @@ void main() {
         title: 'New Sign In',
         message: 'A new sign-in to your account was detected.',
         link: '/settings',
-        metadata: const {
-          NotificationKeys.type: NotificationConstants.signInAlert,
-        },
+        metadata: const NotificationMetadata(
+          type: NotificationConstants.signInAlert,
+        ),
         createdAt: DateTime.now(),
       );
       controller.notifications.assignAll([alert]);

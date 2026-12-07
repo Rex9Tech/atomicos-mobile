@@ -4,7 +4,7 @@
 //
 // `showMoleculePickerSheet` is the post-recording chooser: after a recording
 // becomes an atom, the user picks which molecule it belongs to. Dismissing
-// leaves the atom uncategorized — both paths are valid.
+// leaves the atom uncategorized - both paths are valid.
 //
 // `showMoleculePickerForAsk` is the ask chooser: asking the AI starts by
 // naming its neuron, so selection is REQUIRED (dismissing cancels the ask)
@@ -45,68 +45,65 @@ class _MoleculePickerSheet extends StatelessWidget {
     final colors = context.colors;
     final categories = Get.find<CategoryService>().categories.toList();
 
-    return AppNeumoSurface(
-      radius: Design.spacing.radiusLarge,
-      padding: EdgeInsets.all(Design.spacing.lg),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title ?? AppLocales.category.selectTitle.tr,
-              style: context.typo.headline3,
-            ),
-            SizedBox(height: Design.spacing.xs),
-            Text(
-              subtitle ?? AppLocales.molecule.assignSub.tr,
-              style: context.typo.bodySmall.copyWith(color: colors.textMuted),
-            ),
-            SizedBox(height: Design.spacing.md),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                itemCount: categories.length,
-                separatorBuilder: (_, _) =>
-                    SizedBox(height: Design.spacing.sm),
-                itemBuilder: (context, index) {
-                  final category = categories[index];
-                  return AppGlassCard(
-                    onTap: () => Get.back(result: category.id),
-                    padding: EdgeInsets.all(Design.spacing.md),
-                    radius: Design.spacing.radiusLarge,
-                    child: Row(
-                      children: [
-                        Icon(
-                          Design.icons.molecule,
-                          size: Design.spacing.iconSmall,
-                          color: colors.primary,
-                        ),
-                        SizedBox(width: Design.spacing.sm),
-                        Expanded(
-                          child: Text(
-                            category.name,
-                            style: context.typo.labelMedium.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+    return AppBottomSheet(
+      maxHeightFraction: 0.65,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title ?? AppLocales.category.selectTitle.tr,
+            style: context.typo.headline3,
+          ),
+          SizedBox(height: Design.spacing.xs),
+          Text(
+            subtitle ?? AppLocales.molecule.assignSub.tr,
+            style: context.typo.bodySmall.copyWith(color: colors.textMuted),
+          ),
+          SizedBox(height: Design.spacing.md),
+          Flexible(
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const ClampingScrollPhysics(),
+              padding: EdgeInsets.zero,
+              itemCount: categories.length,
+              separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
+              itemBuilder: (context, index) {
+                final category = categories[index];
+                return AppGlassCard(
+                  onTap: () => Get.back(result: category.id),
+                  padding: EdgeInsets.all(Design.spacing.md),
+                  radius: Design.spacing.radiusLarge,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Design.icons.molecule,
+                        size: Design.spacing.iconSmall,
+                        color: colors.primary,
+                      ),
+                      SizedBox(width: Design.spacing.sm),
+                      Expanded(
+                        child: Text(
+                          category.name,
+                          style: context.typo.labelMedium.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
 /// The ask chooser: asking the AI must name its neuron first. Selection is
-/// required — dismissing cancels the ask — and the trailing row quick-adds a
+/// required - dismissing cancels the ask - and the trailing row quick-adds a
 /// missing neuron (name dialog → create → resolves with the fresh neuron) so
 /// creation and selection are one gesture.
 Future<CategoryModel?> showMoleculePickerForAsk({
@@ -218,25 +215,24 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
     final colors = context.colors;
     final service = Get.find<CategoryService>();
 
-    return AppNeumoSurface(
-      radius: Design.spacing.radiusLarge,
-      padding: EdgeInsets.all(Design.spacing.lg),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.title ?? AppLocales.category.selectTitle.tr,
-              style: context.typo.headline3,
-            ),
-            SizedBox(height: Design.spacing.xs),
-            Text(
-              widget.subtitle ?? AppLocales.molecule.assignSub.tr,
-              style: context.typo.bodySmall.copyWith(color: colors.textMuted),
-            ),
-            SizedBox(height: Design.spacing.md),
-            Obx(() {
+    return AppBottomSheet(
+      maxHeightFraction: 0.65,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.title ?? AppLocales.category.selectTitle.tr,
+            style: context.typo.headline3,
+          ),
+          SizedBox(height: Design.spacing.xs),
+          Text(
+            widget.subtitle ?? AppLocales.molecule.assignSub.tr,
+            style: context.typo.bodySmall.copyWith(color: colors.textMuted),
+          ),
+          SizedBox(height: Design.spacing.md),
+          Flexible(
+            child: Obx(() {
               final categories = service.categories.toList();
 
               return Column(
@@ -253,30 +249,26 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
                     SizedBox(height: Design.spacing.sm),
                   ],
                   Flexible(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.of(context).size.height * 0.5,
-                      ),
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        padding: EdgeInsets.zero,
-                        itemCount: categories.length + 1,
-                        separatorBuilder: (_, _) =>
-                            SizedBox(height: Design.spacing.sm),
-                        itemBuilder: (context, index) {
-                          if (index == categories.length) {
-                            return _buildCreateRow(context);
-                          }
-                          return _buildMoleculeRow(context, categories[index]);
-                        },
-                      ),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      itemCount: categories.length + 1,
+                      separatorBuilder: (_, _) =>
+                          SizedBox(height: Design.spacing.sm),
+                      itemBuilder: (context, index) {
+                        if (index == categories.length) {
+                          return _buildCreateRow(context);
+                        }
+                        return _buildMoleculeRow(context, categories[index]);
+                      },
                     ),
                   ),
                 ],
               );
             }),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -117,7 +117,7 @@ void main() {
     }
 
     // …and the rendered text boxes share the exact same height (the
-    // 'consistent font' regression guard — per-tab scaling used to make
+    // 'consistent font' regression guard - per-tab scaling used to make
     // each filter a different visual size).
     final heights = [
       for (final label in ['All', 'Unread', 'Read'])

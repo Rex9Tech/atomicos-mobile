@@ -1,4 +1,4 @@
-// TEMP preview harness — renders the auth/login components to goldens for
+// TEMP preview harness - renders the auth/login components to goldens for
 // visual review. Not part of the permanent suite; delete after review.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

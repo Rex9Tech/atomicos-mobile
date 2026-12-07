@@ -114,7 +114,7 @@ void main() {
       expect(find.text('No neurons yet'), findsOneWidget);
       expect(find.text('Create new neuron'), findsOneWidget);
 
-      // Dismissing cancels the ask — no molecule chosen, no route.
+      // Dismissing cancels the ask - no molecule chosen, no route.
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
@@ -140,6 +140,22 @@ void main() {
       // Let the "Molecule added" snackbar time out before the test ends.
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('renders 10 neurons without RenderFlex overflow', (
+      tester,
+    ) async {
+      Get.find<CategoryService>().categories.assignAll([
+        for (var i = 1; i <= 10; i++)
+          CategoryModel(id: 'cat-$i', name: 'Neuron $i'),
+      ]);
+
+      await pumpHost(tester);
+      showMoleculePickerForAsk();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Neuron 1'), findsOneWidget);
     });
   });
 }

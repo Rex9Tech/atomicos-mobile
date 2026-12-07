@@ -64,10 +64,8 @@ class FeedbackController extends GetxController {
         FeedbackKeys.os: os,
         FeedbackKeys.appVersion: appVersion,
         FeedbackKeys.metadata: {
-          FeedbackKeys.currentRoute: Get.currentRoute,
-          FeedbackKeys.timestamp: AppDateTime.toUtcIso(DateTime.now()),
-          FeedbackKeys.buildNumber: AppInfo.versionCode,
-          FeedbackKeys.fullVersion: AppInfo.fullVersion,
+          FeedbackKeys.locale: Get.locale?.toLanguageTag() ?? 'en-US',
+          FeedbackKeys.appVersion: appVersion,
         },
       };
 
@@ -79,7 +77,7 @@ class FeedbackController extends GetxController {
         }
         textController.clear();
         rating.value = 8;
-        // Drop the keyboard, then leave the form — without this the IME
+        // Drop the keyboard, then leave the form - without this the IME
         // could float over the next screen.
         FocusManager.instance.primaryFocus?.unfocus();
         if (Get.isBottomSheetOpen == true || Get.isDialogOpen == true) {

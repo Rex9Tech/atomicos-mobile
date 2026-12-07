@@ -101,7 +101,7 @@ class MmpayCheckoutController extends GetxController {
         _stopTimers();
       }
     } catch (_) {
-      // Transient failure — the next tick retries.
+      // Transient failure - the next tick retries.
     }
   }
 

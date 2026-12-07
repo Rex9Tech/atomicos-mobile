@@ -53,7 +53,7 @@ class AppInfo {
   }
 
   /// Build number integer (versionCode on Android / CFBundleVersion on iOS).
-  static int get versionCode {
+  static int get buildNumberInt {
     _ensureInitialized();
     return int.tryParse(_info.buildNumber) ?? 1;
   }

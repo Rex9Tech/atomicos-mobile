@@ -1,6 +1,6 @@
 // test/modules/home/atom_model_recording_id_test.dart
 //
-// Regression: recordings use UUID STRING ids — a numeric cast on recording_id
+// Regression: recordings use UUID STRING ids - a numeric cast on recording_id
 // broke every atom-list parse when the field first shipped (the "no atoms
 // available" regression on the phone). The model must accept the string id
 // and treat a missing field as null.

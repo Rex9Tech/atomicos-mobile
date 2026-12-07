@@ -10,7 +10,7 @@ import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Tracks whether the main Flutter engine is alive — the CalendarSyncWorker
+ * Tracks whether the main Flutter engine is alive - the CalendarSyncWorker
  * skips its headless refresh while the in-process ContentObserver already
  * covers calendar changes.
  */
@@ -22,7 +22,7 @@ object AppProcessState {
 /**
  * Observes the device calendar (CalendarContract) and notifies Dart when it
  * changes, so meeting reminders re-arm within seconds while the app process
- * is alive. The observer dies with the process — the periodic WorkManager
+ * is alive. The observer dies with the process - the periodic WorkManager
  * sync (CalendarSyncWorker) is the closed-app fallback.
  */
 object CalendarWatcher {
@@ -66,7 +66,7 @@ object CalendarWatcher {
             context.applicationContext.contentResolver
                 .unregisterContentObserver(contentObserver)
         } catch (_: Exception) {
-            // Already gone — nothing to do.
+            // Already gone - nothing to do.
         }
         observer = null
         pending?.let { handler.removeCallbacks(it) }
@@ -77,7 +77,7 @@ object CalendarWatcher {
     private fun schedule() {
         pending?.let { handler.removeCallbacks(it) }
         val runnable = Runnable {
-            Log.d(TAG, "calendar change detected — notifying Dart")
+            Log.d(TAG, "calendar change detected - notifying Dart")
             channel?.invokeMethod("calendarChanged", null)
         }
         pending = runnable

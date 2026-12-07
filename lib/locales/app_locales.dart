@@ -509,6 +509,10 @@ class _PaymentLocales {
   final usdComingSoon = 'payment.usd_coming_soon';
   final supportedApps = 'payment.supported_apps';
   final creditsLeft = 'payment.credits_left';
+  final savePercent = 'payment.save_percent';
+  final manageAppStoreRenewal = 'payment.manage_app_store_renewal';
+  final manageGooglePlayRenewal = 'payment.manage_google_play_renewal';
+  final activeStatusBanner = 'payment.active_status_banner';
 
   final allPlans = 'payment.all_plans';
   final oneTime = 'payment.one_time';
@@ -850,13 +854,13 @@ class _HomeLocales {
   final filterPersonal = 'home.filterPersonal';
   final meetings = 'home.meetings';
   final meetingsUpcoming = 'home.meetingsUpcoming';
-  final meetingsPast = 'home.meetingsPast';
+  final meetingsPrevious = 'home.meetingsPrevious';
   final nextUp = 'home.nextUp';
   final startingSoon = 'home.startingSoon';
   final inTime = 'home.inTime';
   final noUpcomingMeetings = 'home.noUpcomingMeetings';
   final connectForMeetings = 'home.connectForMeetings';
-  final noPastMeetings = 'home.noPastMeetings';
+  final noPreviousMeetings = 'home.noPreviousMeetings';
   final summaryReady = 'home.summaryReady';
   final processingShort = 'home.processingShort';
   final recordMeeting = 'home.recordMeeting';

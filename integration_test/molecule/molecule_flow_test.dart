@@ -28,11 +28,11 @@ void main() {
       if (find.byType(TextField).evaluate().isNotEmpty) break;
     }
     if (find.byType(HomePage).evaluate().isEmpty) {
-      debugPrint('KEY SESSION_BOOTSTRAP — signing in as super@admin.com');
+      debugPrint('KEY SESSION_BOOTSTRAP - signing in as super@admin.com');
       final auth = Get.find<AuthController>();
       auth.email.value = 'super@admin.com';
       auth.password.value = '111111';
-      // The Myanmar network drops TLS handshakes intermittently — retry the
+      // The Myanmar network drops TLS handshakes intermittently - retry the
       // sign-in a few times before giving up.
       for (var attempt = 1; attempt <= 3; attempt++) {
         try {
@@ -45,7 +45,7 @@ void main() {
           if (find.byType(HomePage).evaluate().isNotEmpty) break;
         }
         if (find.byType(HomePage).evaluate().isNotEmpty) break;
-        debugPrint('MOLTEST signin attempt $attempt did not reach home — retrying');
+        debugPrint('MOLTEST signin attempt $attempt did not reach home - retrying');
         await Future<void>.delayed(const Duration(seconds: 2));
       }
     }

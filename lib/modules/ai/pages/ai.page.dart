@@ -16,7 +16,7 @@ class AiPage extends StatefulWidget {
 }
 
 class _AiPageState extends State<AiPage> {
-  // The controller is OWNED by this page instance — deliberately not a GetX
+  // The controller is OWNED by this page instance - deliberately not a GetX
   // route registration. GetX tears popped routes down lazily, so a fast
   // exit -> re-enter reused the dying instance and its disposal killed the
   // live composer (tester report: "Ask Atomic stuck on re-entry"). An owned
@@ -33,7 +33,7 @@ class _AiPageState extends State<AiPage> {
   ];
   static const _askFilters = <String>['All', 'Meetings', 'Links', 'Notes'];
 
-  /// Tabs that actually have content — mirrors the atom-details page so a
+  /// Tabs that actually have content - mirrors the atom-details page so a
   /// note atom's canvas shows Note + Assets only (tester: 'hide the summary
   /// and transcripts' when creating an atom from a note).
   List<int> _visibleDetailsTabIndexes() {
@@ -68,7 +68,7 @@ class _AiPageState extends State<AiPage> {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              // Pinned chat header — stays visible while the conversation
+              // Pinned chat header - stays visible while the conversation
               // scrolls (tester report: it vanished at the end of long
               // threads because it lived inside the scroll view).
               Padding(
@@ -184,7 +184,7 @@ class _AiPageState extends State<AiPage> {
         );
       }
 
-      // Only tabs with real content — note atoms drop Summary/Transcript
+      // Only tabs with real content - note atoms drop Summary/Transcript
       // (mirrors the atom-details page; testers: 'hide the summary and
       // transcripts' when creating an atom from a note).
       final visibleTabs = _visibleDetailsTabIndexes();
@@ -836,7 +836,7 @@ class _AiPageState extends State<AiPage> {
   }
 
   /// Composer attach flow: a soft-UI sheet over the chat. The old "+" swapped
-  /// the whole conversation out for a cramped row on the landing screen —
+  /// the whole conversation out for a cramped row on the landing screen -
   /// the sheet keeps the chat behind, offers Photo / Files / context-atom as
   /// full rows, and hosts the atom picker as a second panel.
   void _showAttachSheet() {
@@ -1519,7 +1519,7 @@ class _AiPageState extends State<AiPage> {
           footer: Text(_canvasNoteText(), style: context.typo.bodyMedium),
         ),
         SizedBox(height: Design.spacing.md),
-        // Real context only — this card used to show demo values ('Slack
+        // Real context only - this card used to show demo values ('Slack
         // huddle' / '4 speakers'); it hides entirely without a pinned atom.
         Obx(() {
           final atom = controller.contextAtom.value;
@@ -2028,96 +2028,95 @@ class _AiPageState extends State<AiPage> {
 
   void _showRoomsBottomSheet(BuildContext context) {
     Get.bottomSheet(
-      AppNeumoSurface(
-        radius: Design.spacing.radiusLarge,
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(AppLocales.ai.rooms.tr, style: context.typo.headline3),
-                  AppButton(
-                    type: EButtonType.text,
-                    text: '+ ${AppLocales.ai.newChat.tr}',
-                    onPressed: () {
-                      Get.back();
-                      controller.createNewRoom();
-                    },
-                  ),
-                ],
-              ),
-              SizedBox(height: Design.spacing.md),
-              Flexible(
-                child: Obx(
-                  () => ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: controller.rooms.length,
-                    itemBuilder: (context, index) {
-                      final room = controller.rooms[index];
-                      final isSelected =
-                          controller.currentRoomId.value == room.id;
+      AppBottomSheet(
+        maxHeightFraction: 0.72,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(AppLocales.ai.rooms.tr, style: context.typo.headline3),
+                AppButton(
+                  type: EButtonType.text,
+                  text: '+ ${AppLocales.ai.newChat.tr}',
+                  onPressed: () {
+                    Get.back();
+                    controller.createNewRoom();
+                  },
+                ),
+              ],
+            ),
+            SizedBox(height: Design.spacing.md),
+            Flexible(
+              child: Obx(
+                () => ListView.builder(
+                  shrinkWrap: true,
+                  physics: const ClampingScrollPhysics(),
+                  itemCount: controller.rooms.length,
+                  itemBuilder: (context, index) {
+                    final room = controller.rooms[index];
+                    final isSelected =
+                        controller.currentRoomId.value == room.id;
 
-                      return AppListTile(
-                        leading: Icon(
-                          (room.categoryId ?? '').isEmpty
-                              ? Design.icons.chat
-                              : Design.icons.molecule,
+                    return AppListTile(
+                      leading: Icon(
+                        (room.categoryId ?? '').isEmpty
+                            ? Design.icons.chat
+                            : Design.icons.molecule,
+                        color: isSelected
+                            ? context.colors.primary
+                            : context.colors.textSecondary,
+                      ),
+                      title: Text(
+                        room.title,
+                        style: context.typo.bodyLarge.copyWith(
                           color: isSelected
                               ? context.colors.primary
-                              : context.colors.textSecondary,
+                              : context.colors.textPrimary,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
-                        title: Text(
-                          room.title,
-                          style: context.typo.bodyLarge.copyWith(
-                            color: isSelected
-                                ? context.colors.primary
-                                : context.colors.textPrimary,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                        subtitle: Text(
-                          AppLocales.ai.messagesCount.trParams({
-                            'count': '${room.messageCount}',
-                          }),
-                          style: context.typo.caption,
-                        ),
-                        trailing: AppButton(
-                          type: EButtonType.icon,
-                          icon: Design.icons.delete,
-                          color: context.colors.error,
-                          onPressed: () async {
-                            final ok = await AppDialog.confirm(
-                              context: context,
-                              title: AppLocales.setting.deleteRoomTitle.tr,
-                              message:
-                                  AppLocales.setting.deleteRoomConfirmMsg.tr,
-                              confirmLabel: AppLocales.setting.confirmDelete.tr,
-                              destructive: true,
-                            );
-                            if (ok) {
-                              controller.deleteRoom(room.id);
-                            }
-                          },
-                        ),
-                        onTap: () {
-                          Get.back();
-                          controller.selectRoom(room);
+                      ),
+                      subtitle: Text(
+                        AppLocales.ai.messagesCount.trParams({
+                          'count': '${room.messageCount}',
+                        }),
+                        style: context.typo.caption,
+                      ),
+                      trailing: AppButton(
+                        type: EButtonType.icon,
+                        icon: Design.icons.delete,
+                        color: context.colors.error,
+                        onPressed: () async {
+                          final ok = await AppDialog.confirm(
+                            context: context,
+                            title: AppLocales.setting.deleteRoomTitle.tr,
+                            message:
+                                AppLocales.setting.deleteRoomConfirmMsg.tr,
+                            confirmLabel: AppLocales.setting.confirmDelete.tr,
+                            destructive: true,
+                          );
+                          if (ok) {
+                            controller.deleteRoom(room.id);
+                          }
                         },
-                      );
-                    },
-                  ),
+                      ),
+                      onTap: () {
+                        Get.back();
+                        controller.selectRoom(room);
+                      },
+                    );
+                  },
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+      backgroundColor: Colors.transparent,
       isScrollControlled: true,
     );
   }
@@ -2930,7 +2929,7 @@ class _AskActionChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 7),
-          // Chips sit in a Wrap — a long label must ellipsize instead of
+          // Chips sit in a Wrap - a long label must ellipsize instead of
           // overflowing the row by a few pixels.
           Flexible(
             child: Text(
@@ -3009,39 +3008,15 @@ class _SheetShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return AppNeumoSurface(
-      margin: EdgeInsets.all(Design.spacing.sm),
-      radius: Design.spacing.radiusXLarge,
-      padding: EdgeInsets.all(Design.spacing.md),
-      child: SafeArea(
-        child: AnimatedPadding(
-          duration: Design.timers.short,
-          curve: Design.timers.easeInOut,
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  height: 4,
-                  width: 40,
-                  decoration: BoxDecoration(
-                    color: colors.textMuted.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              SizedBox(height: Design.spacing.md),
-              child,
-            ],
-          ),
-        ),
+    return AppBottomSheet(
+      avoidKeyboard: true,
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.lg,
+        Design.spacing.sm,
+        Design.spacing.lg,
+        Design.spacing.md,
       ),
+      child: child,
     );
   }
 }

@@ -137,7 +137,7 @@ class StorageService extends GetxService {
   void setCaptionsVisible(bool visible) =>
       _box.write(StorageKeys.captionsVisible, visible);
 
-  /// Whether the live caption panel shows on the recording sheet — defaults
+  /// Whether the live caption panel shows on the recording sheet - defaults
   /// to on for anyone who has never toggled it.
   bool getCaptionsVisible() =>
       (_box.read(StorageKeys.captionsVisible) as bool?) ?? false;
@@ -219,7 +219,7 @@ class StorageService extends GetxService {
       _box.write(StorageKeys.welcomeIntroSeen, seen);
 
   /// Atoms the user was already asked to allow Device Calendar access for
-  /// (the summary mentioned a next meeting) — asked once per atom.
+  /// (the summary mentioned a next meeting) - asked once per atom.
   Map<String, dynamic> getNextMeetingPrompts() {
     final value = _box.read(StorageKeys.nextMeetingPrompts);
     return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};

@@ -23,7 +23,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   late final DeviceCalendarService _deviceCalendar;
   late final PushNotificationService _push;
 
-  /// How early a meeting reminder fires — configurable in Settings
+  /// How early a meeting reminder fires - configurable in Settings
   /// ("Meeting alerts", default 30 minutes).
   Duration get leadTime =>
       Duration(minutes: _storage.getMeetingAlertLeadMinutes());
@@ -37,7 +37,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
 
   static const String _channelId = 'atomicos_meetings';
 
-  /// Native calendar-change events (CalendarWatcher on Android) — live sync
+  /// Native calendar-change events (CalendarWatcher on Android) - live sync
   /// while the app process is alive.
   static const MethodChannel _eventsChannel = MethodChannel(
     'atomicos/calendar_events',
@@ -72,7 +72,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   }
 
   /// Fired by the native calendar observer (debounced ~1 s) whenever the
-  /// device calendar changes — re-arm reminders right away.
+  /// device calendar changes - re-arm reminders right away.
   Future<dynamic> _onNativeCalendarEvent(MethodCall call) async {
     if (call.method != 'calendarChanged') return null;
     final now = DateTime.now();
@@ -91,7 +91,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   /// How many reminders are currently armed.
   int get armedCount => _storage.getMeetingReminders().length;
 
-  /// Startup pass — silently arms native device-calendar reminders if permission
+  /// Startup pass - silently arms native device-calendar reminders if permission
   /// is already granted.
   Future<void> refreshFromStartup() async {
     if (!_deviceCalendar.isSupported) return;
@@ -144,7 +144,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
       final triggered = _prunedTriggeredOfflineReminders(now);
 
       // Events AtomicOS created itself (atom meeting dates, next meetings)
-      // already carry a calendar reminder — skip them so the user never gets
+      // already carry a calendar reminder - skip them so the user never gets
       // two notifications for the same meeting.
       final managedEventIds = _storage
           .getCalendarEventLinks()

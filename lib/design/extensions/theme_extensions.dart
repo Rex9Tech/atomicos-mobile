@@ -58,7 +58,7 @@ class AppThemeContextColors {
       : Colors.white.withValues(alpha: 0.85);
 
   // ===== NEUMORPHISM (soft UI) =====
-  /// Same tone as the page — raised and inset both extrude from one clay.
+  /// Same tone as the page - raised and inset both extrude from one clay.
   Color get neumo => _context.theme.scaffoldBackgroundColor;
 
   /// Opaque primary-tinted clay for accent chips & pills so dual shadows never bleed.
@@ -182,7 +182,7 @@ class AppThemeContextColors {
 
   /// Raised soft-UI (convex): white highlight top-left, cool shade
   /// bottom-right. Same fill as the page so the dual shadows carry the depth.
-  /// No borders — non-uniform borders break [BorderRadius] in Flutter.
+  /// No borders - non-uniform borders break [BorderRadius] in Flutter.
   List<BoxShadow> get neumoShadow => isDark
       ? [
           BoxShadow(
@@ -237,7 +237,7 @@ class AppThemeContextColors {
         ];
 
   /// Recessed soft-UI: shade bleeding in from the top-left, light bleeding in
-  /// from the bottom-right — the mirror of [neumoShadow].
+  /// from the bottom-right - the mirror of [neumoShadow].
   ///
   /// Only [AppNeumoSurface] with [ENeumoDepth.inset] can paint these;
   /// [BoxDecoration.boxShadow] draws outside the shape and will not work.

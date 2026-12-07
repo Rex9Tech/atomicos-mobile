@@ -28,7 +28,7 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final radius = borderRadius ?? Design.spacing.radiusMedium;
-    // Custom fills (tone cards) still lift with the raised pair — only a
+    // Custom fills (tone cards) still lift with the raised pair - only a
     // hairline border opts out of soft-UI depth.
     final useNeumo = borderColor == null;
 

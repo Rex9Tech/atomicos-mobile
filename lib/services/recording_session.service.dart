@@ -10,7 +10,7 @@ import 'package:get/get.dart';
 /// Android only grants microphone access to a backgrounded app when it runs a
 /// foreground service of type `microphone`, so one is started for the duration
 /// of a recording. Its notification mirrors the recording state and carries
-/// Pause/Resume/Stop buttons — those taps happen in the service isolate and are
+/// Pause/Resume/Stop buttons - those taps happen in the service isolate and are
 /// forwarded to the main isolate through [onAction].
 class RecordingSessionService extends GetxService {
   static const String actionPause = 'recording_pause';
@@ -19,7 +19,7 @@ class RecordingSessionService extends GetxService {
 
   static const int _serviceId = 4201;
 
-  /// Bounds each plugin call of the service teardown — on some OEM builds
+  /// Bounds each plugin call of the service teardown - on some OEM builds
   /// (MIUI) these can stall for minutes while the service is long gone.
   static const Duration _pluginStopTimeout = Duration(seconds: 12);
 
@@ -55,7 +55,7 @@ class RecordingSessionService extends GetxService {
     final result = await FlutterForegroundTask.startService(
       serviceId: _serviceId,
       serviceTypes: const [ForegroundServiceTypes.microphone],
-      notificationTitle: 'Recording — $title',
+      notificationTitle: 'Recording - $title',
       notificationText: 'AtomicOS is recording and transcribing',
       notificationButtons: const [
         NotificationButton(id: actionPause, text: 'Pause'),
@@ -71,7 +71,7 @@ class RecordingSessionService extends GetxService {
 
     final running = await _confirmRunning();
     if (generation != _generation) {
-      // Stopped while we were confirming — make sure it stays stopped.
+      // Stopped while we were confirming - make sure it stays stopped.
       if (running) {
         try {
           await FlutterForegroundTask.stopService();
@@ -89,7 +89,7 @@ class RecordingSessionService extends GetxService {
     }
   }
 
-  /// Waits for the service to actually be up — OEM builds can be slow to
+  /// Waits for the service to actually be up - OEM builds can be slow to
   /// report it, and a wrong "not running" state leaves the notification behind.
   Future<bool> _confirmRunning() async {
     for (var attempt = 0; attempt < 10; attempt++) {
@@ -139,12 +139,12 @@ class RecordingSessionService extends GetxService {
     ],
   );
 
-  /// Stops the service — the recording UI is gone or the session ended.
+  /// Stops the service - the recording UI is gone or the session ended.
   ///
   /// Deliberately not awaited internally (same MIUI reason as [start]): the
   /// plugin's own state calls can wait out an OEM-defined eternity even when
   /// the service is long gone, and finishing a recording must never sit on
-  /// that verdict. The teardown still runs — bounded and retried — in the
+  /// that verdict. The teardown still runs - bounded and retried - in the
   /// background.
   Future<void> stop() async {
     _generation++;

@@ -426,7 +426,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Import is a picker — each tile leads to its own create flow.
+            // Import is a picker - each tile leads to its own create flow.
             Obx(
               () => controller.selectedMode.value == 'import'
                   ? const SizedBox.shrink()

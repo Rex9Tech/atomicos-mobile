@@ -61,12 +61,8 @@ class _NotificationPageState extends State<NotificationPage> {
   }
 
   Widget? _resolveBadge(NotificationModel item) {
-    final typeStr = (item.metadata['type'] ??
-            item.metadata['category'] ??
-            item.metadata['operation_type'] ??
-            '')
-        .toString()
-        .toLowerCase();
+    final typeStr =
+        (item.metadata.type ?? item.operationType ?? '').toLowerCase();
     if (typeStr.isEmpty) return null;
 
     if (typeStr.contains('error') || typeStr.contains('fail')) {
@@ -109,112 +105,91 @@ class _NotificationPageState extends State<NotificationPage> {
   void _showDetailBottomSheet(NotificationModel item) {
     final colors = context.colors;
     final typo = context.typo;
-    final ctaText = item.ctaText?.isNotEmpty == true
-        ? item.ctaText!
-        : (item.metadata['cta_text'] as String?)?.isNotEmpty == true
-            ? item.metadata['cta_text'] as String
-            : AppLocales.notification.openLink.tr;
+    final ctaText = item.metadata.ctaText?.isNotEmpty == true
+        ? item.metadata.ctaText!
+        : AppLocales.notification.openLink.tr;
     final badge = _resolveBadge(item);
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => AppNeumoSurface(
-        margin: EdgeInsets.all(Design.spacing.sm),
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
-          ),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (sheetContext) => AppBottomSheet(
+        maxHeightFraction: 0.8,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: EdgeInsets.only(bottom: Design.spacing.md),
-                    decoration: BoxDecoration(
-                      color: colors.textSecondary.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    if (badge != null) ...[
-                      badge,
-                      SizedBox(width: Design.spacing.sm),
-                    ],
-                    const Spacer(),
-                    Text(
-                      _formatTimeAgo(item.createdAt),
-                      style: typo.caption.copyWith(
-                        color: colors.textSecondary.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: Design.spacing.sm),
+                if (badge != null) ...[
+                  badge,
+                  SizedBox(width: Design.spacing.sm),
+                ],
+                const Spacer(),
                 Text(
-                  item.title,
-                  style: typo.headline3.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colors.textPrimary,
+                  _formatTimeAgo(item.createdAt),
+                  style: typo.caption.copyWith(
+                    color: colors.textSecondary.withValues(alpha: 0.7),
                   ),
-                ),
-                SizedBox(height: Design.spacing.md),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Text(
-                      item.message,
-                      style: typo.bodyLarge.copyWith(
-                        color: colors.textPrimary.withValues(alpha: 0.9),
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: Design.spacing.xl),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppButton(
-                        text: AppLocales.common.cancel.tr,
-                        type: EButtonType.secondary,
-                        onPressed: () => Navigator.pop(sheetContext),
-                      ),
-                    ),
-                    if (item.link != null && item.link!.isNotEmpty) ...[
-                      SizedBox(width: Design.spacing.md),
-                      Expanded(
-                        child: AppButton(
-                          text: ctaText,
-                          type: EButtonType.primary,
-                          icon: Design.icons.openLink,
-                          onPressed: () {
-                            Navigator.pop(sheetContext);
-                            _controller.handleNotificationTap(item);
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
                 ),
               ],
             ),
-          ),
+            SizedBox(height: Design.spacing.sm),
+            Text(
+              item.title,
+              style: typo.headline3.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colors.textPrimary,
+              ),
+            ),
+            SizedBox(height: Design.spacing.md),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Text(
+                  item.message,
+                  style: typo.bodyLarge.copyWith(
+                    color: colors.textPrimary.withValues(alpha: 0.9),
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: Design.spacing.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    text: AppLocales.common.cancel.tr,
+                    type: EButtonType.secondary,
+                    onPressed: () => Navigator.pop(sheetContext),
+                  ),
+                ),
+                if (item.link != null && item.link!.isNotEmpty) ...[
+                  SizedBox(width: Design.spacing.md),
+                  Expanded(
+                    child: AppButton(
+                      text: ctaText,
+                      type: EButtonType.primary,
+                      icon: Design.icons.openLink,
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        _controller.handleNotificationTap(item);
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
   void _handleNotificationTap(NotificationModel item) {
-    // Sign-in alerts keep only the mark-as-read behavior — no detail sheet,
+    // Sign-in alerts keep only the mark-as-read behavior - no detail sheet,
     // no navigation, no web dialogs.
     if (item.isSignInAlert) {
       _controller.markAsRead(item);
@@ -311,38 +286,26 @@ class _NotificationPageState extends State<NotificationPage> {
               Design.spacing.lg,
               Design.spacing.xs,
             ),
-            child: AppNeumoSurface(
-              radius: 999,
-              padding: const EdgeInsets.all(5),
-              child: Obx(
-                () => Row(
-                  children: [
-                    _buildFilterTab(
-                      label: AppLocales.notification.all.tr,
-                      filter: NotificationConstants.filterAll,
-                      isActive:
-                          _controller.currentFilter.value ==
-                          NotificationConstants.filterAll,
-                    ),
-                    SizedBox(width: Design.spacing.xs),
-                    _buildFilterTab(
-                      label: AppLocales.notification.unread.tr,
-                      filter: NotificationConstants.filterUnread,
-                      badgeCount: _controller.unreadCount.value,
-                      isActive:
-                          _controller.currentFilter.value ==
-                          NotificationConstants.filterUnread,
-                    ),
-                    SizedBox(width: Design.spacing.xs),
-                    _buildFilterTab(
-                      label: AppLocales.notification.read.tr,
-                      filter: NotificationConstants.filterRead,
-                      isActive:
-                          _controller.currentFilter.value ==
-                          NotificationConstants.filterRead,
-                    ),
-                  ],
-                ),
+            child: Obx(
+              () => AppTabBar<String>(
+                radius: 999,
+                value: _controller.currentFilter.value,
+                onChanged: _controller.changeFilter,
+                items: [
+                  AppTabItem(
+                    value: NotificationConstants.filterAll,
+                    label: AppLocales.notification.all.tr,
+                  ),
+                  AppTabItem(
+                    value: NotificationConstants.filterUnread,
+                    label: AppLocales.notification.unread.tr,
+                    badgeCount: _controller.unreadCount.value,
+                  ),
+                  AppTabItem(
+                    value: NotificationConstants.filterRead,
+                    label: AppLocales.notification.read.tr,
+                  ),
+                ],
               ),
             ),
           ),
@@ -449,88 +412,6 @@ class _NotificationPageState extends State<NotificationPage> {
             }),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildFilterTab({
-    required String label,
-    required String filter,
-    int? badgeCount,
-    required bool isActive,
-  }) {
-    final colors = context.colors;
-    final typo = context.typo;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => _controller.changeFilter(filter),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
-          decoration: BoxDecoration(
-            // Blended rather than translucent so the thumb stays opaque over
-            // the recessed track and its lift shadow reads cleanly.
-            color: isActive
-                ? Color.alphaBlend(
-                    colors.primary.withValues(alpha: 0.16),
-                    colors.neumo,
-                  )
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-            boxShadow: isActive ? colors.neumoShadowSoft : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Mirror spacer: the count badge must not push the label off
-              // center — reserve equal width on the left when a badge shows.
-              if (badgeCount != null && badgeCount > 0)
-                const SizedBox(width: 22),
-              // One small label size for ALL tabs (tester: 'consistent small
-              // font texts — like All and Read same as Unread'). The label
-              // ellipsizes as a last resort instead of scaling per-tab, which
-              // used to leave each filter at a different visual size.
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: typo.labelMedium.copyWith(
-                    color: isActive ? colors.primary : colors.textSecondary,
-                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ),
-              if (badgeCount != null && badgeCount > 0) ...[
-                const SizedBox(width: 3),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    borderRadius: BorderRadius.circular(
-                      Design.spacing.radiusMedium,
-                    ),
-                  ),
-                  child: Text(
-                    badgeCount > 99 ? '99+' : '$badgeCount',
-                    maxLines: 1,
-                    style: typo.caption.copyWith(
-                      color: colors.onPrimary,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      height: 1.15,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -662,6 +543,7 @@ class _NotificationPageState extends State<NotificationPage> {
                     ),
                   ],
                   if (!_isOverflowing(item) &&
+                      !item.isSignInAlert &&
                       item.link != null &&
                       item.link!.isNotEmpty) ...[
                     SizedBox(height: Design.spacing.sm),

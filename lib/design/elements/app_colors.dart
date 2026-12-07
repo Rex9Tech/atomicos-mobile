@@ -1,7 +1,7 @@
 // lib/design/elements/app_colors.dart
 import 'package:flutter/material.dart';
 
-/// RexOne Design System Colors — Unified with Rex9 Design System.
+/// RexOne Design System Colors - Unified with Rex9 Design System.
 /// Provides pure brand, semantic, day (light), night (dark), and glassmorphic tokens.
 class AppColors {
   const AppColors();

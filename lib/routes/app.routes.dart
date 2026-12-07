@@ -102,7 +102,7 @@ class AppRoutes {
   static void toAtomCreateFile({required String path}) =>
       Get.toNamed(atomCreate, arguments: {'mode': 'import', 'share_file': path});
   /// Opens atom details. Pass [replace] to swap the current screen out of the
-  /// stack — after a recording finishes, so Back returns to where the
+  /// stack - after a recording finishes, so Back returns to where the
   /// recording started instead of the (now finished) recording sheet.
   static void toAtomDetail({required String atomId, bool replace = false}) {
     final arguments = {'atom_id': atomId};

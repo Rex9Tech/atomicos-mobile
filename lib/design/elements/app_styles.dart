@@ -25,7 +25,7 @@ class AppStyles {
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
       // Neumo: the field's shell (see AppInputField) paints the same-tone
-      // surface + soft shadow — the decoration itself stays borderless and
+      // surface + soft shadow - the decoration itself stays borderless and
       // transparent so the shell shows through.
       filled: true,
       fillColor: Colors.transparent,

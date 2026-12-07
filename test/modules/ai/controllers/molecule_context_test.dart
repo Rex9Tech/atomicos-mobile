@@ -1,7 +1,7 @@
 // test/modules/ai/controllers/molecule_context_test.dart
 //
 // Molecule chat context: the assistant must know how many atoms the molecule
-// holds and receive a digest of EVERY atom — atoms past the old character
+// holds and receive a digest of EVERY atom - atoms past the old character
 // budget used to silently fall off the context entirely.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -92,7 +92,7 @@ void main() {
     for (var i = 1; i <= 12; i++) {
       expect(context, contains('Atom $i,note,'), reason: 'atom $i missing');
     }
-    // Every atom kept real content, not just its title — including the last
+    // Every atom kept real content, not just its title - including the last
     // one, which the old budget silently cut off.
     expect(context, contains('Atom 1,note,xxx'));
     expect(context, contains('Atom 12,note,xxx'));
@@ -126,7 +126,7 @@ void main() {
 
     final context = await contextFor('cat-5', 'Hi');
 
-    // Page one carried 2 atoms but the molecule holds 5? No — 3 across the
+    // Page one carried 2 atoms but the molecule holds 5? No - 3 across the
     // two pages; the first page can't know about the second, so the header
     // must state the true total from pagination.
     expect(context, contains('contains 3 atoms in total;'));

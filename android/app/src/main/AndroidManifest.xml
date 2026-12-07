@@ -47,7 +47,7 @@
               />
             <!-- Deep links are handled in Dart by the app_links plugin
                  (DeepLinkService). Disable the engine's own route handling so
-                 intent URIs are not pushed as Navigator routes — GetX crashed
+                 intent URIs are not pushed as Navigator routes - GetX crashed
                  (null-check in PageRedirect) on the atomic:// scheme return. -->
             <meta-data
               android:name="flutter_deeplinking_enabled"

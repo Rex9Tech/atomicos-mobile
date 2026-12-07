@@ -38,7 +38,7 @@ class AtomCreateController extends GetxController {
   void onInit() {
     super.onInit();
     urlController.addListener(() => urlText.value = urlController.text);
-    // Category picker data — silent best-effort refresh.
+    // Category picker data - silent best-effort refresh.
     _categories.refresh();
     final args = Get.arguments;
     if (args is Map) {
@@ -134,7 +134,7 @@ class AtomCreateController extends GetxController {
     }
   }
 
-  /// POST /v1/atoms/from-note — creates an Atom from the typed note.
+  /// POST /v1/atoms/from-note - creates an Atom from the typed note.
   Future<void> createFromNote() async {
     final note = noteController.text.trim();
     if (note.isEmpty) {
@@ -152,7 +152,7 @@ class AtomCreateController extends GetxController {
     );
   }
 
-  /// POST /v1/atoms/from-url — creates an Atom from a YouTube/link URL.
+  /// POST /v1/atoms/from-url - creates an Atom from a YouTube/link URL.
   Future<void> createFromUrl() async {
     final url = urlController.text.trim();
     if (url.isEmpty) {
@@ -166,7 +166,7 @@ class AtomCreateController extends GetxController {
     );
   }
 
-  /// POST /v1/atoms/from-asset — creates an Atom around an uploaded asset.
+  /// POST /v1/atoms/from-asset - creates an Atom around an uploaded asset.
   Future<void> createFromAsset(String assetId) async {
     if (assetId.isEmpty) {
       AppSnackbar.error(AppLocales.create.assetMissing.tr);
@@ -183,7 +183,7 @@ class AtomCreateController extends GetxController {
     );
   }
 
-  /// Extensions the backend transcribes — mirrors the core's
+  /// Extensions the backend transcribes - mirrors the core's
   /// GeminiSpeech::AUDIO_MIME_TYPES; the language sheet shows only for these.
   static const Set<String> _audioExtensions = {
     'wav', 'mp3', 'm4a', 'mp4', 'aac', 'ogg', 'oga', 'opus', 'flac',
@@ -205,7 +205,7 @@ class AtomCreateController extends GetxController {
       if ((pickedUploadPath.value ?? '').isEmpty) return;
     }
 
-    // Audio files get transcribed after upload — ask which language first
+    // Audio files get transcribed after upload - ask which language first
     // (same sheet as the recorder; dismissing keeps the last choice). Other
     // files aren't transcribed, so they skip straight through.
     if (_isAudioFile(pickedUploadName.value)) {
@@ -265,7 +265,7 @@ class AtomCreateController extends GetxController {
     );
   }
 
-  /// POST /v1/ai/summarize — real AI summary of the drafted note.
+  /// POST /v1/ai/summarize - real AI summary of the drafted note.
   Future<void> generateNoteSummary() async {
     final note = noteController.text.trim();
     if (note.isEmpty) {
@@ -290,7 +290,7 @@ class AtomCreateController extends GetxController {
     }
   }
 
-  /// POST /v1/ai/tasks — real task extraction from the drafted note.
+  /// POST /v1/ai/tasks - real task extraction from the drafted note.
   Future<void> extractNoteTasks() async {
     final note = noteController.text.trim();
     if (note.isEmpty) {
@@ -332,7 +332,7 @@ class AtomCreateController extends GetxController {
       final result = await action();
       if (result.success) {
         AppSnackbar.success(result.message);
-        // Land back on Home while the atom finishes processing in the queue —
+        // Land back on Home while the atom finishes processing in the queue -
         // a notification alerts the user once outputs are ready.
         AppRoutes.toHome();
       } else {

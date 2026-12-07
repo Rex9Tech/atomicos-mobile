@@ -48,7 +48,7 @@ class AppListTile extends StatelessWidget {
       onTap: onTap,
       // Transparent by default: tiles sit INSIDE neumo cards, so the card's
       // same-tone surface must show through (a surface fill here rendered
-      // every settings card near-white — tester report).
+      // every settings card near-white - tester report).
       backgroundColor: backgroundColor ?? Colors.transparent,
       contentPadding:
           contentPadding ??

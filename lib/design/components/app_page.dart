@@ -69,11 +69,17 @@ class AppPage extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: SafeArea(
+          bottom: false,
           child: Stack(
             children: [
               Padding(
-                padding:
-                    padding ?? EdgeInsets.all(Design.spacing.screenPadding),
+                padding: padding ??
+                    EdgeInsets.fromLTRB(
+                      Design.spacing.screenPadding,
+                      Design.spacing.screenPadding,
+                      Design.spacing.screenPadding,
+                      0,
+                    ),
                 child: child,
               ),
               if (bottomNavigationBar != null)
@@ -97,8 +103,15 @@ class AppPage extends StatelessWidget {
       appBar: _buildAppBar(context),
       backgroundColor: backgroundColor ?? context.colors.background,
       body: SafeArea(
+        bottom: false,
         child: Padding(
-          padding: padding ?? EdgeInsets.all(Design.spacing.screenPadding),
+          padding: padding ??
+              EdgeInsets.fromLTRB(
+                Design.spacing.screenPadding,
+                Design.spacing.screenPadding,
+                Design.spacing.screenPadding,
+                0,
+              ),
           child: child,
         ),
       ),

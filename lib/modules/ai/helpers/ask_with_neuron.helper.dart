@@ -2,7 +2,7 @@
 //
 // Every ask starts by naming its neuron: this shared entry opens the neuron
 // chooser (existing neuron or a brand-new one), then routes the ask into
-// that neuron's own conversation — with the atom pinned when the ask came
+// that neuron's own conversation - with the atom pinned when the ask came
 // from an atom.
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
@@ -14,7 +14,7 @@ Future<void> askWithNeuronPicker({String? atomId, String? atomTitle}) async {
     title: AppLocales.category.selectTitle.tr,
     subtitle: AppLocales.ai.askNeuronSub.tr,
   );
-  // No neuron chosen — no ask: the choice is the point of the popup.
+  // No neuron chosen - no ask: the choice is the point of the popup.
   if (molecule == null) return;
 
   AppRoutes.toAi(

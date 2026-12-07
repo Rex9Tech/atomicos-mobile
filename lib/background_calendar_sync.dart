@@ -17,7 +17,7 @@ import 'package:atomicos_mobile/services/services.dart';
 /// Re-arms meeting reminders without any UI, then reports completion through
 /// the `atomicos/calendar_sync` channel so the worker can shut the engine
 /// down. Kept deliberately minimal: no OneSignal, no Firebase, no Live
-/// Activities — just storage + calendar + local notifications.
+/// Activities - just storage + calendar + local notifications.
 @pragma('vm:entry-point')
 void calendarSyncMain() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +37,7 @@ void calendarSyncMain() {
         try {
           await dotenv.load(fileName: AppConfig.appEnv);
         } catch (_) {
-          // Best effort — the sync path does not depend on env values.
+          // Best effort - the sync path does not depend on env values.
         }
         await GetStorage.init();
         Get.addTranslations(AppTranslations().keys);

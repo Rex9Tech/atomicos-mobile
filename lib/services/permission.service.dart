@@ -62,7 +62,7 @@ class PermissionService extends GetxService {
 
   static const _askedKey = 'noti_prompt_asked_v1';
 
-  /// Whether the user has ever been asked (persisted across launches) — the
+  /// Whether the user has ever been asked (persisted across launches) - the
   /// prompt is shown once, not on every app open.
   bool get notificationPromptAskedBefore =>
       GetStorage().read<bool>(_askedKey) ?? false;
@@ -73,7 +73,7 @@ class PermissionService extends GetxService {
   /// Notification access (Android 13+; always granted below that).
   Future<bool> isNotificationAllowed() => isAllowed(Permission.notification);
 
-  /// Asks for notification access — the background-recording notification and
+  /// Asks for notification access - the background-recording notification and
   /// its Pause/Stop controls need it. Falls back to Settings when it was
   /// denied for good (where OEM builds keep the "floating notification" toggle).
   Future<bool> ensureNotification({
@@ -116,7 +116,7 @@ class PermissionService extends GetxService {
 
   /// Settings hop shown when notifications were denied for good.
   ///
-  /// Android is deep-linked straight to Atomic's notification screen — the
+  /// Android is deep-linked straight to Atomic's notification screen - the
   /// general app settings page hides the toggle one level down and testers
   /// could not find it. iOS only allows opening the app's settings page, so
   /// the copy spells out where to tap.

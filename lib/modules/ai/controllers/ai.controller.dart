@@ -17,7 +17,7 @@ import '../../home/home.dart';
 class AiController extends GetxController {
   /// The live instance while the AI workspace page is open. The page owns its
   /// controller (not a GetX route registration) because GetX tears popped
-  /// routes down lazily — a fast exit -> re-enter reused the dying instance
+  /// routes down lazily - a fast exit -> re-enter reused the dying instance
   /// and its disposal froze the composer (tester report). Socket events reach
   /// the page through this handle instead of Get.find.
   static AiController? active;
@@ -33,7 +33,7 @@ class AiController extends GetxController {
   final RxnString currentRoomId = RxnString();
   final RxString currentRoomTitle = AppLocales.ai.title.tr.obs;
 
-  /// The molecule the OPEN conversation belongs to — drives the "Ask {name}"
+  /// The molecule the OPEN conversation belongs to - drives the "Ask {name}"
   /// header; null for plain chats.
   final RxnString currentMoleculeName = RxnString();
 
@@ -63,7 +63,7 @@ class AiController extends GetxController {
   final RxnString contextFilter = RxnString('All');
   final Rxn<AtomModel> contextAtom = Rxn<AtomModel>();
 
-  /// Whole-molecule context (every atom inside it) — one context at a time.
+  /// Whole-molecule context (every atom inside it) - one context at a time.
   final Rxn<CategoryModel> contextMolecule = Rxn<CategoryModel>();
   final RxnString attachmentName = RxnString();
   final RxnString attachmentPath = RxnString();
@@ -79,7 +79,7 @@ class AiController extends GetxController {
   /// How much of an attached atom is sent to the model.
   static const int _contextCharLimit = 4000;
 
-  /// Shared budget when the WHOLE molecule travels as context — every atom
+  /// Shared budget when the WHOLE molecule travels as context - every atom
   /// in it gets a fair slice of these many characters; the total count is
   /// always stated and no atom ever silently falls off.
   static const int _moleculeCharLimit = 24000;
@@ -117,7 +117,7 @@ class AiController extends GetxController {
   bool get showAskSourceResults => askStage.value == 'source_results';
   bool get showAskResultPreview => askStage.value == 'prompt_result';
 
-  // UI controllers — owned here so no StatefulWidget is needed in AiPage.
+  // UI controllers - owned here so no StatefulWidget is needed in AiPage.
   final textController = TextEditingController();
   final scrollController = ScrollController();
   final RxBool showScrollToBottom = false.obs;
@@ -271,7 +271,7 @@ class AiController extends GetxController {
 
     try {
       final result = await _ai.getHistory(roomId: targetRoomId);
-      // A newer load superseded this one — drop the stale response.
+      // A newer load superseded this one - drop the stale response.
       if (seq != _historyLoadSeq) return;
       if (result.success) {
         if (result.records.isEmpty) {
@@ -377,7 +377,7 @@ class AiController extends GetxController {
             messages.add(message);
           }
         }
-        // Sent — the attachment has been delivered, keep the context for follow-ups.
+        // Sent - the attachment has been delivered, keep the context for follow-ups.
         clearAskAttachment();
       } else {
         AppSnackbar.error(
@@ -407,7 +407,7 @@ class AiController extends GetxController {
     await sendMessage(prompt);
   }
 
-  /// Hidden context sent alongside the question — attached molecule digest
+  /// Hidden context sent alongside the question - attached molecule digest
   /// and/or atom digest and/or file name. Travels in its own field so the
   /// chat UI and stored history only ever show what the user actually typed.
   Future<String> _composeContext() async {
@@ -415,7 +415,7 @@ class AiController extends GetxController {
     final molecule = contextMolecule.value;
     if (molecule != null) {
       final digest = await _moleculeSnippet(molecule);
-      parts.add('Context — neuron "${molecule.name}":\n$digest');
+      parts.add('Context - neuron "${molecule.name}":\n$digest');
     }
     final atom = contextAtom.value;
     if (atom != null) {
@@ -428,7 +428,7 @@ class AiController extends GetxController {
         'content': snippet,
       };
       parts.add(
-        'Context — atom:\n'
+        'Context - atom:\n'
         '${Toon.encode(payload)}',
       );
     }
@@ -439,7 +439,7 @@ class AiController extends GetxController {
     return parts.join('\n\n');
   }
 
-  /// The whole molecule for the model — serialized as TOON (compact tabular
+  /// The whole molecule for the model - serialized as TOON (compact tabular
   /// LLM format; far fewer tokens than JSON at the same information). The
   /// total atom count is always spelled out, and EVERY atom contributes its
   /// digest: when the combined content exceeds the shared budget, each atom
@@ -450,7 +450,7 @@ class AiController extends GetxController {
       final atoms = result.records;
       final total = result.pagination?.totalCount ?? atoms.length;
       if (atoms.isEmpty) {
-        return 'The neuron "${molecule.name}" has 0 atoms so far — '
+        return 'The neuron "${molecule.name}" has 0 atoms so far - '
             'it is empty.';
       }
 
@@ -532,7 +532,7 @@ class AiController extends GetxController {
         }
       }
       if (stillPending.length == pending.length) {
-        // Every remaining body is longer than the equal share — hand each
+        // Every remaining body is longer than the equal share - hand each
         // the same slice and stop.
         for (final index in stillPending) {
           shares[index] = share;
@@ -586,7 +586,7 @@ class AiController extends GetxController {
     }
 
     // Attached documents (PDF/DOCX/text) ship their extracted text from the
-    // backend — include it so the AI can read uploaded files too.
+    // backend - include it so the AI can read uploaded files too.
     final assetParts = <String>[];
     for (final asset in atom.assets) {
       final text = asset.extractedText?.trim() ?? '';
@@ -624,7 +624,7 @@ class AiController extends GetxController {
   }
 
   /// Ask-about-atom through the neuron picker: the atom stays pinned while
-  /// the chosen neuron's own conversation opens. Ordered on purpose — the
+  /// the chosen neuron's own conversation opens. Ordered on purpose - the
   /// atom attaches first and the molecule open is told to keep it.
   Future<void> _openMoleculeAskWithAtom(
     String moleculeId,
@@ -636,7 +636,7 @@ class AiController extends GetxController {
   }
 
   /// Loads the molecule handed over by the molecule screen and opens ITS own
-  /// conversation — asking about a molecule must land in that molecule's
+  /// conversation - asking about a molecule must land in that molecule's
   /// history, not in whatever room was last active.
   Future<void> _openMoleculeAsk(
     String moleculeId,
@@ -661,7 +661,7 @@ class AiController extends GetxController {
   /// Opens the molecule's home conversation, creating it on the first ask.
   /// The server get-or-creates one room per molecule, so the thread persists
   /// across asks. Quiet on purpose: this runs from onInit (no snackbars).
-  /// [keepAtomContext] preserves an atom pinned by the ask flow — the
+  /// [keepAtomContext] preserves an atom pinned by the ask flow - the
   /// question is about that atom, asked inside its neuron.
   Future<void> openMoleculeChat(
     CategoryModel molecule, {
@@ -765,7 +765,7 @@ class AiController extends GetxController {
         timer.cancel();
         isProcessing.value = false;
         AppSnackbar.warning(
-          'Still working — pull down to refresh in a moment.',
+          'Still working - pull down to refresh in a moment.',
         );
         return;
       }
@@ -801,7 +801,7 @@ class AiController extends GetxController {
   }
 
   void selectRoom(AiRoomModel room, {bool keepAtomContext = false}) {
-    // Choosing a conversation must open the CHAT for it — this used to force
+    // Choosing a conversation must open the CHAT for it - this used to force
     // entryMode 'details', so picking a conversation landed on the
     // atom-details canvas instead of the conversation itself. The details
     // canvas is only for the Ask-with-atom flow.
@@ -947,7 +947,7 @@ class AiController extends GetxController {
     askSubmittedPrompt.value = text;
     askStage.value = 'prompt_result';
     askDraft.value = '';
-    // A new turn clears the previous action result — actions are explicit now.
+    // A new turn clears the previous action result - actions are explicit now.
     askActionData.value = null;
     askActionLines.clear();
     textController.clear();
@@ -1111,7 +1111,7 @@ class AiController extends GetxController {
     final submittedText = askSubmittedPrompt.value?.trim() ?? '';
     final draftText = askDraft.value.trim();
     final inputText = textController.text.trim();
-    // Prefer what the assistant just said — actions operate on the answer.
+    // Prefer what the assistant just said - actions operate on the answer.
     final lastReply = _lastAssistantContent();
     final sourceText = promptText.isNotEmpty
         ? promptText
@@ -1221,7 +1221,7 @@ class AiController extends GetxController {
         ),
       );
 
-      // Result is now persisted in chat history — no need for a separate
+      // Result is now persisted in chat history - no need for a separate
       // ephemeral card below the thread.
       askActionData.value = null;
       askActionLines.clear();

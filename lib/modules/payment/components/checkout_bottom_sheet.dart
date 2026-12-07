@@ -32,7 +32,7 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
   late final TextEditingController _codeController;
   late final PaymentController _controller;
 
-  /// Checkout currency — USD goes through Stripe; MMK goes through MyanMyanPay (MMQR).
+  /// Checkout currency - USD goes through Stripe; MMK goes through MyanMyanPay (MMQR).
   late String _selectedCurrency;
 
   bool get _canUseMmpay =>
@@ -396,7 +396,7 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
 
             SizedBox(height: Design.spacing.xl),
 
-            // Payment currency — USD (Stripe) or MMK (MyanMyanPay MMQR)
+            // Payment currency - USD (Stripe) or MMK (MyanMyanPay MMQR)
             Obx(() {
               final applied = _controller.appliedCoupon.value;
               final isFree =

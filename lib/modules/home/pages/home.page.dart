@@ -97,8 +97,8 @@ class HomePage extends GetView<AuthController> {
         Obx(() {
           final creditsLabel =
               controller.currentUser.value?.formattedCredits ?? '0';
-          return Tooltip(
-            message: AppLocales.payment.creditsLeft.trParams({
+          return AppTooltip(
+            content: AppLocales.payment.creditsLeft.trParams({
               'count': creditsLabel,
             }),
             child: AppNeumoPressable(
@@ -351,7 +351,7 @@ class HomePage extends GetView<AuthController> {
     );
   }
 
-  /// The meetings block at the top of Home: Next-up hero + Upcoming | Past.
+  /// The meetings block at the top of Home: Next-up hero + Upcoming | Previous.
   Widget _buildMeetingsSection(BuildContext context) {
     final home = Get.find<HomeController>();
 
@@ -361,7 +361,7 @@ class HomePage extends GetView<AuthController> {
         onModeChanged: home.setMeetingsMode,
         calendarConnected: home.calendarConnected.value,
         upcoming: home.upcomingMeetings,
-        past: home.pastMeetings,
+        previous: home.previousMeetings,
         onSeeAll: AppRoutes.toAgenda,
         onConnect: home.connectDeviceCalendar,
       ),
@@ -424,98 +424,81 @@ class HomePage extends GetView<AuthController> {
     );
   }
 
-  /// Single-step quick capture sheet — every capture option (Record, Note,
+  /// Single-step quick capture sheet - every capture option (Record, Note,
   /// Upload, Share) is immediately visible without switching tabs.
   void _showCreateSheet(BuildContext context) {
     final colors = context.colors;
 
     Get.bottomSheet(
-      AppNeumoSurface(
-        margin: EdgeInsets.all(Design.spacing.sm),
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.md),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  height: 4,
-                  width: 44,
-                  decoration: BoxDecoration(
-                    color: colors.border,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
+      AppBottomSheet(
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.lg,
+          Design.spacing.sm,
+          Design.spacing.lg,
+          Design.spacing.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              AppLocales.home.newAtom.tr,
+              style: context.typo.headline4.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              SizedBox(height: Design.spacing.md),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: Design.spacing.xs),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      AppLocales.home.newAtom.tr,
-                      style: context.typo.headline4.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    SizedBox(height: Design.spacing.xs),
-                    Text(
-                      AppLocales.home.newAtomSheetSub.tr,
-                      style: context.typo.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    SizedBox(height: Design.spacing.lg),
-                    _NewAtomAction(
-                      icon: Design.icons.mic,
-                      title: AppLocales.create.recordNow.tr,
-                      subtitle: AppLocales.create.recordNowSub.tr,
-                      iconColor: colors.onPrimary,
-                      featured: true,
-                      onTap: () {
-                        Get.back();
-                        AppRoutes.toLiveActivity();
-                      },
-                    ),
-                    SizedBox(height: Design.spacing.sm),
-                    _NewAtomAction(
-                      icon: Design.icons.clipboard,
-                      title: AppLocales.create.noteTitle.tr,
-                      subtitle: AppLocales.create.noteSub.tr,
-                      iconColor: colors.primary,
-                      onTap: () {
-                        Get.back();
-                        AppRoutes.toAtomCreate(mode: 'note');
-                      },
-                    ),
-                    SizedBox(height: Design.spacing.sm),
-                    _NewAtomAction(
-                      icon: Design.icons.folder,
-                      title: AppLocales.create.uploadFile.tr,
-                      subtitle: AppLocales.create.uploadFileSub.tr,
-                      iconColor: colors.primary,
-                      onTap: () {
-                        Get.back();
-                        AppRoutes.toAtomCreate(mode: 'upload');
-                      },
-                    ),
-                    SizedBox(height: Design.spacing.sm),
-                  ],
-                ),
+            ),
+            SizedBox(height: Design.spacing.xs),
+            Text(
+              AppLocales.home.newAtomSheetSub.tr,
+              style: context.typo.bodySmall.copyWith(
+                color: colors.textSecondary,
               ),
-            ],
-          ),
+            ),
+            SizedBox(height: Design.spacing.lg),
+            _NewAtomAction(
+              icon: Design.icons.mic,
+              title: AppLocales.create.recordNow.tr,
+              subtitle: AppLocales.create.recordNowSub.tr,
+              iconColor: colors.onPrimary,
+              featured: true,
+              onTap: () {
+                Get.back();
+                AppRoutes.toLiveActivity();
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _NewAtomAction(
+              icon: Design.icons.clipboard,
+              title: AppLocales.create.noteTitle.tr,
+              subtitle: AppLocales.create.noteSub.tr,
+              iconColor: colors.primary,
+              onTap: () {
+                Get.back();
+                AppRoutes.toAtomCreate(mode: 'note');
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _NewAtomAction(
+              icon: Design.icons.folder,
+              title: AppLocales.create.uploadFile.tr,
+              subtitle: AppLocales.create.uploadFileSub.tr,
+              iconColor: colors.primary,
+              onTap: () {
+                Get.back();
+                AppRoutes.toAtomCreate(mode: 'upload');
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+          ],
         ),
       ),
+      backgroundColor: Colors.transparent,
       isScrollControlled: true,
     );
   }
 }
 
-/// One molecule in the home list — tap to expand its atoms inline; the
+/// One molecule in the home list - tap to expand its atoms inline; the
 /// expanded panel keeps the full molecule screen one tap away.
 class _MoleculeCard extends StatelessWidget {
   const _MoleculeCard({required this.molecule});
@@ -748,7 +731,7 @@ class _MoleculeCard extends StatelessWidget {
   }
 
   /// The panel's footer link: "See all N atoms" when more exist, otherwise
-  /// "Open molecule" — the molecule screen stays reachable even when every
+  /// "Open molecule" - the molecule screen stays reachable even when every
   /// atom already fits inline (or none exist yet).
   Widget _detailsRow(BuildContext context, {String? label}) {
     final colors = context.colors;
@@ -789,80 +772,77 @@ class _MoleculeCard extends StatelessWidget {
     final colors = context.colors;
 
     Get.bottomSheet<void>(
-      AppNeumoSurface(
-        margin: EdgeInsets.all(Design.spacing.sm),
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                molecule.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.typo.labelLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+      AppBottomSheet(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              molecule.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.typo.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              SizedBox(height: Design.spacing.md),
-              _NewAtomAction(
-                icon: Design.icons.molecule,
-                title: AppLocales.molecule.open.tr,
-                iconColor: colors.primary,
-                onTap: () {
-                  Get.back();
-                  AppRoutes.toMolecule(
-                    moleculeId: molecule.id,
-                    moleculeName: molecule.name,
-                  );
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _NewAtomAction(
-                icon: Design.icons.sparkles,
-                title: AppLocales.molecule.ask.tr,
-                iconColor: colors.primary,
-                onTap: () {
-                  Get.back();
-                  AppRoutes.toAi(
-                    mode: 'ask',
-                    moleculeId: molecule.id,
-                    moleculeName: molecule.name,
-                  );
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _NewAtomAction(
-                icon: Design.icons.delete,
-                title: AppLocales.category.deleteTitle.tr,
-                iconColor: colors.error,
-                onTap: () async {
-                  Get.back();
-                  final ok = await AppDialog.confirm(
-                    context: context,
-                    title: AppLocales.category.deleteTitle.tr,
-                    message: AppLocales.category.deleteMessage.tr,
-                    confirmLabel: AppLocales.common.delete.tr,
-                    confirmColor: colors.error,
-                    destructive: true,
-                  );
-                  if (!ok) return;
-                  final categoryService = Get.find<CategoryService>();
-                  final res = await categoryService.delete(molecule.id);
-                  if (res.success) {
-                    await categoryService.refresh();
-                    AppSnackbar.success(AppLocales.category.deleted.tr);
-                  } else {
-                    AppSnackbar.error(res.error ?? res.message);
-                  }
-                },
-              ),
-            ],
-          ),
+            ),
+            SizedBox(height: Design.spacing.md),
+            _NewAtomAction(
+              icon: Design.icons.molecule,
+              title: AppLocales.molecule.open.tr,
+              iconColor: colors.primary,
+              onTap: () {
+                Get.back();
+                AppRoutes.toMolecule(
+                  moleculeId: molecule.id,
+                  moleculeName: molecule.name,
+                );
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _NewAtomAction(
+              icon: Design.icons.sparkles,
+              title: AppLocales.molecule.ask.tr,
+              iconColor: colors.primary,
+              onTap: () {
+                Get.back();
+                AppRoutes.toAi(
+                  mode: 'ask',
+                  moleculeId: molecule.id,
+                  moleculeName: molecule.name,
+                );
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _NewAtomAction(
+              icon: Design.icons.delete,
+              title: AppLocales.category.deleteTitle.tr,
+              iconColor: colors.error,
+              onTap: () async {
+                Get.back();
+                final ok = await AppDialog.confirm(
+                  context: context,
+                  title: AppLocales.category.deleteTitle.tr,
+                  message: AppLocales.category.deleteMessage.tr,
+                  confirmLabel: AppLocales.common.delete.tr,
+                  confirmColor: colors.error,
+                  destructive: true,
+                );
+                if (!ok) return;
+                final categoryService = Get.find<CategoryService>();
+                final res = await categoryService.delete(molecule.id);
+                if (res.success) {
+                  await categoryService.refresh();
+                  AppSnackbar.success(AppLocales.category.deleted.tr);
+                } else {
+                  AppSnackbar.error(res.error ?? res.message);
+                }
+              },
+            ),
+          ],
         ),
       ),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
     );
   }
 }
