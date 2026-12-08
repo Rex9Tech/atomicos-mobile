@@ -437,9 +437,9 @@ except:
     add_pass "Google Play Service Account" "Publishing key detected from environment (\$PLAY_STORE_JSON_KEY)"
   else
     if [ "$CI_MODE" = true ]; then
-      add_fail "Google Play Service Account" "Missing Play Store JSON key for CI deployment" \
-        "CI deployment requires a Google Cloud Service Account key to upload AABs to Google Play." \
-        "Follow docs/DEPLOYMENT.md Step 3.2 to create a service account and save to:\n   android/keystores/${APP_SLUG}-play-store-key.json\n   or GitHub Secret: PLAY_STORE_JSON_KEY"
+      add_warn "Google Play Service Account" "PLAY_STORE_JSON_KEY not set (Play Store auto-upload skipped)" \
+        "Google Play auto-upload step will be skipped; signed AAB/APK artifacts will still be built and uploaded to GitHub." \
+        "To enable automated Play Store uploads, follow docs/DEPLOYMENT.md Step 3.2 and add GitHub Secret: PLAY_STORE_JSON_KEY"
     else
       add_warn "Google Play Service Account" "Play Store JSON key not found (manual upload required)" \
         "No service account key found at android/keystores/${APP_SLUG}-play-store-key.json." \
