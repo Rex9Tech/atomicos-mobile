@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/modules/ai/helpers/ask_with_neuron.helper.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
@@ -9,8 +10,6 @@ import '../controllers/atom_create.controller.dart';
 
 class AtomCreatePage extends GetView<AtomCreateController> {
   const AtomCreatePage({super.key});
-
-  static const _modes = <String>['record', 'import'];
 
   @override
   Widget build(BuildContext context) {
@@ -31,15 +30,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             child: _buildTopBar(context),
           ),
           Expanded(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                Design.spacing.screenPadding,
-                Design.spacing.xl,
-                Design.spacing.screenPadding,
-                0,
-              ),
-              child: Obx(() => _buildBody(context)),
-            ),
+            child: Obx(() => _buildBody(context)),
           ),
           _buildBottomBar(context),
         ],
@@ -81,6 +72,12 @@ class AtomCreatePage extends GetView<AtomCreateController> {
 
   Widget _buildBody(BuildContext context) {
     return ListView(
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.screenPadding,
+        Design.spacing.lg + Design.spacing.xs,
+        Design.spacing.screenPadding,
+        Design.spacing.xl,
+      ),
       children: [
         Text(
           AppLocales.create.heading.tr,
@@ -88,7 +85,9 @@ class AtomCreatePage extends GetView<AtomCreateController> {
         ),
         SizedBox(height: Design.spacing.xs),
         Text(
-          AppLocales.create.headingSub.tr,
+          controller.selectedMode.value == 'record'
+              ? AppLocales.create.captureLiveSub.tr
+              : AppLocales.create.headingSub.tr,
           style: context.typo.bodyMedium.copyWith(
             color: context.colors.textSecondary,
           ),
@@ -96,16 +95,16 @@ class AtomCreatePage extends GetView<AtomCreateController> {
         SizedBox(height: Design.spacing.xl),
         if (!_isSubFlow) _buildModePicker(context),
         if (!_isSubFlow) SizedBox(height: Design.spacing.xl),
-        if (_isSubFlow) _buildBackRow(context),
+        if (controller.openedFromImport.value) _buildBackRow(context),
         if (controller.selectedMode.value == 'record')
           _buildRecordMode(context),
         if (controller.selectedMode.value == 'import')
           _buildImportMode(context),
-        if (controller.selectedMode.value == 'upload')
-          _SectionShell(
-            title: AppLocales.create.uploadFile.tr,
-            child: _buildUploadStage(context),
-          ),
+        if (controller.selectedMode.value == 'upload') ...[
+          _SectionHeader(title: AppLocales.create.uploadFile.tr),
+          SizedBox(height: Design.spacing.sm),
+          _buildUploadStage(context),
+        ],
         if (controller.selectedMode.value == 'share') _buildShareMode(context),
         if (controller.selectedMode.value == 'note') _buildNoteMode(context),
         // Category attach: admin-managed chips, hidden while none exist or
@@ -127,26 +126,31 @@ class AtomCreatePage extends GetView<AtomCreateController> {
 
       return Padding(
         padding: EdgeInsets.only(top: Design.spacing.xl),
-        child: _SectionShell(
-          title: AppLocales.create.category.tr,
-          child: Wrap(
-            spacing: Design.spacing.sm,
-            runSpacing: Design.spacing.sm,
-            children: [
-              for (final category in categories)
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeader(title: AppLocales.create.category.tr),
+            SizedBox(height: Design.spacing.sm),
+            Wrap(
+              spacing: Design.spacing.sm,
+              runSpacing: Design.spacing.sm,
+              children: [
+                for (final category in categories)
+                  _CategoryChip(
+                    label: category.name,
+                    selected:
+                        controller.selectedCategoryId.value == category.id,
+                    onTap: () => controller.selectCategory(category.id),
+                  ),
                 _CategoryChip(
-                  label: category.name,
-                  selected: controller.selectedCategoryId.value == category.id,
-                  onTap: () => controller.selectCategory(category.id),
+                  label: AppLocales.category.quickAdd.tr,
+                  leadingIcon: Design.icons.add,
+                  selected: false,
+                  onTap: () => _showQuickAddCategory(context),
                 ),
-              _CategoryChip(
-                label: AppLocales.category.quickAdd.tr,
-                leadingIcon: Design.icons.add,
-                selected: false,
-                onTap: () => _showQuickAddCategory(context),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       );
     });
@@ -155,46 +159,11 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   /// Admin quick-add: name the category in a small dialog; it is created via
   /// the user endpoint and selected for the atom being created.
   Future<void> _showQuickAddCategory(BuildContext context) async {
-    final textController = TextEditingController();
-    final name = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
-        ),
-        title: Text(
-          AppLocales.category.quickAdd.tr,
-          style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: TextField(
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          controller: textController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            hintText: AppLocales.category.nameHint.tr,
-          ),
-          onSubmitted: (value) {
-            Get.closeAllSnackbars();
-            Get.back(result: value.trim());
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back();
-            },
-            child: Text(AppLocales.common.cancel.tr),
-          ),
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back(result: textController.text.trim());
-            },
-            child: Text(AppLocales.category.add.tr),
-          ),
-        ],
-      ),
+    final name = await AppDialog.prompt(
+      context: context,
+      title: AppLocales.category.quickAdd.tr,
+      hint: AppLocales.category.nameHint.tr,
+      confirmLabel: AppLocales.category.add.tr,
     );
 
     final clean = name?.trim() ?? '';
@@ -207,100 +176,48 @@ class AtomCreatePage extends GetView<AtomCreateController> {
 
   Widget _buildBackRow(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: Design.spacing.md),
+      padding: EdgeInsets.only(bottom: Design.spacing.sm),
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => controller.selectMode('import'),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Design.icons.backArrow,
-              size: Design.spacing.iconSmall,
-              color: context.colors.textSecondary,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Design.icons.backArrow,
+                  size: Design.spacing.iconSmall,
+                  color: context.colors.textSecondary,
+                ),
+                SizedBox(width: Design.spacing.xs),
+                Text(
+                  AppLocales.create.import.tr,
+                  style: context.typo.labelMedium.copyWith(
+                    color: context.colors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-            SizedBox(width: Design.spacing.xs),
-            Text(
-              AppLocales.create.import.tr,
-              style: context.typo.labelMedium.copyWith(
-                color: context.colors.textSecondary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildModePicker(BuildContext context) {
-    final colors = context.colors;
-
-    // Raised neumorphic segmented pill bar with a convex active mode tab.
-    return AppNeumoSurface(
-      radius: 999,
-      padding: const EdgeInsets.all(5),
-      child: Obx(
-        () => Row(
-          children: _modes.map((mode) {
-            final selected = controller.selectedMode.value == mode;
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: mode == _modes.last ? 0 : Design.spacing.xs,
-                ),
-                child: GestureDetector(
-                  onTap: () => controller.selectMode(mode),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: selected
-                          ? LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color.lerp(colors.primary, Colors.white, 0.14)!,
-                                colors.primary,
-                                Color.lerp(colors.primary, Colors.black, 0.08)!,
-                              ],
-                            )
-                          : null,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: selected
-                          ? [
-                              BoxShadow(
-                                color: colors.primary.withValues(alpha: 0.32),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        _labelForMode(mode),
-                        maxLines: 1,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
-                        style: context.typo.labelMedium.copyWith(
-                          color: selected
-                              ? colors.onPrimary
-                              : colors.textSecondary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+    return Obx(
+      () => AppTabBar<String>(
+        radius: 999,
+        value: controller.selectedMode.value,
+        onChanged: controller.selectMode,
+        items: [
+          AppTabItem(value: 'record', label: AppLocales.create.modeRecord.tr),
+          AppTabItem(value: 'import', label: AppLocales.create.import.tr),
+        ],
       ),
     );
   }
@@ -340,15 +257,15 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           selected: controller.shareStage.value,
           onSelect: controller.selectShareStage,
         ),
-        SizedBox(height: Design.spacing.md),
-        _SectionShell(
-          title: AppLocales.create.sharedItem.tr,
-          child: controller.shareStage.value == 'choose'
-              ? _buildShareChoiceStage(context)
-              : controller.shareStage.value == 'confirm'
-              ? _buildShareConfirmStage(context)
-              : _buildSharePreviewStage(context),
-        ),
+        SizedBox(height: Design.spacing.lg),
+        if (controller.shareStage.value == 'choose') ...[
+          _SectionHeader(title: AppLocales.create.sharedItem.tr),
+          SizedBox(height: Design.spacing.sm),
+          _buildShareChoiceStage(context),
+        ] else if (controller.shareStage.value == 'confirm')
+          _buildShareConfirmStage(context)
+        else
+          _buildSharePreviewStage(context),
       ],
     );
   }
@@ -367,41 +284,37 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           selected: controller.noteStage.value,
           onSelect: controller.selectNoteStage,
         ),
-        SizedBox(height: Design.spacing.md),
-        _SectionShell(
-          title: AppLocales.create.noteDraft.tr,
-          child: controller.noteStage.value == 'summary'
-              ? _buildNoteSummaryStage(context)
-              : controller.noteStage.value == 'tasks'
-              ? _buildNoteTasksStage(context)
-              : _buildNoteDraftStage(context),
+        SizedBox(height: Design.spacing.lg),
+        if (controller.noteStage.value == 'draft') ...[
+          _SectionHeader(title: AppLocales.create.noteDraft.tr),
+          SizedBox(height: Design.spacing.sm),
+        ],
+        controller.noteStage.value == 'summary'
+            ? _buildNoteSummaryStage(context)
+            : controller.noteStage.value == 'tasks'
+            ? _buildNoteTasksStage(context)
+            : _buildNoteDraftStage(context),
+        SizedBox(height: Design.spacing.xl),
+        _SectionHeader(title: AppLocales.create.nextSteps.tr),
+        SizedBox(height: Design.spacing.sm),
+        _ImportActionTile(
+          icon: Design.icons.sparkles,
+          title: AppLocales.create.generateSummary.tr,
+          subtitle: AppLocales.create.generateSummarySub.tr,
+          onTap: () {
+            controller.selectNoteStage('summary');
+            controller.generateNoteSummary();
+          },
         ),
-        SizedBox(height: Design.spacing.md),
-        _SectionShell(
-          title: AppLocales.create.nextSteps.tr,
-          child: Column(
-            children: [
-              _ImportActionTile(
-                icon: Design.icons.sparkles,
-                title: AppLocales.create.generateSummary.tr,
-                subtitle: AppLocales.create.generateSummarySub.tr,
-                onTap: () {
-                  controller.selectNoteStage('summary');
-                  controller.generateNoteSummary();
-                },
-              ),
-              SizedBox(height: Design.spacing.sm),
-              _ImportActionTile(
-                icon: Design.icons.task,
-                title: AppLocales.create.extractTasks.tr,
-                subtitle: AppLocales.create.extractTasksSub.tr,
-                onTap: () {
-                  controller.selectNoteStage('tasks');
-                  controller.extractNoteTasks();
-                },
-              ),
-            ],
-          ),
+        SizedBox(height: Design.spacing.sm),
+        _ImportActionTile(
+          icon: Design.icons.task,
+          title: AppLocales.create.extractTasks.tr,
+          subtitle: AppLocales.create.extractTasksSub.tr,
+          onTap: () {
+            controller.selectNoteStage('tasks');
+            controller.extractNoteTasks();
+          },
         ),
       ],
     );
@@ -419,7 +332,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
       ),
       decoration: BoxDecoration(
         color: colors.neumo,
-        border: Border(top: BorderSide(color: colors.border)),
+        boxShadow: colors.neumoShadowSoft,
       ),
       child: SafeArea(
         top: false,
@@ -432,60 +345,52 @@ class AtomCreatePage extends GetView<AtomCreateController> {
                   ? const SizedBox.shrink()
                   : Padding(
                       padding: EdgeInsets.only(bottom: Design.spacing.sm),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: Design.spacing.buttonHeight,
-                        child: ElevatedButton(
-                          onPressed: controller.isSubmitting.value
-                              ? null
-                              : _handlePrimaryAction,
-                          child: Text(
-                            controller.isSubmitting.value
-                                ? AppLocales.create.working.tr
-                                : _primaryLabel(),
-                          ),
-                        ),
+                      child: AppButton(
+                        isExpanded: true,
+                        onPressed: controller.isSubmitting.value
+                            ? null
+                            : _handlePrimaryAction,
+                        text: controller.isSubmitting.value
+                            ? AppLocales.create.working.tr
+                            : _primaryLabel(),
                       ),
                     ),
             ),
-            Obx(
-              () => Text(
-                controller.selectedMode.value == 'import'
-                    ? AppLocales.create.pickSourceHint.tr
-                    : controller.selectedMode.value == 'share'
-                    ? AppLocales.create.sharedReviewHint.tr
-                    : AppLocales.create.draftRefineHint.tr,
-                style: context.typo.bodySmall.copyWith(
-                  color: colors.textSecondary,
+            Obx(() {
+              final hint = switch (controller.selectedMode.value) {
+                'import' => AppLocales.create.pickSourceHint.tr,
+                'upload' => AppLocales.create.uploadModeHint.tr,
+                'share' => AppLocales.create.sharedReviewHint.tr,
+                'record' => AppLocales.create.recordModeHint.tr,
+                _ => AppLocales.create.draftRefineHint.tr,
+              };
+              return ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: Text(
+                  hint,
+                  style: context.typo.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            SizedBox(height: Design.spacing.xs),
-            TextButton(
-              onPressed: () => AppRoutes.toAi(mode: 'ask'),
-              child: Text(
-                AppLocales.create.openAsk.tr,
-                style: context.typo.labelMedium.copyWith(
-                  color: colors.textSecondary,
+              );
+            }),
+            Obx(() {
+              controller.selectedMode.value;
+              if (!hasWorkspaceAtoms()) return const SizedBox.shrink();
+              return Padding(
+                padding: EdgeInsets.only(top: Design.spacing.xs),
+                child: AppButton(
+                  type: EButtonType.text,
+                  onPressed: () => askWithNeuronPicker(),
+                  text: AppLocales.create.openAsk.tr,
                 ),
-              ),
-            ),
+              );
+            }),
           ],
         ),
       ),
     );
-  }
-
-  String _labelForMode(String mode) {
-    switch (mode) {
-      case 'record':
-        return AppLocales.create.modeRecord.tr;
-      case 'import':
-        return AppLocales.create.import.tr;
-      default:
-        return mode;
-    }
   }
 
   String _primaryLabel() {
@@ -547,24 +452,15 @@ class AtomCreatePage extends GetView<AtomCreateController> {
       runSpacing: Design.spacing.sm,
       children: labels.entries
           .map(
-            (entry) => GestureDetector(
+            (entry) => AppNeumoPressable(
               onTap: () => onSelect(entry.key),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: Design.spacing.md,
-                  vertical: Design.spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: selected == entry.key
-                      ? colors.primary.withValues(alpha: 0.14)
-                      : colors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: selected == entry.key
-                        ? colors.primary
-                        : colors.border,
-                  ),
-                ),
+              soft: true,
+              height: 44,
+              radius: 999,
+              color: selected == entry.key ? colors.neumoTinted : null,
+              padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+              child: Center(
+                widthFactor: 1,
                 child: Text(
                   entry.value,
                   style: context.typo.bodySmall.copyWith(
@@ -599,15 +495,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             padding: EdgeInsets.only(bottom: Design.spacing.md),
             child: Row(
               children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(colors.primary),
-                  ),
-                ),
+                const AppLoading(size: LoadingSize.small),
                 SizedBox(width: Design.spacing.sm),
                 Expanded(
                   child: Text(
@@ -714,29 +602,49 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   Widget _buildRecordMode(BuildContext context) {
     final colors = context.colors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          AppLocales.create.captureLive.tr,
-          style: context.typo.labelLarge.copyWith(fontWeight: FontWeight.w700),
-        ),
-        SizedBox(height: Design.spacing.sm),
-        Text(
-          AppLocales.create.captureLiveSub.tr,
-          style: context.typo.bodyMedium.copyWith(
-            color: colors.textSecondary,
-            height: 1.45,
+    return AppNeumoSurface(
+      padding: EdgeInsets.all(Design.spacing.lg),
+      radius: Design.spacing.radiusXLarge,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.neumoTinted,
+            ),
+            child: Icon(
+              Design.icons.mic,
+              size: Design.spacing.iconMedium,
+              color: colors.primary,
+            ),
           ),
-        ),
-        SizedBox(height: Design.spacing.lg),
-        _ImportActionTile(
-          icon: Design.icons.mic,
-          title: AppLocales.create.recordNow.tr,
-          subtitle: AppLocales.create.recordNowSub.tr,
-          onTap: AppRoutes.toLiveActivity,
-        ),
-      ],
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocales.create.captureLive.tr,
+                  style: context.typo.labelLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: Design.spacing.xs),
+                Text(
+                  AppLocales.create.recordNowSub.tr,
+                  style: context.typo.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -763,8 +671,8 @@ class AtomCreatePage extends GetView<AtomCreateController> {
               isCollapsed: true,
               hintText: AppLocales.create.pasteSharedHint.tr,
               filled: true,
-                    fillColor: Colors.transparent,
-                    border: InputBorder.none,
+              fillColor: Colors.transparent,
+              border: InputBorder.none,
             ),
             style: context.typo.bodyMedium.copyWith(height: 1.45),
           ),
@@ -793,7 +701,10 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           icon: Design.icons.sparkles,
           title: AppLocales.create.askAboutThis.tr,
           subtitle: AppLocales.create.askAboutThisSub.tr,
-          onTap: () => AppRoutes.toAi(mode: 'ask'),
+          onTap: () {
+            final shared = controller.shareTextController.text.trim();
+            askWithNeuronPicker(initialPrompt: shared.isEmpty ? null : shared);
+          },
         ),
         SizedBox(height: Design.spacing.md),
         _ImportActionTile(
@@ -848,8 +759,8 @@ class AtomCreatePage extends GetView<AtomCreateController> {
               isDense: true,
               isCollapsed: true,
               filled: true,
-                    fillColor: Colors.transparent,
-                    border: InputBorder.none,
+              fillColor: Colors.transparent,
+              border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               hintText: AppLocales.create.noteFieldHint.tr,
@@ -867,7 +778,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
         return Center(
           child: Padding(
             padding: EdgeInsets.all(Design.spacing.lg),
-            child: const CircularProgressIndicator(),
+            child: const AppLoading(size: LoadingSize.small),
           ),
         );
       }
@@ -876,7 +787,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
         return _ImportActionTile(
           icon: Design.icons.sparkles,
           title: AppLocales.create.generateSummary.tr,
-          subtitle: 'Condense the note with AI',
+          subtitle: AppLocales.create.generateSummarySub.tr,
           onTap: controller.generateNoteSummary,
         );
       }
@@ -894,7 +805,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
         return Center(
           child: Padding(
             padding: EdgeInsets.all(Design.spacing.lg),
-            child: const CircularProgressIndicator(),
+            child: const AppLoading(size: LoadingSize.small),
           ),
         );
       }
@@ -955,69 +866,47 @@ class _CategoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
+    return AppNeumoPressable(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.md,
-          vertical: 6,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? colors.primary.withValues(alpha: 0.16)
-              : colors.neumo,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leadingIcon != null) ...[
-              Icon(
-                leadingIcon,
-                size: Design.spacing.iconSmall,
-                color: selected ? colors.primary : colors.textSecondary,
-              ),
-              SizedBox(width: Design.spacing.xs),
-            ],
-            Text(
-              label,
-              style: context.typo.labelMedium.copyWith(
-                color: selected ? colors.primary : colors.textSecondary,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
+      soft: true,
+      height: 44,
+      radius: 999,
+      color: selected ? colors.neumoTinted : null,
+      padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (leadingIcon != null) ...[
+            Icon(
+              leadingIcon,
+              size: Design.spacing.iconSmall,
+              color: selected ? colors.primary : colors.textSecondary,
             ),
+            SizedBox(width: Design.spacing.xs),
           ],
-        ),
+          Text(
+            label,
+            style: context.typo.labelMedium.copyWith(
+              color: selected ? colors.primary : colors.textSecondary,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _SectionShell extends StatelessWidget {
-  const _SectionShell({required this.title, required this.child});
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title});
 
   final String title;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassCard(
-      padding: EdgeInsets.all(Design.spacing.lg),
-      radius: Design.spacing.radiusXLarge,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: context.typo.labelLarge.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          SizedBox(height: Design.spacing.md),
-          child,
-        ],
-      ),
+    return Text(
+      title,
+      style: context.typo.labelLarge.copyWith(fontWeight: FontWeight.w700),
     );
   }
 }

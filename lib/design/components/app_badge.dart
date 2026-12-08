@@ -33,37 +33,49 @@ class _AppBadgeState extends State<AppBadge> {
 
     switch (widget.type) {
       case EBadgeVariant.neon:
-        bg = _isPressed ? colors.primary : colors.neumoTinted;
-        fg = _isPressed ? colors.onPrimary : colors.primary;
-        shadows = _isPressed ? colors.neumoPrimaryShadowSoft : colors.neumoShadowSoft;
-        break;
       case EBadgeVariant.primary:
         bg = _isPressed ? colors.primary : colors.neumoTinted;
         fg = _isPressed ? colors.onPrimary : colors.primary;
-        shadows = _isPressed ? colors.neumoPrimaryShadowSoft : colors.neumoShadowSoft;
+        shadows = _isPressed
+            ? colors.neumoPrimaryShadowSoft
+            : colors.neumoShadowSoft;
         break;
       case EBadgeVariant.secondary:
       case EBadgeVariant.defaultVariant:
         bg = _isPressed
             ? colors.secondary
-            : colors.secondary.withValues(alpha: 0.15);
-        fg = _isPressed ? Colors.white : colors.secondary;
-        border = Border.all(color: colors.secondary.withValues(alpha: 0.3));
+            : Color.alphaBlend(
+                colors.secondary.withValues(alpha: 0.14),
+                colors.neumo,
+              );
+        fg = _isPressed ? colors.onSecondary : colors.secondary;
         break;
       case EBadgeVariant.success:
-        bg = Design.colors.success.withValues(alpha: 0.15);
+        bg = Color.alphaBlend(
+          Design.colors.success.withValues(alpha: 0.14),
+          colors.neumo,
+        );
         fg = Design.colors.success;
         break;
       case EBadgeVariant.warning:
-        bg = Design.colors.warning.withValues(alpha: 0.15);
+        bg = Color.alphaBlend(
+          Design.colors.warning.withValues(alpha: 0.14),
+          colors.neumo,
+        );
         fg = Design.colors.warning;
         break;
       case EBadgeVariant.error:
-        bg = Design.colors.error.withValues(alpha: 0.15);
+        bg = Color.alphaBlend(
+          Design.colors.error.withValues(alpha: 0.14),
+          colors.neumo,
+        );
         fg = Design.colors.error;
         break;
       case EBadgeVariant.info:
-        bg = colors.primary.withValues(alpha: 0.15);
+        bg = Color.alphaBlend(
+          colors.primary.withValues(alpha: 0.14),
+          colors.neumo,
+        );
         fg = colors.primary;
         break;
     }
@@ -88,11 +100,15 @@ class _AppBadgeState extends State<AppBadge> {
             Icon(widget.icon, size: AppFontSizes.bodyMedium, color: fg),
             SizedBox(width: Design.spacing.xs),
           ],
-          Text(
-            widget.text,
-            style: Design.typo.caption.copyWith(
-              color: fg,
-              fontWeight: AppFontWeights.semiBold,
+          Flexible(
+            child: Text(
+              widget.text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Design.typo.caption.copyWith(
+                color: fg,
+                fontWeight: AppFontWeights.semiBold,
+              ),
             ),
           ),
         ],
@@ -107,13 +123,16 @@ class _AppBadgeState extends State<AppBadge> {
       scale: _isPressed ? 0.95 : 1.0,
       duration: Design.timers.short,
       curve: Curves.easeOut,
-      child: InkWell(
-        onTap: widget.onTap,
-        onHighlightChanged: (highlighted) {
-          setState(() => _isPressed = highlighted);
-        },
-        borderRadius: BorderRadius.circular(Design.spacing.radiusSmall),
-        child: badgeContent,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHighlightChanged: (highlighted) {
+            setState(() => _isPressed = highlighted);
+          },
+          borderRadius: BorderRadius.circular(Design.spacing.radiusSmall),
+          child: badgeContent,
+        ),
       ),
     );
   }

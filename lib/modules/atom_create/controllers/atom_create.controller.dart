@@ -18,6 +18,7 @@ class AtomCreateController extends GetxController {
   final CategoryService _categories = Get.find<CategoryService>();
 
   final RxString selectedMode = 'import'.obs;
+  final RxBool openedFromImport = false.obs;
   final RxString importStage = 'youtube'.obs;
   final RxString noteStage = 'draft'.obs;
   final RxString shareStage = 'preview'.obs;
@@ -69,6 +70,9 @@ class AtomCreateController extends GetxController {
   }
 
   void selectMode(String value) {
+    openedFromImport.value =
+        selectedMode.value == 'import' &&
+        const ['upload', 'note', 'share'].contains(value);
     selectedMode.value = value;
     if (value == 'import' && importStage.value.isEmpty) {
       importStage.value = 'youtube';

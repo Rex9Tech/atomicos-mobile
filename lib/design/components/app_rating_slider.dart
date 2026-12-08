@@ -1,5 +1,7 @@
 // lib/design/components/app_rating_slider.dart
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 
 class AppRatingSlider extends StatelessWidget {
@@ -22,11 +24,29 @@ class AppRatingSlider extends StatelessWidget {
 
   static (String emoji, String text) getSentiment(int rating, {int max = 10}) {
     final ratio = max > 0 ? rating / max : 0.0;
-    if (ratio <= 0.2) return ('😞', 'Needs Work');
-    if (ratio <= 0.4) return ('😕', 'Could Be Better');
-    if (ratio <= 0.6) return ('😐', 'Neutral');
-    if (ratio <= 0.8) return ('🙂', 'Good');
-    return ('🤩', 'Exceptional!');
+    final hasTx = Get.translations.isNotEmpty;
+    if (ratio <= 0.2) {
+      return (
+        '😞',
+        hasTx ? AppLocales.feedback.ratingNeedsWork.tr : 'Needs Work',
+      );
+    }
+    if (ratio <= 0.4) {
+      return (
+        '😕',
+        hasTx ? AppLocales.feedback.ratingCouldBeBetter.tr : 'Could Be Better',
+      );
+    }
+    if (ratio <= 0.6) {
+      return ('😐', hasTx ? AppLocales.feedback.ratingNeutral.tr : 'Neutral');
+    }
+    if (ratio <= 0.8) {
+      return ('🙂', hasTx ? AppLocales.feedback.ratingGood.tr : 'Good');
+    }
+    return (
+      '🤩',
+      hasTx ? AppLocales.feedback.ratingExceptional.tr : 'Exceptional!',
+    );
   }
 
   @override
@@ -35,6 +55,13 @@ class AppRatingSlider extends StatelessWidget {
     final (emoji, sentimentText) = getSentiment(intRating, max: max.round());
     final span = max - min;
     final fraction = span > 0 ? ((value - min) / span).clamp(0.0, 1.0) : 0.0;
+    final hasTx = Get.translations.isNotEmpty;
+    final lowLabel = hasTx
+        ? AppLocales.feedback.ratingLow.trParams({'value': '${min.toInt()}'})
+        : '${min.toInt()} (Low)';
+    final highLabel = hasTx
+        ? AppLocales.feedback.ratingHigh.trParams({'value': '${max.toInt()}'})
+        : '${max.toInt()} (High)';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,10 +94,7 @@ class AppRatingSlider extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    emoji,
-                    style: const TextStyle(fontSize: AppFontSizes.bodyMedium),
-                  ),
+                  Text(emoji, style: context.typo.bodyMedium),
                   SizedBox(width: Design.spacing.xs),
                   Text(
                     '$intRating / ${max.toInt()}',
@@ -93,7 +117,7 @@ class AppRatingSlider extends StatelessWidget {
         ),
         SizedBox(height: Design.spacing.xs),
         SizedBox(
-          height: Design.spacing.lg + Design.spacing.xs,
+          height: Design.spacing.xxxl + Design.spacing.sm,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -104,6 +128,7 @@ class AppRatingSlider extends StatelessWidget {
                   soft: true,
                   height: Design.spacing.sm + 2,
                   width: double.infinity,
+                  padding: EdgeInsets.zero,
                   radius: Design.spacing.radiusLarge,
                   child: Align(
                     alignment: Alignment.centerLeft,
@@ -155,7 +180,7 @@ class AppRatingSlider extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${min.toInt()} (Low)',
+                lowLabel,
                 style: context.typo.caption.copyWith(
                   color: context.colors.textSecondary.withValues(alpha: 0.6),
                   fontSize: AppFontSizes.labelSmall,
@@ -169,7 +194,7 @@ class AppRatingSlider extends StatelessWidget {
                 ),
               ),
               Text(
-                '${max.toInt()} (High)',
+                highLabel,
                 style: context.typo.caption.copyWith(
                   color: context.colors.textSecondary.withValues(alpha: 0.6),
                   fontSize: AppFontSizes.labelSmall,

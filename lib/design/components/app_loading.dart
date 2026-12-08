@@ -147,11 +147,14 @@ class AppLoading extends StatelessWidget {
         Obx(() {
           if (isGlobalLoading.value) {
             return Positioned.fill(
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.35),
-                alignment: Alignment.center,
-                child: AppLoadingOverlay(
-                  message: globalLoadingMessage.value,
+              child: PopScope(
+                canPop: false,
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  alignment: Alignment.center,
+                  child: AppLoadingOverlay(
+                    message: globalLoadingMessage.value,
+                  ),
                 ),
               ),
             );
@@ -177,16 +180,15 @@ class AppLoading extends StatelessWidget {
   static bool get isIOS => GetPlatform.isIOS;
 
   Widget _buildCircular(BuildContext context) {
+    final resolvedColor = color ?? context.colors.primary;
     return SizedBox(
       height: size.value,
       width: size.value,
       child: isIOS
-          ? CupertinoActivityIndicator(
-              color: color ?? Design.theme.colors.primary,
-            )
+          ? CupertinoActivityIndicator(color: resolvedColor)
           : CircularProgressIndicator(
               strokeWidth: strokeWidth ?? _getStrokeWidth(),
-              color: color ?? Design.theme.colors.primary,
+              color: resolvedColor,
             ),
     );
   }
@@ -258,7 +260,7 @@ class _AppLoadingDotsState extends State<_AppLoadingDots>
   @override
   Widget build(BuildContext context) {
     final dotSize = widget.size.value * 0.28;
-    final color = widget.color ?? Design.theme.colors.primary;
+    final color = widget.color ?? context.colors.primary;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -320,7 +322,7 @@ class _AppLoadingPulseState extends State<_AppLoadingPulse>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.color ?? Design.theme.colors.primary;
+    final color = widget.color ?? context.colors.primary;
     final s = widget.size.value;
 
     return AnimatedBuilder(
@@ -371,13 +373,9 @@ class AppLoadingOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
+      child: AppNeumoSurface(
         padding: EdgeInsets.all(Design.spacing.xl),
-        decoration: BoxDecoration(
-          color: Design.theme.colors.surface,
-          borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
-          boxShadow: Design.colors.shadows.lg,
-        ),
+        radius: Design.spacing.radiusLarge,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

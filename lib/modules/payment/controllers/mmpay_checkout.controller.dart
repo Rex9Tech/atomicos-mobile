@@ -135,7 +135,10 @@ class MmpayCheckoutController extends GetxController {
       Get.back();
     }
     if (targetProductId.isNotEmpty && Get.isRegistered<PaymentController>()) {
-      Get.find<PaymentController>().startCheckout(targetProductId);
+      Get.find<PaymentController>().startCheckout(
+        targetProductId,
+        provider: PaymentKeys.providerMyanmyanpay,
+      );
     }
   }
 
@@ -158,7 +161,7 @@ class MmpayCheckoutController extends GetxController {
           await getApplicationDocumentsDirectory();
       final file = File('${directory.path}/mmpay_${orderId.value}.png');
       await file.writeAsBytes(imageData.buffer.asUint8List(), flush: true);
-      AppSnackbar.success('${AppLocales.payment.mmpaySaved.tr}\n${file.path}');
+      AppSnackbar.success(AppLocales.payment.mmpaySaved.tr);
     } catch (_) {
       AppSnackbar.error(AppLocales.payment.mmpaySaveFailed.tr);
     }

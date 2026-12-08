@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/modules/home/data/models/models.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
 
 import '../ai.dart';
 
@@ -86,61 +88,64 @@ class _AiPageState extends State<AiPage> {
                 child: _buildAskTopBar(context),
               ),
               Expanded(
-                child: Stack(
-                  children: [
-                    SingleChildScrollView(
-                      controller: controller.scrollController,
-                      physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
-                      ),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.fromLTRB(
-                        Design.spacing.screenPadding,
-                        Design.spacing.md,
-                        Design.spacing.screenPadding,
-                        Design.spacing.xl,
-                      ),
-                      child: _buildAskFlow(context),
-                    ),
-                    Positioned(
-                      right: Design.spacing.screenPadding,
-                      bottom: Design.spacing.md,
-                      child: Obx(() {
-                        final visible =
-                            controller.showAskResultPreview &&
-                            controller.showScrollToBottom.value;
-                        return IgnorePointer(
-                          ignoring: !visible,
-                          child: AnimatedOpacity(
-                            opacity: visible ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 180),
-                            child: AnimatedScale(
-                              scale: visible ? 1.0 : 0.85,
-                              duration: const Duration(milliseconds: 180),
-                              curve: Curves.easeOutCubic,
-                              child: AppNeumoPressable(
-                                onTap: () =>
-                                    controller.scrollToBottom(force: true),
-                                circle: true,
-                                width: 42,
-                                height: 42,
-                                padding: EdgeInsets.zero,
-                                child: Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 24,
-                                  color: context.colors.primary,
-                                ),
-                              ),
+                child: controller.isWorkspaceEmptyLocked.value
+                    ? _buildEmptyWorkspaceUnlock(context)
+                    : Stack(
+                        children: [
+                          SingleChildScrollView(
+                            controller: controller.scrollController,
+                            physics: const BouncingScrollPhysics(
+                              parent: AlwaysScrollableScrollPhysics(),
                             ),
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.fromLTRB(
+                              Design.spacing.screenPadding,
+                              Design.spacing.md,
+                              Design.spacing.screenPadding,
+                              Design.spacing.xl,
+                            ),
+                            child: _buildAskFlow(context),
                           ),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
+                          Positioned(
+                            right: Design.spacing.screenPadding,
+                            bottom: Design.spacing.md,
+                            child: Obx(() {
+                              final visible =
+                                  controller.showAskResultPreview &&
+                                  controller.showScrollToBottom.value;
+                              return IgnorePointer(
+                                ignoring: !visible,
+                                child: AnimatedOpacity(
+                                  opacity: visible ? 1.0 : 0.0,
+                                  duration: const Duration(milliseconds: 180),
+                                  child: AnimatedScale(
+                                    scale: visible ? 1.0 : 0.85,
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutCubic,
+                                    child: AppNeumoPressable(
+                                      onTap: () =>
+                                          controller.scrollToBottom(force: true),
+                                      circle: true,
+                                      width: 44,
+                                      height: 44,
+                                      padding: EdgeInsets.zero,
+                                      child: Icon(
+                                        Design.icons.chevronDown,
+                                        size: 24,
+                                        color: context.colors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
               ),
-              _buildAskComposer(context),
+              if (!controller.isWorkspaceEmptyLocked.value)
+                _buildAskComposer(context),
             ],
           ),
         );
@@ -254,7 +259,7 @@ class _AiPageState extends State<AiPage> {
             ),
             SizedBox(width: Design.spacing.sm),
             Text(
-              'AtomicOS',
+              AppConfig.appName,
               style: context.typo.labelLarge.copyWith(
                 color: colors.textSecondary,
                 fontWeight: FontWeight.w700,
@@ -263,19 +268,17 @@ class _AiPageState extends State<AiPage> {
           ],
         ),
         const Spacer(),
-        GestureDetector(
+        AppNeumoPressable(
           onTap: Get.back,
-          child: AppNeumoSurface(
-            circle: true,
-            soft: true,
-            width: 28,
-            height: 28,
-            padding: EdgeInsets.zero,
-            child: Icon(
-              Design.icons.close,
-              size: 16,
-              color: colors.textSecondary,
-            ),
+          circle: true,
+          soft: true,
+          width: 44,
+          height: 44,
+          padding: EdgeInsets.zero,
+          child: Icon(
+            Design.icons.close,
+            size: Design.spacing.iconSmall,
+            color: colors.textSecondary,
           ),
         ),
       ],
@@ -609,7 +612,7 @@ class _AiPageState extends State<AiPage> {
           if (controller.isLoadingContext.value) {
             return Padding(
               padding: EdgeInsets.symmetric(vertical: Design.spacing.xxl),
-              child: const Center(child: CircularProgressIndicator()),
+              child: const Center(child: AppLoading(size: LoadingSize.small)),
             );
           }
 
@@ -785,12 +788,12 @@ class _AiPageState extends State<AiPage> {
                         _copyMessage(controller.askActionLines.join('\n')),
                     circle: true,
                     soft: true,
-                    width: 32,
-                    height: 32,
+                    width: 44,
+                    height: 44,
                     padding: EdgeInsets.zero,
                     child: Icon(
                       Design.icons.clipboard,
-                      size: 15,
+                      size: Design.spacing.iconSmall,
                       color: colors.textSecondary,
                     ),
                   ),
@@ -802,12 +805,12 @@ class _AiPageState extends State<AiPage> {
                     },
                     circle: true,
                     soft: true,
-                    width: 32,
-                    height: 32,
+                    width: 44,
+                    height: 44,
                     padding: EdgeInsets.zero,
                     child: Icon(
                       Design.icons.close,
-                      size: 15,
+                      size: Design.spacing.iconSmall,
                       color: colors.textSecondary,
                     ),
                   ),
@@ -1013,6 +1016,33 @@ class _AiPageState extends State<AiPage> {
     });
   }
 
+  Widget _buildEmptyWorkspaceUnlock(BuildContext context) {
+    final moleculeName = controller.currentMoleculeName.value?.trim() ?? '';
+    final hasNeuron = moleculeName.isNotEmpty;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(Design.spacing.screenPadding),
+        child: AppEmptyState(
+          icon: Design.icons.sparkles,
+          badgeIcon: Design.icons.bolt,
+          badgeText: AppLocales.ai.unlockBadge.tr,
+          title: hasNeuron
+              ? AppLocales.ai.unlockNeuronTitle.trParams({'name': moleculeName})
+              : AppLocales.ai.unlockTitle.tr,
+          subtitle: hasNeuron
+              ? AppLocales.ai.unlockNeuronSub.trParams({'name': moleculeName})
+              : AppLocales.ai.unlockSub.tr,
+          primaryLabel: AppLocales.home.recordMeeting.tr,
+          primaryIcon: Design.icons.mic,
+          onPrimaryTap: AppRoutes.toLiveActivity,
+          secondaryLabel: AppLocales.home.writeNoteCta.tr,
+          onSecondaryTap: () => AppRoutes.toAtomCreate(mode: 'note'),
+        ),
+      ),
+    );
+  }
+
   Widget _buildAskTopBar(BuildContext context) {
     return Row(
       children: [
@@ -1026,10 +1056,13 @@ class _AiPageState extends State<AiPage> {
             ),
           ),
         ),
-        _CircleIconButton(
-          icon: Design.icons.clock,
-          onTap: () => _showRoomsBottomSheet(context),
-        ),
+        if (controller.isWorkspaceEmptyLocked.value)
+          const SizedBox(width: 44)
+        else
+          _CircleIconButton(
+            icon: Design.icons.clock,
+            onTap: () => _showRoomsBottomSheet(context),
+          ),
       ],
     );
   }
@@ -1163,8 +1196,8 @@ class _AiPageState extends State<AiPage> {
                         onTap: _showAttachSheet,
                         circle: true,
                         soft: true,
-                        width: 36,
-                        height: 36,
+                        width: 44,
+                        height: 44,
                         padding: EdgeInsets.zero,
                         child: Icon(
                           Design.icons.add,
@@ -1185,9 +1218,9 @@ class _AiPageState extends State<AiPage> {
                             onTap: controller.stopProcessing,
                             circle: true,
                             soft: true,
-                            width: 36,
-                            height: 36,
-                            padding: const EdgeInsets.all(3),
+                            width: 44,
+                            height: 44,
+                            padding: const EdgeInsets.all(4),
                             child: Container(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
@@ -1197,7 +1230,7 @@ class _AiPageState extends State<AiPage> {
                                 ),
                               ),
                               child: Icon(
-                                Icons.stop_rounded,
+                                Design.icons.stop,
                                 size: 16,
                                 color: colors.error,
                               ),
@@ -1209,11 +1242,11 @@ class _AiPageState extends State<AiPage> {
                           return AppNeumoSurface(
                             circle: true,
                             soft: true,
-                            width: 36,
-                            height: 36,
+                            width: 44,
+                            height: 44,
                             padding: EdgeInsets.zero,
                             child: Icon(
-                              Icons.arrow_upward_rounded,
+                              Design.icons.arrowUp,
                               size: 18,
                               color: colors.textMuted,
                             ),
@@ -1226,32 +1259,15 @@ class _AiPageState extends State<AiPage> {
                             controller.handleSend();
                           },
                           child: Container(
-                            height: 36,
-                            width: 36,
+                            height: 44,
+                            width: 44,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Color.lerp(
-                                    colors.primary,
-                                    Colors.white,
-                                    0.14,
-                                  )!,
-                                  colors.primary,
-                                ],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colors.primary.withValues(alpha: 0.38),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                              gradient: colors.neumoPrimaryGradient(),
+                              boxShadow: colors.neumoPrimaryShadowSoft,
                             ),
                             child: Icon(
-                              Icons.arrow_upward_rounded,
+                              Design.icons.arrowUp,
                               size: 19,
                               color: colors.onPrimary,
                             ),
@@ -1778,12 +1794,11 @@ class _AiPageState extends State<AiPage> {
                           Design.icons.note,
                           color: colors.textMuted,
                         ),
-                        suffixIcon: IconButton(
+                        suffixIcon: AppButton(
+                          type: EButtonType.icon,
                           onPressed: controller.toggleListening,
-                          icon: Icon(
-                            Design.icons.micOutline,
-                            color: colors.primary,
-                          ),
+                          icon: Design.icons.micOutline,
+                          color: colors.primary,
                         ),
                       ),
                     ),
@@ -2142,8 +2157,8 @@ class _CircleIconButton extends StatelessWidget {
       child: AppNeumoSurface(
         circle: true,
         soft: true,
-        width: 36,
-        height: 36,
+        width: 44,
+        height: 44,
         padding: EdgeInsets.zero,
         child: Icon(
           icon,
@@ -2535,7 +2550,7 @@ class _AskCommandTile extends StatelessWidget {
               ),
               const Spacer(),
               Icon(
-                Icons.north_east_rounded,
+                Design.icons.northEast,
                 size: 15,
                 color: colors.textMuted,
               ),
@@ -3137,16 +3152,19 @@ class _ComposerChip extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onRemove,
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Icon(
-                Design.icons.close,
-                size: 14,
-                color: colors.textSecondary,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Icon(
+                  Design.icons.close,
+                  size: 14,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
           ),

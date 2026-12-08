@@ -1,4 +1,5 @@
 // lib/design/elements/app_theme.dart
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
@@ -131,6 +132,13 @@ ThemeData _buildLightTheme() {
       labelStyle: Design.typo.labelMedium,
       hintStyle: Design.typo.helper,
       errorStyle: Design.typo.caption.copyWith(color: Design.colors.error),
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      },
     ),
     cardTheme: CardThemeData(
       color: Design.colors.day.card,
@@ -295,6 +303,13 @@ ThemeData _buildDarkTheme() {
       ),
       errorStyle: Design.typo.caption.copyWith(color: Design.colors.error),
     ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     cardTheme: CardThemeData(
       color: Design.colors.night.card,
       elevation: 0,
@@ -309,7 +324,7 @@ ThemeData _buildDarkTheme() {
       space: Design.spacing.lg,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Design.colors.night.surface,
+      backgroundColor: Design.colors.night.background,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
       ),

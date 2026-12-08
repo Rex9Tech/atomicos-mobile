@@ -23,6 +23,7 @@ class AtomSearchController extends GetxController {
   final RxList<AtomModel> results = <AtomModel>[].obs;
   final RxBool isLoading = false.obs;
   final RxBool hasLoaded = false.obs;
+  final RxBool workspaceHasAnyAtoms = true.obs;
 
   Timer? _debounce;
 
@@ -80,6 +81,9 @@ class AtomSearchController extends GetxController {
         categoryId: _categoryIdFor(selectedFilter.value),
       );
       results.assignAll(result.records);
+      if (query.value.isEmpty && selectedFilter.value == 'all') {
+        workspaceHasAnyAtoms.value = result.records.isNotEmpty;
+      }
     } catch (error) {
       debugPrint('🔎 [AtomSearchController] search failed: $error');
       results.clear();

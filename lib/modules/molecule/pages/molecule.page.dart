@@ -65,7 +65,7 @@ class MoleculePage extends GetView<MoleculeController> {
           width: 40,
           height: 40,
           padding: EdgeInsets.zero,
-          color: colors.primary.withValues(alpha: 0.12),
+          color: colors.neumoTinted,
           child: Icon(
             Design.icons.molecule,
             size: Design.spacing.iconSmall,
@@ -134,7 +134,7 @@ class MoleculePage extends GetView<MoleculeController> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             Design.spacing.screenPadding,
-            Design.spacing.md,
+            Design.spacing.lg + Design.spacing.xs,
             Design.spacing.screenPadding,
             Design.spacing.xxl,
           ),
@@ -158,16 +158,7 @@ class MoleculePage extends GetView<MoleculeController> {
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-      child: Center(
-        child: SizedBox(
-          height: 22,
-          width: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: context.colors.primary,
-          ),
-        ),
-      ),
+      child: const Center(child: AppLoading(size: LoadingSize.small)),
     );
   }
 
@@ -182,91 +173,37 @@ class MoleculePage extends GetView<MoleculeController> {
   }
 
   Widget _buildEmpty(BuildContext context) {
-    final colors = context.colors;
-
     return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: Design.spacing.screenPadding),
-        child: AppNeumoSurface(
-          radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.all(Design.spacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppNeumoSurface(
-                circle: true,
-                soft: true,
-                width: 56,
-                height: 56,
-                padding: EdgeInsets.zero,
-                color: colors.primary.withValues(alpha: 0.12),
-                child: Icon(
-                  Design.icons.emptyBox,
-                  size: 28,
-                  color: colors.primary,
-                ),
-              ),
-              SizedBox(height: Design.spacing.md),
-              Text(
-                AppLocales.molecule.empty.tr,
-                textAlign: TextAlign.center,
-                style: context.typo.labelLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: Design.spacing.xs),
-              Text(
-                AppLocales.molecule.emptySub.tr,
-                textAlign: TextAlign.center,
-                style: context.typo.bodySmall.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(Design.spacing.screenPadding),
+        child: AppEmptyState(
+          icon: Design.icons.emptyBox,
+          title: AppLocales.molecule.empty.tr,
+          subtitle: AppLocales.molecule.emptySub.tr,
+          primaryLabel: AppLocales.home.recordMeeting.tr,
+          primaryIcon: Design.icons.mic,
+          onPrimaryTap: AppRoutes.toLiveActivity,
+          secondaryLabel: AppLocales.home.writeNoteCta.tr,
+          onSecondaryTap: () => AppRoutes.toAtomCreate(mode: 'note'),
         ),
       ),
     );
   }
 
   Widget _buildError(BuildContext context) {
-    final colors = context.colors;
-
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: Design.spacing.screenPadding),
-        child: AppNeumoSurface(
-          radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.all(Design.spacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Design.icons.warning, size: 40, color: colors.textMuted),
-              SizedBox(height: Design.spacing.md),
-              Text(
-                AppLocales.molecule.loadFailed.tr,
-                textAlign: TextAlign.center,
-                style: context.typo.labelLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: Design.spacing.xs),
-              Text(
-                AppLocales.molecule.loadFailedSub.tr,
-                textAlign: TextAlign.center,
-                style: context.typo.bodySmall.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-              SizedBox(height: Design.spacing.lg),
-              SizedBox(
-                width: 180,
-                child: AppButton(
-                  text: AppLocales.atom.retry.tr,
-                  onPressed: controller.reload,
-                ),
-              ),
-            ],
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(Design.spacing.screenPadding),
+        child: AppToneCard(
+          tone: EAppToneCardTone.error,
+          leadingIcon: Design.icons.warning,
+          title: AppLocales.molecule.loadFailed.tr,
+          subtitle: AppLocales.molecule.loadFailedSub.tr,
+          footer: AppButton(
+            text: AppLocales.atom.retry.tr,
+            isExpanded: true,
+            onPressed: controller.reload,
           ),
         ),
       ),
@@ -275,21 +212,26 @@ class MoleculePage extends GetView<MoleculeController> {
 
   /// Hands the whole neuron - every atom inside it - to the AI.
   Widget _buildBottomDock(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.screenPadding,
-        Design.spacing.sm,
-        Design.spacing.screenPadding,
-        Design.spacing.lg,
-      ),
-      child: AppAskButton(
-        label: AppLocales.molecule.ask.tr,
-        onTap: () => AppRoutes.toAi(
-          mode: 'ask',
-          moleculeId: controller.moleculeId,
-          moleculeName: controller.moleculeName,
+    return Obx(() {
+      if (controller.totalCount.value == 0 && controller.atoms.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.sm,
+          Design.spacing.screenPadding,
+          Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
-      ),
-    );
+        child: AppAskButton(
+          label: AppLocales.molecule.ask.tr,
+          onTap: () => AppRoutes.toAi(
+            mode: 'ask',
+            moleculeId: controller.moleculeId,
+            moleculeName: controller.moleculeName,
+          ),
+        ),
+      );
+    });
   }
 }

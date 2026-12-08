@@ -4,7 +4,9 @@
 // dates, durations, sources and statuses render across surfaces (home/search
 // cards and the inline rows under expanded molecules on home).
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
 
 /// Icon for an atom's source (note/url/share/asset/meeting).
 IconData atomSourceIcon(String source) {
@@ -19,6 +21,23 @@ IconData atomSourceIcon(String source) {
       return Design.icons.mic;
     default:
       return Design.icons.note;
+  }
+}
+
+/// Localized display label for an atom's source.
+String atomSourceLabel(String source) {
+  switch (source.toLowerCase()) {
+    case 'url':
+      return AppLocales.common.sourceUrl.tr;
+    case 'share':
+      return AppLocales.common.sourceShare.tr;
+    case 'asset':
+    case 'upload':
+      return AppLocales.common.sourceUpload.tr;
+    case 'meeting':
+      return AppLocales.common.sourceMeeting.tr;
+    default:
+      return AppLocales.common.sourceNote.tr;
   }
 }
 

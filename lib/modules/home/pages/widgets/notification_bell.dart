@@ -170,46 +170,30 @@ class _NotificationsSheet extends StatelessWidget {
   }
 
   Widget _buildBody(BuildContext context) {
-    final colors = context.colors;
-
     return Obx(() {
       final items = controller.notifications;
 
       if (controller.isLoading.value && items.isEmpty) {
         return Padding(
           padding: EdgeInsets.symmetric(vertical: Design.spacing.xl),
-          child: Center(
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: colors.primary,
-              ),
-            ),
+          child: const Center(
+            child: AppLoading(size: LoadingSize.small),
           ),
         );
       }
 
       if (items.isEmpty) {
         return Padding(
-          padding: EdgeInsets.symmetric(vertical: Design.spacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Design.icons.bell,
-                size: 40,
-                color: colors.textSecondary.withValues(alpha: 0.35),
-              ),
-              SizedBox(height: Design.spacing.md),
-              Text(
-                AppLocales.notification.empty.tr,
-                style: context.typo.bodyMedium.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md,
+            vertical: Design.spacing.xl,
+          ),
+          child: AppEmptyState(
+            compact: true,
+            framed: false,
+            icon: Design.icons.bell,
+            title: AppLocales.notification.emptyAllTitle.tr,
+            subtitle: AppLocales.notification.emptyAllSub.tr,
           ),
         );
       }
@@ -240,32 +224,17 @@ class _NotificationsSheet extends StatelessWidget {
   }
 
   Widget _buildViewAll(BuildContext context) {
-    final colors = context.colors;
-
     return Padding(
       padding: EdgeInsets.only(top: Design.spacing.md),
-      child: GestureDetector(
-        onTap: () {
+      child: AppButton(
+        type: EButtonType.secondary,
+        isExpanded: true,
+        text: AppLocales.notification.viewAll.tr,
+        onPressed: () {
           Get.closeAllSnackbars();
           Get.back();
           AppRoutes.toNotifications();
         },
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: Design.spacing.sm + 2),
-          decoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            AppLocales.notification.viewAll.tr,
-            textAlign: TextAlign.center,
-            style: context.typo.labelMedium.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -300,7 +269,12 @@ class _NotificationRow extends StatelessWidget {
         soft: true,
         radius: Design.spacing.radiusLarge,
         padding: EdgeInsets.all(Design.spacing.md),
-        color: item.read ? null : colors.primary.withValues(alpha: 0.05),
+        color: item.read
+            ? null
+            : Color.alphaBlend(
+                colors.primary.withValues(alpha: 0.06),
+                colors.neumo,
+              ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
@@ -25,7 +27,7 @@ class VideoPlayerPage extends GetView<VideoPlayerController> {
       return AppPage(
         title: asset?.displayTitle ?? AppLocales.video.nowPlaying.tr,
         showBackButton: true,
-        onBackPressed: controller.closeAndExit,
+        onPopped: () => unawaited(player.dismiss()),
         padding: Design.spacing.padding(Design.spacing.screenPadding),
         child: LayoutBuilder(
           builder: (context, constraints) {

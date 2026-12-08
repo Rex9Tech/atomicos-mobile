@@ -22,11 +22,17 @@ class SettingPage extends GetView<SettingController> {
       title: AppLocales.setting.settings.tr,
       showBackButton: true,
       showTimeZone: false,
+      padding: EdgeInsets.zero,
       child: ListView(
-        padding: EdgeInsets.all(Design.spacing.lg),
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.md,
+          Design.spacing.screenPadding,
+          Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           // 1. Preferences (Theme + Language grouped)
-          _buildSectionHeader(context, AppLocales.setting.settings.tr),
+          _buildSectionHeader(context, AppLocales.setting.preferences.tr),
           _buildPreferencesCard(context),
 
           SizedBox(height: Design.spacing.xl),
@@ -83,45 +89,47 @@ class SettingPage extends GetView<SettingController> {
             indent: Design.spacing.lg,
             endIndent: Design.spacing.lg,
           ),
-          AppListTile(
-            leading: _buildFlagIcon(context),
-            title: Text(AppLocales.setting.language.tr),
-            subtitle: Obx(() => Text(controller.currentLanguageName)),
-            trailing: PopupMenuButton<String>(
-              icon: Icon(
-                Design.icons.downArrow,
-                color: context.colors.textSecondary,
-              ),
-              onSelected: controller.changeLocale,
-              itemBuilder: (context) => controller.supportedLocales
-                  .map(
-                    (entry) => PopupMenuItem<String>(
-                      value: entry.key,
-                      child: Obx(
-                        () => Row(
-                          children: [
-                            _buildFlagIcon(context, locale: entry.key),
-                            SizedBox(width: Design.spacing.sm),
-                            Text(
-                              entry.value,
-                              style: context.typo.bodyMedium.copyWith(
-                                color: controller.isLocale(entry.key)
-                                    ? context.colors.primary
-                                    : context.colors.textPrimary,
-                              ),
+          PopupMenuButton<String>(
+            onSelected: controller.changeLocale,
+            itemBuilder: (context) => controller.supportedLocales
+                .map(
+                  (entry) => PopupMenuItem<String>(
+                    value: entry.key,
+                    child: Obx(
+                      () => Row(
+                        children: [
+                          _buildFlagIcon(context, locale: entry.key),
+                          SizedBox(width: Design.spacing.sm),
+                          Text(
+                            entry.value,
+                            style: context.typo.bodyMedium.copyWith(
+                              color: controller.isLocale(entry.key)
+                                  ? context.colors.primary
+                                  : context.colors.textPrimary,
                             ),
-                            if (controller.isLocale(entry.key))
-                              Icon(
-                                Design.icons.check,
-                                size: Design.spacing.iconSmall,
-                                color: context.colors.primary,
-                              ),
-                          ],
-                        ),
+                          ),
+                          if (controller.isLocale(entry.key))
+                            Icon(
+                              Design.icons.check,
+                              size: Design.spacing.iconSmall,
+                              color: context.colors.primary,
+                            ),
+                        ],
                       ),
                     ),
-                  )
-                  .toList(),
+                  ),
+                )
+                .toList(),
+            child: AbsorbPointer(
+              child: AppListTile(
+                leading: _buildFlagIcon(context),
+                title: Text(AppLocales.setting.language.tr),
+                subtitle: Obx(() => Text(controller.currentLanguageName)),
+                trailing: Icon(
+                  Design.icons.downArrow,
+                  color: context.colors.textSecondary,
+                ),
+              ),
             ),
           ),
         ],
@@ -152,7 +160,7 @@ class SettingPage extends GetView<SettingController> {
           ),
           AppListTile(
             leading: Icon(
-              Icons.workspace_premium_outlined,
+              Design.icons.premium,
               color: context.colors.primary,
             ),
             title: Text(AppLocales.payment.plansPricing.tr),
@@ -175,7 +183,10 @@ class SettingPage extends GetView<SettingController> {
       child: Column(
         children: [
           AppListTile(
-            leading: Icon(Icons.feedback_outlined, color: context.colors.primary),
+            leading: Icon(
+              Design.icons.feedback,
+              color: context.colors.primary,
+            ),
             title: Text(AppLocales.feedback.title.tr),
             subtitle: Text(AppLocales.feedback.description.tr),
             trailing: Icon(
@@ -233,24 +244,9 @@ class SettingPage extends GetView<SettingController> {
 
   /// Green status pill shown once device calendar access is granted.
   Widget _buildConnectedBadge(BuildContext context) {
-    final success = Design.colors.success;
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.sm,
-        vertical: Design.spacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: success.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        AppLocales.calendar.connected.tr,
-        style: context.typo.labelMedium.copyWith(
-          color: success,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    return AppBadge(
+      text: AppLocales.calendar.connected.tr,
+      type: EBadgeVariant.success,
     );
   }
 
@@ -264,7 +260,7 @@ class SettingPage extends GetView<SettingController> {
           Obx(
             () => AppListTile(
               leading: Icon(
-                Icons.notifications_active_outlined,
+                Design.icons.bellAlert,
                 color: context.colors.primary,
               ),
               title: Text(AppLocales.calendar.alertsTitle.tr),
@@ -284,44 +280,44 @@ class SettingPage extends GetView<SettingController> {
             indent: Design.spacing.lg,
             endIndent: Design.spacing.lg,
           ),
-          Obx(
-            () => AppListTile(
-              leading: Icon(
-                Icons.schedule_outlined,
-                color: context.colors.textSecondary,
-              ),
-              title: Text(AppLocales.calendar.alertsLead.tr),
-              subtitle: Text(
-                AppLocales.calendar.leadMinutes.trParams({
-                  'count': '${controller.meetingAlertLeadMinutes.value}',
-                }),
-              ),
-              trailing: PopupMenuButton<int>(
-                icon: Icon(
-                  Design.icons.downArrow,
-                  color: context.colors.textSecondary,
-                ),
-                onSelected: controller.setMeetingAlertLeadMinutes,
-                itemBuilder: (context) => SettingController
-                    .meetingAlertLeadOptions
-                    .map(
-                      (minutes) => PopupMenuItem<int>(
-                        value: minutes,
-                        child: Text(
-                          AppLocales.calendar.leadMinutes.trParams({
-                            'count': '$minutes',
-                          }),
-                          style: context.typo.bodyMedium.copyWith(
-                            color:
-                                controller.meetingAlertLeadMinutes.value ==
-                                    minutes
-                                ? context.colors.primary
-                                : context.colors.textPrimary,
-                          ),
-                        ),
+          PopupMenuButton<int>(
+            onSelected: controller.setMeetingAlertLeadMinutes,
+            itemBuilder: (context) => SettingController.meetingAlertLeadOptions
+                .map(
+                  (minutes) => PopupMenuItem<int>(
+                    value: minutes,
+                    child: Text(
+                      AppLocales.calendar.leadMinutes.trParams({
+                        'count': '$minutes',
+                      }),
+                      style: context.typo.bodyMedium.copyWith(
+                        color:
+                            controller.meetingAlertLeadMinutes.value == minutes
+                            ? context.colors.primary
+                            : context.colors.textPrimary,
                       ),
-                    )
-                    .toList(),
+                    ),
+                  ),
+                )
+                .toList(),
+            child: Obx(
+              () => AbsorbPointer(
+                child: AppListTile(
+                  leading: Icon(
+                    Design.icons.clock,
+                    color: context.colors.textSecondary,
+                  ),
+                  title: Text(AppLocales.calendar.alertsLead.tr),
+                  subtitle: Text(
+                    AppLocales.calendar.leadMinutes.trParams({
+                      'count': '${controller.meetingAlertLeadMinutes.value}',
+                    }),
+                  ),
+                  trailing: Icon(
+                    Design.icons.downArrow,
+                    color: context.colors.textSecondary,
+                  ),
+                ),
               ),
             ),
           ),
@@ -409,7 +405,10 @@ class SettingPage extends GetView<SettingController> {
             endIndent: Design.spacing.lg,
           ),
           AppListTile(
-            leading: Icon(Icons.delete_forever_outlined, color: context.colors.error),
+            leading: Icon(
+              Design.icons.deleteForever,
+              color: context.colors.error,
+            ),
             title: Text(AppLocales.user.deleteAccount.tr),
             isDestructive: true,
             onTap: () => _showDeleteAccountDialog(context),
@@ -441,6 +440,8 @@ class SettingPage extends GetView<SettingController> {
         'email': AppConfig.fromEmail,
       }),
       confirmLabel: AppLocales.user.deleteAccount.tr,
+      confirmColor: context.colors.error,
+      destructive: true,
     );
     if (confirmed) {
       AppLoading.show();

@@ -76,24 +76,39 @@ class AppImage extends StatelessWidget {
             fit: fit,
           );
     } else if (url!.startsWith('file://') || url!.startsWith('/')) {
-      final path = url!.startsWith('file://')
-          ? Uri.parse(url!).toFilePath()
-          : url!;
-      imageWidget = Image.file(
-        File(path),
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (context, error, stackTrace) {
-          return fallback ??
-              Image.asset(
-                media.error,
-                width: width,
-                height: height,
-                fit: fit,
-              );
-        },
-      );
+      String path;
+      try {
+        path = url!.startsWith('file://')
+            ? Uri.parse(url!).toFilePath()
+            : url!;
+      } catch (_) {
+        path = '';
+      }
+      if (path.isEmpty) {
+        imageWidget = fallback ??
+            Image.asset(
+              media.error,
+              width: width,
+              height: height,
+              fit: fit,
+            );
+      } else {
+        imageWidget = Image.file(
+          File(path),
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (context, error, stackTrace) {
+            return fallback ??
+                Image.asset(
+                  media.error,
+                  width: width,
+                  height: height,
+                  fit: fit,
+                );
+          },
+        );
+      }
     } else {
       final normalizedUrl = UrlHelper.normalize(url!);
       final headers = UrlHelper.headersFor(normalizedUrl);
@@ -105,12 +120,13 @@ class AppImage extends StatelessWidget {
         fit: fit,
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
-          return Image.asset(
-            media.loading,
-            width: width,
-            height: height,
-            fit: fit,
-          );
+          return fallback ??
+              Image.asset(
+                media.loading,
+                width: width,
+                height: height,
+                fit: fit,
+              );
         },
         errorBuilder: (context, error, stackTrace) {
           return fallback ??

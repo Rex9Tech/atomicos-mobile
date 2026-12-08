@@ -207,42 +207,12 @@ class AtomCard extends StatelessWidget {
   }
 
   Future<void> _promptRename(BuildContext context) async {
-    final textController = TextEditingController(text: atom.title);
-    final next = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
-        ),
-        title: Text(
-          AppLocales.common.rename.tr,
-          style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          onSubmitted: (v) {
-            Get.closeAllSnackbars();
-            Get.back(result: v.trim());
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back();
-            },
-            child: Text(AppLocales.common.cancel.tr),
-          ),
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back(result: textController.text.trim());
-            },
-            child: Text(AppLocales.common.save.tr),
-          ),
-        ],
-      ),
+    final next = await AppDialog.prompt(
+      context: context,
+      title: AppLocales.common.rename.tr,
+      hint: AppLocales.atom.name.tr,
+      confirmLabel: AppLocales.common.save.tr,
+      initialValue: atom.title,
     );
     final clean = next?.trim() ?? '';
     if (clean.isEmpty || clean == atom.title) return;
@@ -356,11 +326,11 @@ class _SourceChip extends StatelessWidget {
           ),
           SizedBox(width: Design.spacing.xs),
           Text(
-            source.toUpperCase(),
+            atomSourceLabel(source),
             style: context.typo.caption.copyWith(
               color: colors.textSecondary,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
+              letterSpacing: 0.4,
             ),
           ),
         ],

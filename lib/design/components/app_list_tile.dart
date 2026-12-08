@@ -72,6 +72,7 @@ class AppListTile extends StatelessWidget {
   }) {
     if (isIOS) {
       return CupertinoListTile(
+        leadingSize: 44,
         leading: leading,
         title: title,
         subtitle: subtitle,

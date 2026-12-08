@@ -18,9 +18,15 @@ class SignUpPasswordCreatePage extends GetView<AuthController> {
       showTimeZone: false,
       title: AppLocales.auth.signUpPasscodeCreate.title.tr,
       showBackButton: true,
+      padding: EdgeInsets.zero,
       child: Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: Design.spacing.lg),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.xl,
+            Design.spacing.screenPadding,
+            Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,

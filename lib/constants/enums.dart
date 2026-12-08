@@ -5,7 +5,16 @@ enum EPeekedUserStatus {
   notExists, // User does not exist
 }
 
-enum EButtonType { primary, neon, secondary, tertiary, text, icon, google }
+enum EButtonType {
+  primary,
+  neon,
+  secondary,
+  destructive,
+  tertiary,
+  text,
+  icon,
+  google,
+}
 
 enum EAuthProvider { email, google }
 

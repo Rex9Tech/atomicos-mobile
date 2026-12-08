@@ -110,8 +110,8 @@ class MeetingRow extends StatelessWidget {
       radius: Design.spacing.radiusMedium,
       child: Row(
         children: [
-          SizedBox(
-            width: 48,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48),
             child: Text(
               timeLabel,
               style: context.typo.labelMedium.copyWith(
@@ -181,6 +181,7 @@ class MeetingsBlock extends StatelessWidget {
     required this.previous,
     required this.onSeeAll,
     required this.onConnect,
+    this.hasMeetingHistory = true,
   });
 
   /// 'upcoming' | 'previous'
@@ -191,8 +192,10 @@ class MeetingsBlock extends StatelessWidget {
   final List<AtomModel> previous;
   final VoidCallback onSeeAll;
   final VoidCallback onConnect;
+  final bool hasMeetingHistory;
 
   bool get _isUpcoming => mode != 'previous';
+  bool get _canShowPrep => hasMeetingHistory || previous.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -212,16 +215,16 @@ class MeetingsBlock extends StatelessWidget {
             GestureDetector(
               onTap: onSeeAll,
               behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: Design.spacing.xs,
-                  vertical: Design.spacing.xs,
-                ),
-                child: Text(
-                  AppLocales.home.seeAllMeetings.tr,
-                  style: context.typo.labelMedium.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w700,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    AppLocales.home.seeAllMeetings.tr,
+                    style: context.typo.labelMedium.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -241,7 +244,12 @@ class MeetingsBlock extends StatelessWidget {
       return _ConnectCta(onConnect: onConnect);
     }
     if (upcoming.isEmpty) {
-      return _EmptyLine(text: AppLocales.home.noUpcomingMeetings.tr);
+      return AppEmptyState(
+        compact: true,
+        icon: Design.icons.calendar,
+        title: AppLocales.home.noUpcomingTitle.tr,
+        subtitle: AppLocales.home.noUpcomingSub.tr,
+      );
     }
 
     final hero = upcoming.first;
@@ -250,15 +258,17 @@ class MeetingsBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _NextUpHero(event: hero),
+        _NextUpHero(event: hero, showPrep: _canShowPrep),
         for (final event in rest) ...[
           SizedBox(height: Design.spacing.sm),
           MeetingRow(
             title: event['title']?.toString() ?? '',
             timeLabel: _eventTimeLabel(event),
-            trailing: _PrepChipButton(
-              onTap: () => showPrepBriefSheet(context, event),
-            ),
+            trailing: _canShowPrep
+                ? _PrepChipButton(
+                    onTap: () => showPrepBriefSheet(context, event),
+                  )
+                : null,
             onTap: () => _openEventLink(event),
           ),
         ],
@@ -268,7 +278,15 @@ class MeetingsBlock extends StatelessWidget {
 
   Widget _buildPrevious(BuildContext context) {
     if (previous.isEmpty) {
-      return _EmptyLine(text: AppLocales.home.noPreviousMeetings.tr);
+      return AppEmptyState(
+        compact: true,
+        icon: Design.icons.micOutline,
+        title: AppLocales.home.noPreviousTitle.tr,
+        subtitle: AppLocales.home.noPreviousSub.tr,
+        primaryLabel: AppLocales.home.recordMeeting.tr,
+        primaryIcon: Design.icons.mic,
+        onPrimaryTap: AppRoutes.toLiveActivity,
+      );
     }
 
     return Column(
@@ -355,9 +373,10 @@ class MeetingsModeToggle extends StatelessWidget {
 }
 
 class _NextUpHero extends StatefulWidget {
-  const _NextUpHero({required this.event});
+  const _NextUpHero({required this.event, this.showPrep = true});
 
   final Map<String, dynamic> event;
+  final bool showPrep;
 
   @override
   State<_NextUpHero> createState() => _NextUpHeroState();
@@ -435,7 +454,7 @@ class _NextUpHeroState extends State<_NextUpHero> {
                       ? ''
                       : end == null
                       ? meetingTimeLabel(start)
-                      : '${meetingTimeLabel(start)} – ${meetingTimeLabel(end)}',
+                      : '${meetingTimeLabel(start)} - ${meetingTimeLabel(end)}',
                   style: context.typo.labelMedium.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -520,42 +539,46 @@ class _NextUpHeroState extends State<_NextUpHero> {
             ),
           ] else ...[
             SizedBox(height: Design.spacing.md),
-            Wrap(
-              spacing: Design.spacing.sm,
-              runSpacing: Design.spacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
               children: [
-                AppButton(
-                  text: AppLocales.home.recordMeeting.tr,
-                  onPressed: AppRoutes.toLiveActivity,
+                Expanded(
+                  child: AppButton(
+                    text: AppLocales.home.recordMeeting.tr,
+                    icon: Design.icons.mic,
+                    onPressed: AppRoutes.toLiveActivity,
+                  ),
                 ),
-                _PrepChipButton(
-                  onTap: () => showPrepBriefSheet(context, widget.event),
-                ),
-                if (link.isNotEmpty)
+                if (widget.showPrep) ...[
+                  SizedBox(width: Design.spacing.sm),
+                  _PrepChipButton(
+                    onTap: () => showPrepBriefSheet(context, widget.event),
+                  ),
+                ],
+                if (link.isNotEmpty) ...[
+                  SizedBox(width: Design.spacing.sm),
                   AppNeumoPressable(
                     onTap: () => launchUrl(
                       Uri.parse(link),
                       mode: LaunchMode.externalApplication,
                     ),
-                    height: 44,
+                    height: Design.spacing.buttonHeight,
                     padding: EdgeInsets.symmetric(
                       horizontal: Design.spacing.md,
                     ),
-                    radius: Design.spacing.radiusMedium,
+                    radius: 999,
                     child: Center(
                       widthFactor: 1,
-                      child: Text(
-                        AppLocales.home.openEvent.tr,
-                        style: context.typo.labelMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: Icon(
+                        Design.icons.openLink,
+                        size: Design.spacing.iconSmall,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ),
+                ],
               ],
             ),
-            SizedBox(height: Design.spacing.xs),
+            SizedBox(height: Design.spacing.sm),
             Text(
               AppLocales.home.manualStartHint.tr,
               style: context.typo.caption.copyWith(
@@ -581,42 +604,54 @@ class _ConnectCta extends StatelessWidget {
     return AppNeumoPressable(
       onTap: onConnect,
       padding: EdgeInsets.all(Design.spacing.md),
-      radius: Design.spacing.radiusMedium,
+      radius: Design.spacing.radiusLarge,
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              AppLocales.home.connectForMeetings.tr,
-              style: context.typo.bodySmall.copyWith(
-                color: colors.textSecondary,
+          AppNeumoSurface(
+            circle: true,
+            soft: true,
+            width: 40,
+            height: 40,
+            padding: EdgeInsets.zero,
+            color: colors.neumoTinted,
+            child: Center(
+              child: Icon(
+                Design.icons.calendar,
+                size: Design.spacing.iconSmall,
+                color: colors.primary,
               ),
             ),
           ),
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppLocales.home.connectForMeetings.tr,
+                  style: context.typo.labelMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  AppLocales.home.connectForMeetingsSub.tr,
+                  style: context.typo.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: Design.spacing.sm),
           Icon(
             Design.icons.rightArrow,
             size: Design.spacing.iconSmall,
             color: colors.primary,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _EmptyLine extends StatelessWidget {
-  const _EmptyLine({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
-      child: Text(
-        text,
-        style: context.typo.bodySmall.copyWith(
-          color: context.colors.textSecondary,
-        ),
       ),
     );
   }
@@ -632,9 +667,10 @@ class _PrepChipButton extends StatelessWidget {
     final colors = context.colors;
     return AppNeumoPressable(
       onTap: onTap,
-      height: 44,
-      padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
-      radius: Design.spacing.radiusMedium,
+      soft: true,
+      height: Design.spacing.buttonHeight,
+      padding: EdgeInsets.symmetric(horizontal: Design.spacing.lg),
+      radius: 999,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -646,7 +682,7 @@ class _PrepChipButton extends StatelessWidget {
           SizedBox(width: Design.spacing.xs),
           Text(
             AppLocales.home.prep.tr,
-            style: context.typo.labelMedium.copyWith(
+            style: context.typo.labelLarge.copyWith(
               color: colors.primary,
               fontWeight: FontWeight.w700,
             ),

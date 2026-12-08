@@ -14,20 +14,12 @@ class VideoBottomSheet {
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: context.colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Design.spacing.radiusMedium),
-        ),
+      backgroundColor: Colors.transparent,
+      builder: (_) => AppBottomSheet(
+        maxHeightFraction: MediaLayoutConstants.videoSheetMaxHeightFraction,
+        padding: EdgeInsets.zero,
+        child: child,
       ),
-      builder: (sheetContext) {
-        final maxHeight = MediaQuery.sizeOf(sheetContext).height *
-            MediaLayoutConstants.videoSheetMaxHeightFraction;
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          child: child,
-        );
-      },
     );
   }
 }

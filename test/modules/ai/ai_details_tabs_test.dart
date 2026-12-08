@@ -77,7 +77,7 @@ void main() {
 
     // Tester request: 'hide the summary and transcripts' for note atoms.
     expect(tab('Summary'), findsNothing);
-    expect(tab('Transcripts'), findsNothing);
+    expect(tab('Transcript'), findsNothing);
     expect(tab('Note'), findsOneWidget);
     expect(tab('Assets'), findsOneWidget);
   });
@@ -103,7 +103,7 @@ void main() {
         find.descendant(of: find.byType(TabBar), matching: find.text(label));
 
     expect(tab('Summary'), findsOneWidget);
-    expect(tab('Transcripts'), findsOneWidget);
+    expect(tab('Transcript'), findsOneWidget);
     expect(tab('Note'), findsOneWidget);
     expect(tab('Assets'), findsOneWidget);
   });

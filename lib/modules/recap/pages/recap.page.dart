@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -133,46 +134,36 @@ class _RecapPageState extends State<RecapPage> {
               }
               final model = controller.recap.value;
               if (model == null || controller.hasError.value) {
-                return Padding(
-                  padding: EdgeInsets.all(Design.spacing.screenPadding),
-                  child: AppToneCard(
-                    title: AppLocales.recap.loadFailed.tr,
-                    leadingIcon: Design.icons.warning,
-                    tone: EAppToneCardTone.error,
-                    footer: AppButton(
-                      text: AppLocales.atom.retry.tr,
-                      onPressed: controller.load,
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(Design.spacing.screenPadding),
+                    child: AppToneCard(
+                      title: AppLocales.recap.loadFailed.tr,
+                      leadingIcon: Design.icons.warning,
+                      tone: EAppToneCardTone.error,
+                      footer: AppButton(
+                        text: AppLocales.atom.retry.tr,
+                        isExpanded: true,
+                        onPressed: controller.load,
+                      ),
                     ),
                   ),
                 );
               }
               if (model.atomsCount == 0) {
                 return Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(Design.spacing.xl),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Design.icons.sparkles,
-                          size: Design.spacing.iconLarge,
-                          color: colors.primary,
-                        ),
-                        SizedBox(height: Design.spacing.md),
-                        Text(
-                          AppLocales.recap.emptyTitle.tr,
-                          style: context.typo.headline4,
-                          textAlign: TextAlign.center,
-                        ),
-                        SizedBox(height: Design.spacing.xs),
-                        Text(
-                          AppLocales.recap.emptySub.tr,
-                          style: context.typo.bodySmall.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(Design.spacing.screenPadding),
+                    child: AppEmptyState(
+                      icon: Design.icons.sparkles,
+                      title: AppLocales.recap.emptyTitle.tr,
+                      subtitle: AppLocales.recap.emptySub.tr,
+                      primaryLabel: AppLocales.recap.startFirstAtom.tr,
+                      primaryIcon: Design.icons.mic,
+                      onPrimaryTap: AppRoutes.toLiveActivity,
+                      secondaryLabel: AppLocales.recap.createAtom.tr,
+                      onSecondaryTap: AppRoutes.toAtomCreate,
                     ),
                   ),
                 );
@@ -181,12 +172,10 @@ class _RecapPageState extends State<RecapPage> {
               return Column(
                 children: [
                   Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: Design.spacing.screenPadding,
-                      ),
-                      child: RepaintBoundary(
-                        key: _cardBoundaryKey,
+                    child: RepaintBoundary(
+                      key: _cardBoundaryKey,
+                      child: ColoredBox(
+                        color: colors.background,
                         child: PageView(
                           controller: _pageController,
                           onPageChanged: (idx) =>
@@ -381,15 +370,36 @@ class _NumbersStoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final noteOnly = model.meetingsCount == 0 && model.notesCount > 0;
-    final primaryMetricText = noteOnly
-        ? AppLocales.recap.notesLabel.trParams({'count': '${model.notesCount}'})
-        : AppLocales.recap.meetingsLabel.trParams({
-            'count': '${model.meetingsCount}',
-          });
+    final hasMeetings = model.meetingsCount > 0;
+    final hasNotesOnly = !hasMeetings && model.notesCount > 0;
+    final heroIcon = hasMeetings
+        ? Design.icons.mic
+        : hasNotesOnly
+        ? Design.icons.note
+        : Design.icons.sparkles;
+    final primaryMetricText = hasMeetings
+        ? (model.meetingsCount == 1
+                  ? AppLocales.recap.meetingsLabelOne
+                  : AppLocales.recap.meetingsLabel)
+              .trParams({'count': '${model.meetingsCount}'})
+        : hasNotesOnly
+        ? (model.notesCount == 1
+                  ? AppLocales.recap.notesLabelOne
+                  : AppLocales.recap.notesLabel)
+              .trParams({'count': '${model.notesCount}'})
+        : (model.atomsCount == 1
+                  ? AppLocales.recap.atomsLabelOne
+                  : AppLocales.recap.atomsLabel)
+              .trParams({'count': '${model.atomsCount}'});
 
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.screenPadding,
+        Design.spacing.lg + Design.spacing.xs,
+        Design.spacing.screenPadding,
+        Design.spacing.xl,
+      ),
       child: AppNeumoSurface(
         padding: EdgeInsets.all(Design.spacing.lg),
         radius: Design.spacing.radiusXLarge,
@@ -404,22 +414,22 @@ class _NumbersStoryCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(Design.spacing.md),
               decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.10),
+                color: colors.neumoTinted,
                 borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
               ),
               child: Row(
                 children: [
                   Icon(
-                    noteOnly ? Design.icons.note : Design.icons.mic,
-                    size: Design.spacing.iconLarge,
+                    heroIcon,
+                    size: Design.spacing.iconMedium,
                     color: colors.primary,
                   ),
                   SizedBox(width: Design.spacing.md),
                   Expanded(
                     child: Text(
                       primaryMetricText,
-                      style: context.typo.headline2.copyWith(
-                        fontWeight: FontWeight.w800,
+                      style: context.typo.headline3.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -427,25 +437,27 @@ class _NumbersStoryCard extends StatelessWidget {
               ),
             ),
             SizedBox(height: Design.spacing.lg),
-            if (!noteOnly) ...[
+            if (model.totalMinutes > 0) ...[
               _StatLine(
                 icon: Design.icons.clock,
-                label: AppLocales.recap.minutesLabel.trParams({
-                  'count': '${model.totalMinutes}',
-                }),
+                label: (model.totalMinutes == 1
+                        ? AppLocales.recap.minutesLabelOne
+                        : AppLocales.recap.minutesLabel)
+                    .trParams({'count': '${model.totalMinutes}'}),
               ),
               SizedBox(height: Design.spacing.md),
             ],
-            if (model.notesCount > 0 && !noteOnly) ...[
+            if (model.notesCount > 0 && hasMeetings) ...[
               _StatLine(
                 icon: Design.icons.note,
-                label: AppLocales.recap.notesLabel.trParams({
-                  'count': '${model.notesCount}',
-                }),
+                label: (model.notesCount == 1
+                        ? AppLocales.recap.notesLabelOne
+                        : AppLocales.recap.notesLabel)
+                    .trParams({'count': '${model.notesCount}'}),
               ),
               SizedBox(height: Design.spacing.md),
             ],
-            if (model.busiestWeekday != null) ...[
+            if (model.busiestWeekday != null && model.atomsCount >= 2) ...[
               _StatLine(
                 icon: Design.icons.calendar,
                 label: AppLocales.recap.busiestDayLabel.trParams({
@@ -454,15 +466,18 @@ class _NumbersStoryCard extends StatelessWidget {
               ),
               SizedBox(height: Design.spacing.md),
             ],
-            _StatLine(
-              icon: Design.icons.person,
-              label: model.uniquePeopleCount > 0
-                  ? AppLocales.recap.peopleMetLabel.trParams({
-                      'count': '${model.uniquePeopleCount}',
-                    })
-                  : AppLocales.recap.noPeopleYet.tr,
-            ),
-            SizedBox(height: Design.spacing.xl),
+            if (model.uniquePeopleCount > 0 || hasMeetings) ...[
+              _StatLine(
+                icon: Design.icons.person,
+                label: model.uniquePeopleCount > 0
+                    ? AppLocales.recap.peopleMetLabel.trParams({
+                        'count': '${model.uniquePeopleCount}',
+                      })
+                    : AppLocales.recap.noPeopleYet.tr,
+              ),
+              SizedBox(height: Design.spacing.md),
+            ],
+            SizedBox(height: Design.spacing.xs),
             _PersonaBadge(label: personaLabel),
           ],
         ),
@@ -480,8 +495,19 @@ class _TopicsStoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
+    final hasAnyTheme =
+        model.topNeuron != null ||
+        model.topKeywords.isNotEmpty ||
+        model.topPeople.isNotEmpty;
+
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.screenPadding,
+        Design.spacing.lg + Design.spacing.xs,
+        Design.spacing.screenPadding,
+        Design.spacing.xl,
+      ),
       child: AppNeumoSurface(
         padding: EdgeInsets.all(Design.spacing.lg),
         radius: Design.spacing.radiusXLarge,
@@ -493,11 +519,21 @@ class _TopicsStoryCard extends StatelessWidget {
               periodLabel: model.periodLabel,
             ),
             SizedBox(height: Design.spacing.lg),
+            if (!hasAnyTheme)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
+                child: Text(
+                  AppLocales.recap.emptyThemesSub.tr,
+                  style: context.typo.bodyMedium.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
             if (model.topNeuron != null) ...[
               Container(
                 padding: EdgeInsets.all(Design.spacing.md),
                 decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.10),
+                  color: colors.neumoTinted,
                   borderRadius: BorderRadius.circular(
                     Design.spacing.radiusMedium,
                   ),
@@ -546,7 +582,7 @@ class _TopicsStoryCard extends StatelessWidget {
                         vertical: Design.spacing.xs,
                       ),
                       decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.12),
+                        color: colors.neumoTinted,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -617,7 +653,7 @@ class _TagPill extends StatelessWidget {
         vertical: Design.spacing.xs,
       ),
       decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.16),
+        color: colors.neumoTinted,
         borderRadius: BorderRadius.circular(Design.spacing.radiusSmall),
       ),
       child: Text(
@@ -642,12 +678,20 @@ class _StatLine extends StatelessWidget {
     final colors = context.colors;
     return Row(
       children: [
-        Icon(icon, size: Design.spacing.iconSmall, color: colors.primary),
-        SizedBox(width: Design.spacing.sm),
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colors.neumoTinted,
+          ),
+          child: Icon(icon, size: 16, color: colors.primary),
+        ),
+        SizedBox(width: Design.spacing.md),
         Expanded(
           child: Text(
             label,
-            style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
+            style: context.typo.bodyLarge.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -670,7 +714,7 @@ class _PersonaBadge extends StatelessWidget {
           height: Design.spacing.xxl,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: colors.primary.withValues(alpha: 0.16),
+            color: colors.neumoTinted,
           ),
           child: Icon(
             Design.icons.sparkles,

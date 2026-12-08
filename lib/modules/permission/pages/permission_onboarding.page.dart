@@ -52,20 +52,14 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.screenPadding,
-                    vertical: Design.spacing.sm,
-                  ),
-                  child: const AppSkeletonList(itemCount: 3, itemHeight: 96),
-                );
+                return const AppSkeletonList(itemCount: 3, itemHeight: 96);
               }
               return ListView(
                 padding: EdgeInsets.fromLTRB(
                   Design.spacing.screenPadding,
-                  Design.spacing.sm,
-                  Design.spacing.screenPadding,
                   Design.spacing.lg,
+                  Design.spacing.screenPadding,
+                  Design.spacing.xl,
                 ),
                 children: [
                   _PermissionRow(
@@ -100,7 +94,7 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
               Design.spacing.screenPadding,
               Design.spacing.sm,
               Design.spacing.screenPadding,
-              Design.spacing.lg,
+              Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
             ),
             child: _buildActions(context),
           ),
@@ -132,8 +126,6 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
   }
 
   Widget _buildActions(BuildContext context) {
-    final colors = context.colors;
-
     return Obx(
       () => Row(
         children: [
@@ -150,19 +142,13 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
             SizedBox(width: Design.spacing.md),
           ],
           Expanded(
-            child: AppNeumoPressable(
-              onTap: Get.back,
-              radius: 999,
-              padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-              child: Center(
-                child: Text(
-                  AppLocales.permission.done.tr,
-                  style: context.typo.labelLarge.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+            child: AppButton(
+              type: controller.allGranted
+                  ? EButtonType.primary
+                  : EButtonType.secondary,
+              isExpanded: true,
+              text: AppLocales.permission.done.tr,
+              onPressed: Get.back,
             ),
           ),
         ],

@@ -59,18 +59,17 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
 
   Widget _currencyOption(BuildContext context, String code) {
     final selected = _selectedCurrency == code;
+    final colors = context.colors;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _selectedCurrency = code),
         child: Container(
           padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
           decoration: BoxDecoration(
-            color: selected
-                ? context.colors.primary.withValues(alpha: 0.10)
-                : context.colors.surface,
+            color: selected ? colors.neumoTinted : colors.surface,
             borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
             border: Border.all(
-              color: selected ? context.colors.primary : context.colors.border,
+              color: selected ? colors.primary : colors.border,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -79,9 +78,7 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
             textAlign: TextAlign.center,
             style: context.typo.bodyMedium.copyWith(
               fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-              color: selected
-                  ? context.colors.primary
-                  : context.colors.textSecondary,
+              color: selected ? colors.primary : colors.textSecondary,
             ),
           ),
         ),
@@ -93,47 +90,33 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
   Widget build(BuildContext context) {
     final product = widget.product;
 
-    return Container(
-      padding: EdgeInsets.only(
-        left: Design.spacing.lg,
-        right: Design.spacing.lg,
-        top: Design.spacing.lg,
-        bottom: MediaQuery.of(context).viewInsets.bottom + Design.spacing.xxl,
-      ),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Design.spacing.radiusXLarge),
-        ),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const AppHandleBar(),
-            SizedBox(height: Design.spacing.md),
-
-            // Header Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    product.name,
-                    style: context.typo.headline2.copyWith(
-                      color: context.colors.textPrimary,
-                    ),
+    return AppBottomSheet(
+      avoidKeyboard: true,
+      maxHeightFraction: 0.90,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  product.name,
+                  style: context.typo.headline2.copyWith(
+                    color: context.colors.textPrimary,
                   ),
                 ),
-                AppButton(
-                  type: EButtonType.icon,
-                  icon: Design.icons.close,
-                  color: context.colors.textSecondary,
-                  onPressed: () => Get.back(),
-                ),
-              ],
-            ),
+              ),
+              AppButton(
+                type: EButtonType.icon,
+                icon: Design.icons.close,
+                color: context.colors.textSecondary,
+                onPressed: () => Get.back(),
+              ),
+            ],
+          ),
             if (product.description.isNotEmpty) ...[
               SizedBox(height: Design.spacing.xs),
               Text(
@@ -311,16 +294,25 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
 
                     // Subtotal
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          product.name,
-                          style: context.typo.bodySmall.copyWith(
-                            color: context.colors.textSecondary,
+                        Expanded(
+                          child: Text(
+                            product.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.typo.bodySmall.copyWith(
+                              color: context.colors.textSecondary,
+                            ),
                           ),
                         ),
+                        SizedBox(width: Design.spacing.md),
                         Text(
-                          _formatMoney(originalCents, currency),
+                          (_canUseMmpay &&
+                                  _selectedCurrency == 'MMK' &&
+                                  discountCents == 0 &&
+                                  product.formattedMmkPrice != null)
+                              ? product.formattedMmkPrice!
+                              : _formatMoney(originalCents, currency),
                           style: context.typo.bodySmall.copyWith(
                             color: context.colors.textPrimary,
                             decoration: discountCents > 0
@@ -505,7 +497,6 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
               );
             }),
           ],
-        ),
       ),
     );
   }

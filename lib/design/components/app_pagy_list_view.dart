@@ -1,5 +1,6 @@
 // lib/design/components/app_pagy_list_view.dart
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 
@@ -29,6 +30,11 @@ class AppPagyListView<T> extends StatefulWidget {
     this.header,
     this.emptyWidget,
     this.emptyMessage,
+    this.emptyTitle,
+    this.emptySubtitle,
+    this.emptyIcon,
+    this.emptyActionLabel,
+    this.onEmptyAction,
     this.errorWidget,
     this.loadingWidget,
     this.loadMoreWidget,
@@ -79,6 +85,21 @@ class AppPagyListView<T> extends StatefulWidget {
 
   /// Text displayed in the default empty state.
   final String? emptyMessage;
+
+  /// Optional structured empty state headline.
+  final String? emptyTitle;
+
+  /// Optional structured empty state supporting body copy.
+  final String? emptySubtitle;
+
+  /// Optional icon for the empty state card.
+  final IconData? emptyIcon;
+
+  /// Optional primary CTA label for the empty state card.
+  final String? emptyActionLabel;
+
+  /// Optional primary CTA callback for the empty state card.
+  final VoidCallback? onEmptyAction;
 
   /// Custom widget displayed when [errorMessage] is non-null and [items] is empty.
   final Widget? errorWidget;
@@ -288,6 +309,12 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
   }
 
   Widget _buildDefaultError(BuildContext context) {
+    final hasTx = Get.translations.isNotEmpty;
+    final fallbackError = hasTx
+        ? AppLocales.common.somethingWentWrong.tr
+        : 'Something went wrong while loading.';
+    final retryLabel = hasTx ? AppLocales.atom.retry.tr : 'Retry';
+
     return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -298,13 +325,13 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.error_outline_rounded,
+              Design.icons.error,
               size: 48,
               color: context.colors.error,
             ),
             SizedBox(height: Design.spacing.md),
             Text(
-              widget.errorMessage ?? 'Something went wrong while loading.',
+              widget.errorMessage ?? fallbackError,
               style: context.typo.bodyMedium.copyWith(
                 color: context.colors.textPrimary,
               ),
@@ -312,7 +339,7 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
             ),
             SizedBox(height: Design.spacing.lg),
             AppButton(
-              text: 'Retry',
+              text: retryLabel,
               type: EButtonType.primary,
               onPressed: () {
                 if (widget.onRetry != null) {
@@ -329,6 +356,23 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
   }
 
   Widget _buildDefaultEmpty(BuildContext context) {
+    if (widget.emptyTitle != null && widget.emptySubtitle != null) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: Design.spacing.lg),
+        child: AppEmptyState(
+          icon: widget.emptyIcon ?? Design.icons.inbox,
+          title: widget.emptyTitle!,
+          subtitle: widget.emptySubtitle!,
+          primaryLabel: widget.emptyActionLabel,
+          onPrimaryTap: widget.onEmptyAction,
+        ),
+      );
+    }
+
+    final hasTx = Get.translations.isNotEmpty;
+    final emptyText = widget.emptyMessage ??
+        (hasTx ? AppLocales.common.noRecordsFound.tr : 'No records found.');
+
     return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -339,13 +383,13 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.inbox_outlined,
+              widget.emptyIcon ?? Design.icons.inbox,
               size: 52,
               color: context.colors.textMuted.withValues(alpha: 0.6),
             ),
             SizedBox(height: Design.spacing.md),
             Text(
-              widget.emptyMessage ?? 'No records found.',
+              emptyText,
               style: context.typo.bodyMedium.copyWith(
                 color: context.colors.textMuted,
               ),

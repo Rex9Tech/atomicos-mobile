@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
@@ -85,7 +86,7 @@ class HomePage extends GetView<AuthController> {
               ),
               SizedBox(width: Design.spacing.sm),
               Text(
-                'AtomicOS',
+                AppConfig.appName,
                 style: context.typo.labelMedium.copyWith(
                   color: colors.textSecondary,
                 ),
@@ -104,12 +105,10 @@ class HomePage extends GetView<AuthController> {
             child: AppNeumoPressable(
               onTap: AppRoutes.toPayment,
               soft: true,
+              height: 44,
               radius: 999,
               margin: EdgeInsets.only(right: Design.spacing.sm),
-              padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.sm,
-                vertical: Design.spacing.xs,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
               color: colors.neumoTinted,
               semanticLabel: AppLocales.payment.creditsLeft.trParams({
                 'count': creditsLabel,
@@ -118,7 +117,7 @@ class HomePage extends GetView<AuthController> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Design.icons.bolt, size: 14, color: colors.primary),
-                  SizedBox(width: 3),
+                  SizedBox(width: Design.spacing.xs),
                   Text(
                     creditsLabel,
                     style: context.typo.labelMedium.copyWith(
@@ -142,11 +141,20 @@ class HomePage extends GetView<AuthController> {
                   ? user!.username
                   : user?.email;
 
-          return AppAvatar(
-            url: user?.photo,
-            name: displayName,
-            radius: 16,
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: AppRoutes.toSettings,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: AppAvatar(
+                  url: user?.photo,
+                  name: displayName,
+                  radius: 16,
+                ),
+              ),
+            ),
           );
         }),
       ],
@@ -175,46 +183,52 @@ class HomePage extends GetView<AuthController> {
           GestureDetector(
             onTap: AppRoutes.toRecap,
             behavior: HitTestBehavior.opaque,
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    AppLocales.home.weekInAtoms.tr,
-                    style: context.typo.bodyMedium.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-                SizedBox(width: Design.spacing.sm),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.sm,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        AppLocales.home.viewRecap.tr,
-                        style: context.typo.caption.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w700,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        AppLocales.home.weekInAtoms.tr,
+                        style: context.typo.bodyMedium.copyWith(
+                          color: colors.textSecondary,
                         ),
                       ),
-                      SizedBox(width: 2),
-                      Icon(
-                        Design.icons.rightArrow,
-                        size: 14,
-                        color: colors.primary,
+                    ),
+                    SizedBox(width: Design.spacing.sm),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.sm,
+                        vertical: Design.spacing.xs,
                       ),
-                    ],
-                  ),
+                      decoration: BoxDecoration(
+                        color: colors.neumoTinted,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            AppLocales.home.viewRecap.tr,
+                            style: context.typo.caption.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(width: Design.spacing.xs),
+                          Icon(
+                            Design.icons.rightArrow,
+                            size: 14,
+                            color: colors.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],
@@ -237,11 +251,15 @@ class HomePage extends GetView<AuthController> {
                   AppLocales.home.molecules.tr,
                   style: context.typo.labelLarge,
                 ),
-                SizedBox(height: 2),
+                SizedBox(height: Design.spacing.xs),
                 Text(
-                  AppLocales.home.moleculesCount.trParams({
-                    'count': '${categoryService.categories.length}',
-                  }),
+                  categoryService.categories.length == 1
+                      ? AppLocales.home.moleculesCountOne.trParams({
+                          'count': '${categoryService.categories.length}',
+                        })
+                      : AppLocales.home.moleculesCount.trParams({
+                          'count': '${categoryService.categories.length}',
+                        }),
                   style: context.typo.caption.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -274,46 +292,11 @@ class HomePage extends GetView<AuthController> {
   /// it is created via the user endpoint and the home list refreshes in place.
   Future<void> _showAddMoleculeDialog(BuildContext context) async {
     final categoryService = Get.find<CategoryService>();
-    final textController = TextEditingController();
-    final name = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
-        ),
-        title: Text(
-          AppLocales.category.quickAdd.tr,
-          style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: TextField(
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          controller: textController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            hintText: AppLocales.category.nameHint.tr,
-          ),
-          onSubmitted: (value) {
-            Get.closeAllSnackbars();
-            Get.back(result: value.trim());
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back();
-            },
-            child: Text(AppLocales.common.cancel.tr),
-          ),
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back(result: textController.text.trim());
-            },
-            child: Text(AppLocales.category.add.tr),
-          ),
-        ],
-      ),
+    final name = await AppDialog.prompt(
+      context: context,
+      title: AppLocales.category.quickAdd.tr,
+      hint: AppLocales.category.nameHint.tr,
+      confirmLabel: AppLocales.category.add.tr,
     );
 
     final clean = name?.trim() ?? '';
@@ -343,44 +326,78 @@ class HomePage extends GetView<AuthController> {
             categoryService.isLoading.value &&
             !categoryService.hasLoaded.value &&
             molecules.isEmpty;
+        final showStarterWelcome =
+            !isInitialLoading &&
+            recent.isEmpty &&
+            home.previousMeetings.isEmpty;
+        final user = controller.currentUser.value;
+        final userCredits = user?.credits ?? 0;
+        final formattedCredits = user?.formattedCredits ?? '0';
 
         return ListView(
-          // Full-width viewport with inner horizontal padding so neumorphic
-          // side shadows render cleanly without being clipped at card edges.
+          // Full-width viewport: each section carries its own horizontal
+          // screenPadding so both card and horizontal-rail shadows render
+          // cleanly without clipping at the viewport edges.
           clipBehavior: Clip.hardEdge,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
-            Design.spacing.screenPadding,
-            Design.spacing.sm,
-            Design.spacing.screenPadding,
-            96,
+            0,
+            Design.spacing.lg + Design.spacing.xs,
+            0,
+            96 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
-            _buildMeetingsSection(context),
-            SizedBox(height: Design.spacing.lg),
-            if (recent.isNotEmpty) ...[
-              _buildRecentHeader(context),
-              SizedBox(height: Design.spacing.sm),
-              _buildRecentRail(context, recent),
+            if (showStarterWelcome) ...[
+              _paddedSection(
+                AppEmptyState(
+                  icon: Design.icons.sparkles,
+                  badgeIcon: userCredits > 0 ? Design.icons.bolt : null,
+                  badgeText: userCredits > 0
+                      ? AppLocales.home.welcomeCreditsBadge.trParams({
+                          'count': formattedCredits,
+                        })
+                      : null,
+                  title: AppLocales.home.welcomeCardTitle.tr,
+                  subtitle: userCredits > 0
+                      ? AppLocales.home.welcomeCardCreditsBody.trParams({
+                          'count': formattedCredits,
+                        })
+                      : AppLocales.home.welcomeCardBody.tr,
+                  primaryLabel: AppLocales.home.recordMeeting.tr,
+                  primaryIcon: Design.icons.mic,
+                  onPrimaryTap: AppRoutes.toLiveActivity,
+                  secondaryLabel: AppLocales.home.writeNoteCta.tr,
+                  onSecondaryTap: () => AppRoutes.toAtomCreate(mode: 'note'),
+                ),
+              ),
               SizedBox(height: Design.spacing.lg),
             ],
-            _buildMoleculesHeader(context),
+            _paddedSection(_buildMeetingsSection(context)),
+            SizedBox(height: Design.spacing.lg),
+            if (recent.isNotEmpty) ...[
+              _paddedSection(_buildRecentHeader(context)),
+              _buildRecentRail(context, recent),
+              SizedBox(height: Design.spacing.sm),
+            ],
+            _paddedSection(_buildMoleculesHeader(context)),
             SizedBox(height: Design.spacing.md),
             if (isInitialLoading)
-              Column(
-                children: List.generate(
-                  3,
-                  (_) => Padding(
-                    padding: EdgeInsets.only(bottom: Design.spacing.lg),
-                    child: const AppSkeletonCard(height: 112),
+              _paddedSection(
+                Column(
+                  children: List.generate(
+                    3,
+                    (_) => Padding(
+                      padding: EdgeInsets.only(bottom: Design.spacing.lg),
+                      child: const AppSkeletonCard(height: 112),
+                    ),
                   ),
                 ),
               )
             else if (molecules.isEmpty)
-              _buildNoMoleculesState(context)
+              _paddedSection(_buildNoMoleculesState(context))
             else
               for (var i = 0; i < molecules.length; i++) ...[
-                _MoleculeCard(molecule: molecules[i]),
+                _paddedSection(_MoleculeCard(molecule: molecules[i])),
                 if (i < molecules.length - 1)
                   SizedBox(height: Design.spacing.sm),
               ],
@@ -389,6 +406,11 @@ class HomePage extends GetView<AuthController> {
       }),
     );
   }
+
+  Widget _paddedSection(Widget child) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: Design.spacing.screenPadding),
+    child: child,
+  );
 
   /// The meetings block at the top of Home: Next-up hero + Upcoming | Previous.
   Widget _buildMeetingsSection(BuildContext context) {
@@ -401,6 +423,8 @@ class HomePage extends GetView<AuthController> {
         calendarConnected: home.calendarConnected.value,
         upcoming: home.upcomingMeetings,
         previous: home.previousMeetings,
+        hasMeetingHistory:
+            home.previousMeetings.isNotEmpty || home.recentAtoms.isNotEmpty,
         onSeeAll: AppRoutes.toAgenda,
         onConnect: home.connectDeviceCalendar,
       ),
@@ -421,16 +445,16 @@ class HomePage extends GetView<AuthController> {
         GestureDetector(
           onTap: AppRoutes.toSearch,
           behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: Design.spacing.xs,
-              vertical: Design.spacing.xs,
-            ),
-            child: Text(
-              AppLocales.home.filterAll.tr,
-              style: context.typo.labelMedium.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w700,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                AppLocales.home.filterAll.tr,
+                style: context.typo.labelMedium.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -441,11 +465,14 @@ class HomePage extends GetView<AuthController> {
 
   Widget _buildRecentRail(BuildContext context, List<AtomModel> atoms) {
     return SizedBox(
-      height: 118,
+      height: 154,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+        padding: EdgeInsets.symmetric(
+          horizontal: Design.spacing.screenPadding,
+          vertical: Design.spacing.lg + Design.spacing.xs,
+        ),
         itemCount: atoms.length,
         separatorBuilder: (_, _) => SizedBox(width: Design.spacing.md),
         itemBuilder: (context, index) => _RecentAtomCard(atom: atoms[index]),
@@ -642,12 +669,10 @@ class _MoleculeCard extends StatelessWidget {
                     },
                     soft: true,
                     radius: 999,
-                    color: expanded
-                        ? colors.primary.withValues(alpha: 0.14)
-                        : null,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                    color: expanded ? colors.neumoTinted : null,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
+                      vertical: Design.spacing.sm,
                     ),
                     semanticLabel: expanded
                         ? AppLocales.molecule.collapse.tr
@@ -664,7 +689,7 @@ class _MoleculeCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        SizedBox(width: Design.spacing.xs),
                         AnimatedRotation(
                           turns: expanded ? 0.5 : 0,
                           duration: const Duration(milliseconds: 180),
@@ -782,24 +807,27 @@ class _MoleculeCard extends StatelessWidget {
       ),
       borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
       child: Padding(
-        padding: EdgeInsets.only(top: Design.spacing.sm, bottom: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label ?? AppLocales.molecule.open.tr,
-              style: context.typo.labelMedium.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w700,
+        padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label ?? AppLocales.molecule.open.tr,
+                style: context.typo.labelMedium.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Design.icons.rightArrow,
-              size: 15,
-              color: colors.primary,
-            ),
-          ],
+              SizedBox(width: Design.spacing.xs),
+              Icon(
+                Design.icons.rightArrow,
+                size: 15,
+                color: colors.primary,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -844,6 +872,10 @@ class _MoleculeCard extends StatelessWidget {
               iconColor: colors.primary,
               onTap: () {
                 Get.back();
+                if (molecule.atomsCount <= 0) {
+                  showAskUnlockSheet(neuronName: molecule.name);
+                  return;
+                }
                 AppRoutes.toAi(
                   mode: 'ask',
                   moleculeId: molecule.id,
@@ -1014,13 +1046,10 @@ class _StatusCard extends StatelessWidget {
       leadingIcon: icon,
       tone: EAppToneCardTone.primary,
       padding: EdgeInsets.all(Design.spacing.xl),
-      footer: SizedBox(
-        width: double.infinity,
-        height: Design.spacing.buttonHeight,
-        child: ElevatedButton(
-          onPressed: onPrimaryTap,
-          child: Text(primaryLabel),
-        ),
+      footer: AppButton(
+        text: primaryLabel,
+        isExpanded: true,
+        onPressed: onPrimaryTap,
       ),
     );
   }
@@ -1061,7 +1090,7 @@ class _RecentAtomCard extends StatelessWidget {
               SizedBox(width: Design.spacing.xs),
               Expanded(
                 child: Text(
-                  atom.source.toUpperCase(),
+                  atomSourceLabel(atom.source),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.typo.caption.copyWith(
@@ -1129,7 +1158,7 @@ class _NewAtomAction extends StatelessWidget {
     return AppNeumoPressable(
       onTap: onTap,
       radius: Design.spacing.radiusXLarge,
-      color: featured ? colors.primary.withValues(alpha: 0.12) : null,
+      color: featured ? colors.neumoTinted : null,
       padding: EdgeInsets.symmetric(
         horizontal: Design.spacing.md,
         vertical: Design.spacing.md,
@@ -1142,7 +1171,7 @@ class _NewAtomAction extends StatelessWidget {
             width: 40,
             height: 40,
             padding: EdgeInsets.zero,
-            color: featured ? colors.primary : colors.primary.withValues(alpha: 0.12),
+            color: featured ? colors.primary : colors.neumoTinted,
             child: Icon(
               icon,
               size: Design.spacing.iconSmall,
@@ -1161,7 +1190,7 @@ class _NewAtomAction extends StatelessWidget {
                   ),
                 ),
                 if (subtitle != null) ...[
-                  SizedBox(height: 2),
+                  SizedBox(height: Design.spacing.xs),
                   Text(
                     subtitle!,
                     style: context.typo.bodySmall.copyWith(

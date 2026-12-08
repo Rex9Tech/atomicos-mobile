@@ -1,5 +1,6 @@
 // lib/design/components/app_dialog.dart
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
@@ -9,18 +10,23 @@ import '../design.dart';
 class AppDialog {
   AppDialog._();
 
-  static bool get isIOS => GetPlatform.isIOS;
+  static bool get isIOS =>
+      GetPlatform.isIOS || defaultTargetPlatform == TargetPlatform.iOS;
 
   static Future<void> error({
     required BuildContext context,
     required String title,
     required String message,
   }) {
+    final colors = context.colors;
     return _show(
       context: context,
       title: title,
       message: message,
-      background: Design.colors.error.withValues(alpha: 0.12),
+      background: Color.alphaBlend(
+        Design.colors.error.withValues(alpha: colors.isDark ? 0.16 : 0.10),
+        colors.neumo,
+      ),
       foreground: Design.colors.error,
       icon: Design.icons.error,
     );
@@ -31,11 +37,15 @@ class AppDialog {
     required String title,
     required String message,
   }) {
+    final colors = context.colors;
     return _show(
       context: context,
       title: title,
       message: message,
-      background: Design.colors.success.withValues(alpha: 0.12),
+      background: Color.alphaBlend(
+        Design.colors.success.withValues(alpha: colors.isDark ? 0.16 : 0.10),
+        colors.neumo,
+      ),
       foreground: Design.colors.success,
       icon: Design.icons.check,
     );
@@ -46,11 +56,15 @@ class AppDialog {
     required String title,
     required String message,
   }) {
+    final colors = context.colors;
     return _show(
       context: context,
       title: title,
       message: message,
-      background: Design.colors.warning.withValues(alpha: 0.12),
+      background: Color.alphaBlend(
+        Design.colors.warning.withValues(alpha: colors.isDark ? 0.16 : 0.10),
+        colors.neumo,
+      ),
       foreground: Design.colors.warning,
       icon: Design.icons.warning,
     );
@@ -61,12 +75,16 @@ class AppDialog {
     required String title,
     required String message,
   }) {
+    final colors = context.colors;
     return _show(
       context: context,
       title: title,
       message: message,
-      background: Design.colors.primary.withValues(alpha: 0.12),
-      foreground: Design.colors.primary,
+      background: Color.alphaBlend(
+        colors.primary.withValues(alpha: colors.isDark ? 0.16 : 0.10),
+        colors.neumo,
+      ),
+      foreground: colors.primary,
       icon: Design.icons.info,
     );
   }
@@ -79,7 +97,11 @@ class AppDialog {
     required Color foreground,
     required IconData icon,
   }) {
+    final okLabel = Get.translations.isNotEmpty
+        ? AppLocales.common.ok.tr
+        : 'OK';
     return _showOsDialog<void>(
+      context: context,
       backgroundColor: background,
       title: Row(
         children: [
@@ -95,11 +117,34 @@ class AppDialog {
       ),
       content: Text(
         message,
-        style: context.typo.bodyMedium.copyWith(color: foreground),
+        style: context.typo.bodyMedium.copyWith(color: context.colors.textPrimary),
       ),
       actions: [
-        AppButton(type: EButtonType.text, onPressed: Get.back, text: 'OK'),
+        AppButton(type: EButtonType.text, onPressed: Get.back, text: okLabel),
       ],
+    );
+  }
+
+  /// Soft-UI text input prompt dialog that owns and disposes its controller.
+  static Future<String?> prompt({
+    required BuildContext context,
+    required String title,
+    required String hint,
+    required String confirmLabel,
+    String initialValue = '',
+    TextCapitalization textCapitalization = TextCapitalization.sentences,
+  }) async {
+    if (Get.translations.isEmpty) {
+      Get.addTranslations(AppTranslations().keys);
+    }
+    return Get.dialog<String>(
+      _PromptDialog(
+        title: title,
+        hint: hint,
+        confirmLabel: confirmLabel,
+        initialValue: initialValue,
+        textCapitalization: textCapitalization,
+      ),
     );
   }
 
@@ -111,7 +156,9 @@ class AppDialog {
     required String message,
     required VoidCallback onUpdate,
   }) {
-    Get.addTranslations(AppTranslations().keys);
+    if (Get.translations.isEmpty) {
+      Get.addTranslations(AppTranslations().keys);
+    }
     final laterLabel = AppLocales.update.later.tr;
     final updateLabel = AppLocales.update.update.tr;
     final prompt = AppLocales.update.prompt.tr;
@@ -150,13 +197,14 @@ class AppDialog {
       );
     } else {
       dialog = AlertDialog(
+        backgroundColor: context.colors.neumo,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
         ),
         title: Text(
           title,
           style: context.typo.headline4.copyWith(
-            color: Get.theme.colorScheme.onSurface,
+            color: context.colors.textPrimary,
           ),
         ),
         content: content,
@@ -191,7 +239,9 @@ class AppDialog {
     Color? cancelColor,
     bool destructive = false,
   }) async {
-    Get.addTranslations(AppTranslations().keys);
+    if (Get.translations.isEmpty) {
+      Get.addTranslations(AppTranslations().keys);
+    }
     final label = confirmLabel ?? AppLocales.setting.confirmDelete.tr;
     final cancelText = cancelLabel ?? AppLocales.common.cancel.tr;
     // The primary action reads as the app's green (Atomic Green) unless the
@@ -243,19 +293,20 @@ class AppDialog {
     }
     final result = await Get.dialog<bool>(
       AlertDialog(
+        backgroundColor: context.colors.neumo,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
         ),
         title: Text(
           title,
           style: context.typo.headline4.copyWith(
-            color: Get.theme.colorScheme.onSurface,
+            color: context.colors.textPrimary,
           ),
         ),
         content: Text(
           message,
           style: context.typo.bodyMedium.copyWith(
-            color: Get.theme.colorScheme.onSurfaceVariant,
+            color: context.colors.textSecondary,
           ),
         ),
         actions: [
@@ -284,7 +335,9 @@ class AppDialog {
   }
 
   static Future<bool> exit(BuildContext context) async {
-    Get.addTranslations(AppTranslations().keys);
+    if (Get.translations.isEmpty) {
+      Get.addTranslations(AppTranslations().keys);
+    }
     if (isIOS) {
       final result = await Get.dialog<bool>(
         CupertinoAlertDialog(
@@ -302,17 +355,17 @@ class AppDialog {
           actions: [
             CupertinoDialogAction(
               onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back(result: false);
-            },
+                Get.closeAllSnackbars();
+                Get.back(result: false);
+              },
               isDefaultAction: true,
               child: Text(AppLocales.common.cancel.tr),
             ),
             CupertinoDialogAction(
               onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back(result: true);
-            },
+                Get.closeAllSnackbars();
+                Get.back(result: true);
+              },
               isDestructiveAction: true,
               child: Text(AppLocales.common.exit.tr),
             ),
@@ -323,19 +376,20 @@ class AppDialog {
     }
     final result = await Get.dialog<bool>(
       AlertDialog(
+        backgroundColor: context.colors.neumo,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
         ),
         title: Text(
           AppLocales.common.exitTitle.tr,
           style: context.typo.headline4.copyWith(
-            color: Get.theme.colorScheme.onSurface,
+            color: context.colors.textPrimary,
           ),
         ),
         content: Text(
           AppLocales.common.exitConfirm.tr,
           style: context.typo.bodyMedium.copyWith(
-            color: Get.theme.colorScheme.onSurfaceVariant,
+            color: context.colors.textSecondary,
           ),
         ),
         actions: [
@@ -346,6 +400,7 @@ class AppDialog {
               Get.back(result: false);
             },
             text: AppLocales.common.cancel.tr,
+            color: context.colors.textSecondary,
           ),
           AppButton(
             type: EButtonType.text,
@@ -354,6 +409,7 @@ class AppDialog {
               Get.back(result: true);
             },
             text: AppLocales.common.exit.tr,
+            color: context.colors.error,
           ),
         ],
       ),
@@ -362,9 +418,10 @@ class AppDialog {
   }
 
   static Future<T?> _showOsDialog<T>({
+    required BuildContext context,
     required Widget title,
     required Widget content,
-    required List<Widget> actions,
+    required List<AppButton> actions,
     Color? backgroundColor,
   }) {
     if (isIOS) {
@@ -373,20 +430,10 @@ class AppDialog {
           title: title,
           content: content,
           actions: actions.map((action) {
-            if (action is TextButton) {
-              return CupertinoDialogAction(
-                onPressed: action.onPressed,
-                isDestructiveAction:
-                    action.style?.foregroundColor?.resolve({}) ==
-                        Design.colors.error ||
-                    action.style?.foregroundColor?.resolve({}) ==
-                        Colors.red,
-                child: action.child ?? const Text(''),
-              );
-            }
             return CupertinoDialogAction(
-              onPressed: () => Get.back(),
-              child: const Text('OK'),
+              onPressed: action.onPressed ?? () => Get.back(),
+              isDestructiveAction: action.color == Design.colors.error,
+              child: Text(action.text ?? ''),
             );
           }).toList(),
         ),
@@ -394,7 +441,7 @@ class AppDialog {
     }
     return Get.dialog<T>(
       AlertDialog(
-        backgroundColor: backgroundColor ?? Get.theme.scaffoldBackgroundColor,
+        backgroundColor: backgroundColor ?? context.colors.neumo,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
         ),
@@ -402,6 +449,122 @@ class AppDialog {
         content: content,
         actions: actions,
       ),
+    );
+  }
+}
+
+class _PromptDialog extends StatefulWidget {
+  const _PromptDialog({
+    required this.title,
+    required this.hint,
+    required this.confirmLabel,
+    required this.initialValue,
+    required this.textCapitalization,
+  });
+
+  final String title;
+  final String hint;
+  final String confirmLabel;
+  final String initialValue;
+  final TextCapitalization textCapitalization;
+
+  @override
+  State<_PromptDialog> createState() => _PromptDialogState();
+}
+
+class _PromptDialogState extends State<_PromptDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit([String? override]) {
+    Get.closeAllSnackbars();
+    Get.back(result: (override ?? _controller.text).trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cancelLabel = Get.translations.isNotEmpty
+        ? AppLocales.common.cancel.tr
+        : 'Cancel';
+
+    if (AppDialog.isIOS) {
+      return CupertinoAlertDialog(
+        title: Text(
+          widget.title,
+          style: context.typo.headline4,
+        ),
+        content: Padding(
+          padding: EdgeInsets.only(top: Design.spacing.md),
+          child: CupertinoTextField(
+            controller: _controller,
+            placeholder: widget.hint,
+            autofocus: true,
+            textCapitalization: widget.textCapitalization,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+          ),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () {
+              Get.closeAllSnackbars();
+              Get.back();
+            },
+            child: Text(cancelLabel),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => _submit(),
+            child: Text(widget.confirmLabel),
+          ),
+        ],
+      );
+    }
+
+    return AlertDialog(
+      backgroundColor: context.colors.neumo,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
+      ),
+      title: Text(
+        widget.title,
+        style: context.typo.headline4.copyWith(
+          fontWeight: FontWeight.w700,
+          color: context.colors.textPrimary,
+        ),
+      ),
+      content: AppInputField(
+        controller: _controller,
+        hint: widget.hint,
+        autoFocus: true,
+        textCapitalization: widget.textCapitalization,
+        textInputAction: TextInputAction.done,
+        onSubmitted: () => _submit(),
+      ),
+      actions: [
+        AppButton(
+          type: EButtonType.text,
+          onPressed: () {
+            Get.closeAllSnackbars();
+            Get.back();
+          },
+          text: cancelLabel,
+          color: context.colors.textSecondary,
+        ),
+        AppButton(
+          type: EButtonType.text,
+          onPressed: () => _submit(),
+          text: widget.confirmLabel,
+          color: context.colors.primary,
+        ),
+      ],
     );
   }
 }

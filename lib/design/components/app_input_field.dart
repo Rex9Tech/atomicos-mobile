@@ -72,25 +72,26 @@ class AppInputField extends StatelessWidget {
     final field = _NeumoFieldShell(
       focusNode: focusNode,
       hasError: error != null,
-      child: osTextField(
-        controller: controller,
-        focusNode: focusNode,
-        autofocus: autoFocus,
-        obscureText: obscureText,
-        keyboardType: keyboardType,
-        textInputAction: textInputAction,
-        textAlignVertical: textAlignVertical,
-        readOnly: readOnly,
-        onChanged: onChanged,
-        maxLines: maxLines,
-        minLines: minLines,
-        enabled: enabled,
-        textCapitalization: textCapitalization,
-        hint: hint,
-        prefixIcon: prefixIcon,
-        suffixIcon: suffixIcon,
-        onSubmitted: onSubmitted != null ? (_) => onSubmitted!() : null,
-      ),
+        child: osTextField(
+          context: context,
+          controller: controller,
+          focusNode: focusNode,
+          autofocus: autoFocus,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          textAlignVertical: textAlignVertical,
+          readOnly: readOnly,
+          onChanged: onChanged,
+          maxLines: maxLines,
+          minLines: minLines,
+          enabled: enabled,
+          textCapitalization: textCapitalization,
+          hint: hint,
+          prefixIcon: prefixIcon,
+          suffixIcon: suffixIcon,
+          onSubmitted: onSubmitted != null ? (_) => onSubmitted!() : null,
+        ),
     );
 
     final supporting = error != null
@@ -149,6 +150,7 @@ class AppInputField extends StatelessWidget {
   /// Platform text field only - helper/error are rendered by [build] outside
   /// the neumo shell.
   static Widget osTextField({
+    BuildContext? context,
     TextEditingController? controller,
     FocusNode? focusNode,
     bool autofocus = false,
@@ -167,7 +169,7 @@ class AppInputField extends StatelessWidget {
     Widget? suffixIcon,
     ValueChanged<String>? onSubmitted,
   }) {
-    final theme = Get.theme;
+    final theme = context != null ? Theme.of(context) : Get.theme;
     if (isIOS) {
       return CupertinoTextField(
         controller: controller,
@@ -184,6 +186,7 @@ class AppInputField extends StatelessWidget {
         maxLines: maxLines,
         minLines: minLines,
         enabled: enabled,
+        textCapitalization: textCapitalization,
         placeholder: hint,
         placeholderStyle: Design.typo.helper.copyWith(
           color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
@@ -192,8 +195,8 @@ class AppInputField extends StatelessWidget {
           color: theme.colorScheme.onSurface,
         ),
         padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.lg,
-          vertical: Design.spacing.md + 2,
+          horizontal: Design.spacing.inputHorizontal,
+          vertical: Design.spacing.inputVertical,
         ),
         prefix: prefixIcon != null
             ? Padding(
@@ -294,8 +297,8 @@ class _NeumoFieldShellState extends State<_NeumoFieldShell> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    // Inputs are wells: recessed at rest, and outlined while focused or
-    // invalid so the accent colour still carries the state.
+    // Inputs remain recessed wells at rest and carry a soft primary/error ring
+    // on top when focused or invalid so depth never abruptly flattens.
     final radius = Design.spacing.radiusMedium;
     final outline = widget.hasError
         ? Border.all(color: colors.error, width: 1.2)
@@ -306,25 +309,28 @@ class _NeumoFieldShellState extends State<_NeumoFieldShell> {
                 )
               : null);
 
-    if (outline != null) {
-      return AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+    return Focus(
+      canRequestFocus: false,
+      onFocusChange: (hasFocus) {
+        if (mounted && _focused != hasFocus) {
+          setState(() => _focused = hasFocus);
+        }
+      },
+      child: AnimatedContainer(
+        duration: Design.timers.short,
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: colors.background,
           borderRadius: BorderRadius.circular(radius),
           border: outline,
         ),
-        child: widget.child,
-      );
-    }
-
-    return AppNeumoSurface(
-      depth: ENeumoDepth.inset,
-      soft: true,
-      radius: radius,
-      padding: EdgeInsets.zero,
-      child: widget.child,
+        child: AppNeumoSurface(
+          depth: ENeumoDepth.inset,
+          soft: true,
+          radius: radius,
+          padding: EdgeInsets.zero,
+          child: widget.child,
+        ),
+      ),
     );
   }
 }

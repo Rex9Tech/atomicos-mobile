@@ -31,7 +31,7 @@ void main() {
       );
 
       expect(find.text('Plan A'), findsOneWidget);
-      expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
+      expect(find.byIcon(Design.icons.chevronDown), findsOneWidget);
     });
 
     testWidgets('triggers onChanged when option is tapped', (tester) async {

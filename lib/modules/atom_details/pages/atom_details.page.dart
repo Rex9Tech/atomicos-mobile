@@ -45,18 +45,16 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.screenPadding,
-                  ),
-                  child: const AppSkeletonList(itemCount: 3, itemHeight: 132),
-                );
+                return const AppSkeletonList(itemCount: 3, itemHeight: 132);
               }
               final atom = controller.atom.value;
               if (atom == null || controller.hasError.value) {
-                return Padding(
-                  padding: EdgeInsets.all(Design.spacing.screenPadding),
-                  child: _buildError(context),
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(Design.spacing.screenPadding),
+                    child: _buildError(context),
+                  ),
                 );
               }
               return _buildContent(context, atom);
@@ -64,7 +62,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           ),
           Obx(() {
             final atom = controller.atom.value;
-            if (atom == null || controller.hasError.value) {
+            if (atom == null ||
+                controller.hasError.value ||
+                controller.isAiProcessing ||
+                controller.isFailed) {
               return const SizedBox.shrink();
             }
             return _buildBottomBar(context, atom);
@@ -151,18 +152,20 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 _showShareSheet(context);
               },
             ),
-            SizedBox(height: Design.spacing.sm),
-            _SheetAction(
-              icon: Design.icons.sparkles,
-              label: AppLocales.ai.askAboutThisAtom.tr,
-              onTap: () async {
-                Get.back();
-                await askWithNeuronPicker(
-                  atomId: atom.id,
-                  atomTitle: atom.title,
-                );
-              },
-            ),
+            if (!controller.isAiProcessing && !controller.isFailed) ...[
+              SizedBox(height: Design.spacing.sm),
+              _SheetAction(
+                icon: Design.icons.sparkles,
+                label: AppLocales.ai.askAboutThisAtom.tr,
+                onTap: () async {
+                  Get.back();
+                  await askWithNeuronPicker(
+                    atomId: atom.id,
+                    atomTitle: atom.title,
+                  );
+                },
+              ),
+            ],
             SizedBox(height: Design.spacing.sm),
             _SheetAction(
               icon: Design.icons.delete,
@@ -302,11 +305,9 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
       return AppNeumoPressable(
         onTap: () => _pickCategory(context, atom),
         soft: true,
+        height: 44,
         radius: 999,
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.sm,
-          vertical: 5,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -488,20 +489,6 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
       leadingIcon: Design.icons.error,
       tone: EAppToneCardTone.error,
       padding: EdgeInsets.all(Design.spacing.lg),
-      trailing: hasRecording && !missingCredits
-          ? Obx(
-              () => controller.isRetryingSummary.value
-                  ? AppLoading(
-                      size: LoadingSize.small,
-                      color: context.colors.error,
-                      strokeWidth: 2,
-                    )
-                  : AppButton(
-                      text: AppLocales.atom.retry.tr,
-                      onPressed: () => controller.retrySummary(),
-                    ),
-            )
-          : null,
       footer: missingCredits
           ? Wrap(
               spacing: Design.spacing.sm,
@@ -523,6 +510,22 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                   ),
               ],
             )
+          : hasRecording
+          ? Obx(
+              () => controller.isRetryingSummary.value
+                  ? Center(
+                      child: AppLoading(
+                        size: LoadingSize.small,
+                        color: context.colors.error,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : AppButton(
+                      isExpanded: true,
+                      text: AppLocales.atom.retry.tr,
+                      onPressed: () => controller.retrySummary(),
+                    ),
+            )
           : null,
     );
   }
@@ -536,14 +539,17 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
       leadingIcon: Design.icons.sparkles,
       tone: EAppToneCardTone.primary,
       padding: EdgeInsets.all(Design.spacing.lg),
-      trailing: Obx(
+      footer: Obx(
         () => controller.isRetryingSummary.value
-            ? AppLoading(
-                size: LoadingSize.small,
-                color: context.colors.primary,
-                strokeWidth: 2,
+            ? Center(
+                child: AppLoading(
+                  size: LoadingSize.small,
+                  color: context.colors.primary,
+                  strokeWidth: 2,
+                ),
               )
             : AppButton(
+                isExpanded: true,
                 text: AppLocales.atom.retrySummary.tr,
                 onPressed: () => controller.retrySummary(),
               ),
@@ -568,7 +574,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             ),
             SizedBox(width: Design.spacing.xs),
             Text(
-              atom.source.toUpperCase(),
+              atomSourceLabel(atom.source),
               style: context.typo.caption.copyWith(
                 color: colors.textSecondary,
                 fontWeight: FontWeight.w700,
@@ -578,7 +584,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             if (speakers > 0) ...[
               SizedBox(width: Design.spacing.sm),
               Text(
-                AppLocales.atom.speakersCount.trParams({'count': '$speakers'}),
+                (speakers == 1
+                        ? AppLocales.atom.speakersCountOne
+                        : AppLocales.atom.speakersCount)
+                    .trParams({'count': '$speakers'}),
                 style: context.typo.caption.copyWith(color: colors.textMuted),
               ),
             ],
@@ -604,10 +613,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 AppNeumoPressable(
                   onTap: () => _pickMeetingDate(context, startedAt),
                   soft: true,
+                  height: 44,
                   radius: 999,
                   padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.sm,
-                    vertical: 5,
+                    horizontal: Design.spacing.md,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -703,29 +712,32 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 SizedBox(width: Design.spacing.sm),
                 _CircleButton(
                   icon: Design.icons.replay10,
-                  size: 36,
+                  size: 44,
                   onTap: () => controller.skip(-10),
                 ),
                 SizedBox(width: Design.spacing.xs),
                 _CircleButton(
                   icon: Design.icons.forward10,
-                  size: 36,
+                  size: 44,
                   onTap: () => controller.skip(10),
                 ),
                 SizedBox(width: Design.spacing.sm),
                 AppNeumoPressable(
                   onTap: controller.cyclePlaybackSpeed,
                   soft: true,
+                  height: 44,
                   radius: 999,
                   padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.sm,
-                    vertical: Design.spacing.xs,
+                    horizontal: Design.spacing.md,
                   ),
-                  child: Text(
-                    speedLabel,
-                    style: context.typo.caption.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      speedLabel,
+                      style: context.typo.caption.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -764,80 +776,16 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   Widget _buildTabs(BuildContext context, AtomModel atom) {
-    final colors = context.colors;
     final visible = _visibleTabIndexes(atom);
 
-    // Raised neumorphic segmented pill bar with a convex active tab.
     return Obx(
-      () => AppNeumoSurface(
+      () => AppTabBar<int>(
         radius: 999,
-        padding: const EdgeInsets.all(5),
-        child: Row(
-          children: visible.map((index) {
-            final label = _tabs[index];
-            final selected = _effectiveTab(atom) == index;
-
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: index == visible.last ? 0 : Design.spacing.xs,
-                ),
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    controller.selectTab(index);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: selected
-                          ? LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color.lerp(colors.primary, Colors.white, 0.14)!,
-                                colors.primary,
-                                Color.lerp(colors.primary, Colors.black, 0.08)!,
-                              ],
-                            )
-                          : null,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: selected
-                          ? [
-                              BoxShadow(
-                                color: colors.primary.withValues(alpha: 0.32),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
-                        style: context.typo.labelMedium.copyWith(
-                          color: selected
-                              ? colors.onPrimary
-                              : colors.textSecondary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+        value: _effectiveTab(atom),
+        onChanged: controller.selectTab,
+        items: visible
+            .map((index) => AppTabItem<int>(value: index, label: _tabs[index]))
+            .toList(),
       ),
     );
   }
@@ -1009,26 +957,29 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                       controller.toggleProposedSelection(id);
                     },
               borderRadius: BorderRadius.circular(Design.spacing.radiusSmall),
-              child: Padding(
-                padding: EdgeInsets.all(Design.spacing.xs / 2),
-                child: Container(
-                  width: Design.spacing.iconSmall,
-                  height: Design.spacing.iconSmall,
-                  decoration: BoxDecoration(
-                    color: selected ? colors.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(Design.spacing.xs),
-                    border: Border.all(
-                      color: selected ? colors.primary : colors.textMuted,
-                      width: 1.5,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: Container(
+                    width: Design.spacing.iconSmall,
+                    height: Design.spacing.iconSmall,
+                    decoration: BoxDecoration(
+                      color: selected ? colors.primary : Colors.transparent,
+                      borderRadius: BorderRadius.circular(Design.spacing.xs),
+                      border: Border.all(
+                        color: selected ? colors.primary : colors.textMuted,
+                        width: 1.5,
+                      ),
                     ),
+                    child: selected
+                        ? Icon(
+                            Design.icons.listCheck,
+                            size: Design.spacing.sm + Design.spacing.xs,
+                            color: colors.onPrimary,
+                          )
+                        : null,
                   ),
-                  child: selected
-                      ? Icon(
-                          Design.icons.listCheck,
-                          size: Design.spacing.sm + Design.spacing.xs,
-                          color: colors.onPrimary,
-                        )
-                      : null,
                 ),
               ),
             ),
@@ -1082,14 +1033,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 ),
               ),
             ),
-            IconButton(
-              icon: Icon(
-                Design.icons.edit,
-                size: Design.spacing.iconSmall,
-                color: colors.textMuted,
-              ),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            AppButton(
+              type: EButtonType.icon,
+              icon: Design.icons.edit,
+              color: colors.textMuted,
               onPressed: id.isEmpty
                   ? null
                   : () => _showEditReminderSheet(context, item),
@@ -1220,14 +1167,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 ),
               ),
             ),
-            IconButton(
-              icon: Icon(
-                Design.icons.edit,
-                size: Design.spacing.iconSmall,
-                color: colors.textMuted,
-              ),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            AppButton(
+              type: EButtonType.icon,
+              icon: Design.icons.edit,
+              color: colors.textMuted,
               onPressed: id.isEmpty
                   ? null
                   : () => _showEditReminderSheet(context, item),
@@ -1389,7 +1332,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                   ],
                 ),
                 SizedBox(height: Design.spacing.xs),
-                TextButton(
+                AppButton(
+                  type: EButtonType.text,
+                  color: colors.error,
+                  text: AppLocales.atom.revokeShareLink.tr,
                   onPressed: updating
                       ? null
                       : () async {
@@ -1405,12 +1351,6 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                             await controller.revokeShare();
                           }
                         },
-                  child: Text(
-                    AppLocales.atom.revokeShareLink.tr,
-                    style: context.typo.labelMedium.copyWith(
-                      color: colors.error,
-                    ),
-                  ),
                 ),
               ],
             ],
@@ -1572,7 +1512,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                                                 width: Design.spacing.xs,
                                               ),
                                               Icon(
-                                                Icons.edit_rounded,
+                                                Design.icons.edit,
                                                 size: Design.spacing.xs * 2.75,
                                                 color: colors.primary
                                                     .withValues(alpha: 0.8),
@@ -1635,233 +1575,202 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             }
           }
 
-          return Container(
-            padding: EdgeInsets.fromLTRB(
-              Design.spacing.screenPadding,
-              Design.spacing.md,
-              Design.spacing.screenPadding,
-              Design.spacing.xl + MediaQuery.of(sheetCtx).viewInsets.bottom,
-            ),
-            decoration: BoxDecoration(
-              color: colors.background,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(Design.spacing.radiusXLarge),
-              ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      height: 4,
-                      width: 44,
-                      decoration: BoxDecoration(
-                        color: colors.border,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: Design.spacing.md),
-                  Row(
-                    children: [
-                      AppNeumoSurface(
-                        circle: true,
-                        soft: true,
-                        width: 40,
-                        height: 40,
-                        padding: EdgeInsets.zero,
-                        child: Center(
-                          child: Container(
-                            width: 30,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: colors.primary.withValues(alpha: 0.14),
-                            ),
-                            child: Icon(
-                              Icons.record_voice_over_rounded,
-                              size: 16,
-                              color: colors.primary,
-                            ),
+          return AppBottomSheet(
+            avoidKeyboard: true,
+            maxHeightFraction: 0.82,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    AppNeumoSurface(
+                      circle: true,
+                      soft: true,
+                      width: 40,
+                      height: 40,
+                      padding: EdgeInsets.zero,
+                      child: Center(
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colors.neumoTinted,
+                          ),
+                          child: Icon(
+                            Design.icons.voiceOver,
+                            size: 16,
+                            color: colors.primary,
                           ),
                         ),
+                      ),
+                    ),
+                    SizedBox(width: Design.spacing.sm),
+                    Expanded(
+                      child: Text(
+                        AppLocales.atom.renameSpeakerTitle.tr,
+                        style: sheetCtx.typo.headline4.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    AppNeumoPressable(
+                      onTap: Get.back,
+                      circle: true,
+                      soft: true,
+                      width: 44,
+                      height: 44,
+                      padding: EdgeInsets.zero,
+                      child: Icon(
+                        Design.icons.close,
+                        size: 16,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: Design.spacing.md),
+                AppInputField(
+                  controller: textController,
+                  hint: AppLocales.atom.renameSpeakerHint.tr,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) => setSheetState(() {}),
+                  suffixIcon: textController.text.isNotEmpty
+                      ? AppButton(
+                          type: EButtonType.icon,
+                          onPressed: () {
+                            textController.clear();
+                            setSheetState(() {});
+                          },
+                          icon: Design.icons.close,
+                          color: colors.textMuted,
+                        )
+                      : null,
+                ),
+                Obx(() {
+                  final suggestions = controller.suggestedSpeakerNames(
+                    speaker,
+                  );
+                  final loadingSuggestions =
+                      controller.isLoadingSpeakerSuggestions.value;
+                  if (suggestions.isEmpty && !loadingSuggestions) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: Design.spacing.md),
+                      Row(
+                        children: [
+                          Text(
+                            AppLocales.atom.suggestedSpeakers.tr,
+                            style: sheetCtx.typo.caption.copyWith(
+                              color: colors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (loadingSuggestions) ...[
+                            SizedBox(width: Design.spacing.xs),
+                            AppLoading(
+                              size: LoadingSize.small,
+                              color: colors.primary,
+                              strokeWidth: 1.8,
+                            ),
+                          ],
+                        ],
+                      ),
+                      SizedBox(height: Design.spacing.sm),
+                      Wrap(
+                        spacing: Design.spacing.sm,
+                        runSpacing: Design.spacing.sm,
+                        children: suggestions.map((name) {
+                          final isSelected =
+                              textController.text.trim().toLowerCase() ==
+                              name.toLowerCase();
+                          return AppNeumoPressable(
+                            onTap: () {
+                              textController.text = name;
+                              textController.selection =
+                                  TextSelection.collapsed(
+                                    offset: name.length,
+                                  );
+                              setSheetState(() {});
+                            },
+                            soft: true,
+                            radius: 999,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: Design.spacing.md,
+                              vertical: 7,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isSelected
+                                      ? Design.icons.checkCircle
+                                      : Design.icons.personOutline,
+                                  size: 14,
+                                  color: colors.primary,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  name,
+                                  style: sheetCtx.typo.labelMedium.copyWith(
+                                    color: isSelected
+                                        ? colors.primary
+                                        : colors.textPrimary,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  );
+                }),
+                SizedBox(height: Design.spacing.md),
+                AppNeumoPressable(
+                  onTap: () => setSheetState(() => applyToAll = !applyToAll),
+                  soft: true,
+                  radius: Design.spacing.radiusLarge,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.md,
+                    vertical: Design.spacing.sm + 2,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        applyToAll
+                            ? Design.icons.checkCircle
+                            : Design.icons.radioUnchecked,
+                        size: 20,
+                        color: applyToAll ? colors.primary : colors.textMuted,
                       ),
                       SizedBox(width: Design.spacing.sm),
                       Expanded(
                         child: Text(
-                          AppLocales.atom.renameSpeakerTitle.tr,
-                          style: sheetCtx.typo.headline4.copyWith(
-                            fontWeight: FontWeight.w700,
+                          AppLocales.atom.renameAllTurns.tr,
+                          style: sheetCtx.typo.bodySmall.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w600,
                           ),
-                        ),
-                      ),
-                      AppNeumoPressable(
-                        onTap: Get.back,
-                        circle: true,
-                        soft: true,
-                        width: 34,
-                        height: 34,
-                        padding: EdgeInsets.zero,
-                        child: Icon(
-                          Design.icons.close,
-                          size: 16,
-                          color: colors.textSecondary,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: Design.spacing.md),
-                  AppInputField(
-                    controller: textController,
-                    hint: AppLocales.atom.renameSpeakerHint.tr,
-                    textCapitalization: TextCapitalization.words,
-                    onChanged: (_) => setSheetState(() {}),
-                    suffixIcon: textController.text.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              textController.clear();
-                              setSheetState(() {});
-                            },
-                            icon: Icon(
-                              Design.icons.close,
-                              size: 16,
-                              color: colors.textMuted,
-                            ),
-                          )
-                        : null,
-                  ),
-                  Obx(() {
-                    final suggestions = controller.suggestedSpeakerNames(
-                      speaker,
-                    );
-                    final loadingSuggestions =
-                        controller.isLoadingSpeakerSuggestions.value;
-                    if (suggestions.isEmpty && !loadingSuggestions) {
-                      return const SizedBox.shrink();
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(height: Design.spacing.md),
-                        Row(
-                          children: [
-                            Text(
-                              AppLocales.atom.suggestedSpeakers.tr,
-                              style: sheetCtx.typo.caption.copyWith(
-                                color: colors.textSecondary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (loadingSuggestions) ...[
-                              SizedBox(width: Design.spacing.xs),
-                              SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1.8,
-                                  color: colors.primary,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        SizedBox(height: Design.spacing.sm),
-                        Wrap(
-                          spacing: Design.spacing.sm,
-                          runSpacing: Design.spacing.sm,
-                          children: suggestions.map((name) {
-                            final isSelected =
-                                textController.text.trim().toLowerCase() ==
-                                name.toLowerCase();
-                            return AppNeumoPressable(
-                              onTap: () {
-                                textController.text = name;
-                                textController.selection =
-                                    TextSelection.collapsed(
-                                      offset: name.length,
-                                    );
-                                setSheetState(() {});
-                              },
-                              soft: true,
-                              radius: 999,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: Design.spacing.md,
-                                vertical: 7,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isSelected
-                                        ? Icons.check_circle_rounded
-                                        : Icons.person_outline_rounded,
-                                    size: 14,
-                                    color: colors.primary,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    name,
-                                    style: sheetCtx.typo.labelMedium.copyWith(
-                                      color: isSelected
-                                          ? colors.primary
-                                          : colors.textPrimary,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    );
-                  }),
-                  SizedBox(height: Design.spacing.md),
-                  AppNeumoPressable(
-                    onTap: () => setSheetState(() => applyToAll = !applyToAll),
-                    soft: true,
-                    radius: Design.spacing.radiusLarge,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.md,
-                      vertical: Design.spacing.sm + 2,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          applyToAll
-                              ? Icons.check_circle_rounded
-                              : Icons.radio_button_unchecked_rounded,
-                          size: 20,
-                          color: applyToAll
-                              ? colors.primary
-                              : colors.textMuted,
-                        ),
-                        SizedBox(width: Design.spacing.sm),
-                        Expanded(
-                          child: Text(
-                            AppLocales.atom.renameAllTurns.tr,
-                            style: sheetCtx.typo.bodySmall.copyWith(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: Design.spacing.lg),
-                  AppButton(
-                    text: AppLocales.common.save.tr,
-                    isExpanded: true,
-                    onPressed: saving ? null : () => submit(),
-                  ),
-                ],
-              ),
+                ),
+                SizedBox(height: Design.spacing.lg),
+                AppButton(
+                  text: AppLocales.common.save.tr,
+                  isExpanded: true,
+                  onPressed: saving ? null : () => submit(),
+                ),
+              ],
             ),
           );
         },
@@ -1916,42 +1825,31 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
+              AppInputField(
                 controller: controller.noteController,
-                maxLines: null,
+                maxLines: 10,
                 minLines: 6,
-                autofocus: true,
-                style: context.typo.bodyMedium,
-                decoration: InputDecoration(
-                  hintText: AppLocales.atom.noNote.tr,
-                  border: InputBorder.none,
-                ),
+                autoFocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                hint: AppLocales.atom.noNote.tr,
               ),
               SizedBox(height: Design.spacing.md),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(
+                  AppButton(
+                    type: EButtonType.text,
+                    color: context.colors.textSecondary,
                     onPressed: controller.cancelEditingNote,
-                    child: Text(
-                      AppLocales.common.cancel.tr,
-                      style: context.typo.labelLarge.copyWith(
-                        color: context.colors.textSecondary,
-                      ),
-                    ),
+                    text: AppLocales.common.cancel.tr,
                   ),
                   SizedBox(width: Design.spacing.sm),
-                  TextButton(
+                  AppButton(
+                    type: EButtonType.primary,
                     onPressed: controller.isSavingNote.value
                         ? null
                         : controller.saveNote,
-                    child: Text(
-                      AppLocales.create.saveNote.tr,
-                      style: context.typo.labelLarge.copyWith(
-                        color: context.colors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    text: AppLocales.create.saveNote.tr,
                   ),
                 ],
               ),
@@ -1962,35 +1860,47 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
       final note = atom.note?.trim();
       if (note == null || note.isEmpty) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _emptyState(context, AppLocales.atom.noNote.tr),
-            SizedBox(height: Design.spacing.md),
-            Center(
-              child: TextButton.icon(
-                onPressed: controller.startEditingNote,
-                icon: Icon(Design.icons.edit, size: 18),
-                label: Text(AppLocales.atom.addNote.tr),
-              ),
+        return RefreshIndicator(
+          onRefresh: controller.loadAtom,
+          color: context.colors.primary,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.md,
+              Design.spacing.screenPadding,
+              Design.spacing.xl,
             ),
-          ],
+            child: AppEmptyState(
+              icon: Design.icons.note,
+              title: AppLocales.atom.noNote.tr,
+              subtitle: AppLocales.atom.notePlaceholder.tr,
+              primaryLabel: AppLocales.atom.addNote.tr,
+              primaryIcon: Design.icons.edit,
+              onPrimaryTap: controller.startEditingNote,
+            ),
+          ),
         );
       }
 
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _scrollableCard(context, _markdown(context, note)),
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              onPressed: controller.startEditingNote,
-              icon: Icon(Design.icons.edit, size: 20),
-              color: context.colors.primary,
+      return _scrollableCard(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _markdown(context, note),
+            SizedBox(height: Design.spacing.md),
+            Align(
+              alignment: Alignment.centerRight,
+              child: AppButton(
+                type: EButtonType.secondary,
+                icon: Design.icons.edit,
+                text: AppLocales.atom.addNote.tr,
+                onPressed: controller.startEditingNote,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     });
   }
@@ -2004,9 +1914,9 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         Design.spacing.screenPadding,
-        Design.spacing.xs,
-        Design.spacing.screenPadding,
         Design.spacing.md,
+        Design.spacing.screenPadding,
+        Design.spacing.lg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2084,13 +1994,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (controller.isUploadingAsset.value)
-                  SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colors.primary,
-                    ),
+                  AppLoading(
+                    size: LoadingSize.small,
+                    color: colors.primary,
+                    strokeWidth: 2,
                   )
                 else
                   Container(
@@ -2148,7 +2055,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             SizedBox(height: Design.spacing.md),
             _buildAssetSourceOption(
               context: context,
-              icon: Icons.photo_library_outlined,
+              icon: Design.icons.gallery,
               title: AppLocales.atom.addFromPhotos.tr,
               subtitle: AppLocales.atom.addFromPhotosSub.tr,
               onTap: () {
@@ -2294,7 +2201,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         Design.spacing.screenPadding,
         Design.spacing.sm,
         Design.spacing.screenPadding,
-        Design.spacing.lg,
+        Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
       ),
       child: AppAskButton(
         label: AppLocales.ai.askAboutThisAtom.tr,
@@ -2322,35 +2229,12 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   Future<void> _promptRename(BuildContext context, AtomModel atom) async {
-    final textController = TextEditingController(text: atom.title);
-    final next = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
-        ),
-        title: Text(
-          AppLocales.common.rename.tr,
-          style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: TextField(
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          controller: textController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(hintText: AppLocales.atom.name.tr),
-          onSubmitted: (value) => Get.back(result: value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(AppLocales.common.cancel.tr),
-          ),
-          TextButton(
-            onPressed: () => Get.back(result: textController.text.trim()),
-            child: Text(AppLocales.common.save.tr),
-          ),
-        ],
-      ),
+    final next = await AppDialog.prompt(
+      context: context,
+      title: AppLocales.common.rename.tr,
+      hint: AppLocales.atom.name.tr,
+      initialValue: atom.title,
+      confirmLabel: AppLocales.common.save.tr,
     );
 
     final clean = next?.trim() ?? '';
@@ -2372,9 +2256,9 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           Design.spacing.screenPadding,
-          Design.spacing.xs,
+          Design.spacing.lg + Design.spacing.xs,
           Design.spacing.screenPadding,
-          Design.spacing.md,
+          Design.spacing.lg,
         ),
         // Let the card take the scroll view's max width without forcing
         // double.infinity through AppNeumoSurface (that can blow layout).
@@ -2391,57 +2275,32 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   Widget _emptyState(BuildContext context, String message) {
-    final colors = context.colors;
-
     return Padding(
       padding: EdgeInsets.fromLTRB(
         Design.spacing.screenPadding,
-        Design.spacing.xs,
+        Design.spacing.md,
         Design.spacing.screenPadding,
-        0,
+        Design.spacing.md,
       ),
-      child: AppGlassCard(
-      padding: EdgeInsets.all(Design.spacing.xl),
-      radius: Design.spacing.radiusXLarge,
-      child: Column(
-        children: [
-          Icon(Design.icons.emptyBox, size: 36, color: colors.textMuted),
-          SizedBox(height: Design.spacing.md),
-          Text(
-            AppLocales.atom.nothingHere.tr,
-            style: context.typo.labelLarge.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          SizedBox(height: Design.spacing.xs),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: context.typo.bodySmall.copyWith(color: colors.textSecondary),
-          ),
-        ],
-      ),
+      child: AppEmptyState(
+        icon: Design.icons.emptyBox,
+        title: AppLocales.atom.nothingHere.tr,
+        subtitle: message,
       ),
     );
   }
 
   Widget _buildError(BuildContext context) {
-    final colors = context.colors;
-
     return AppToneCard(
       title: AppLocales.atom.loadFailed.tr,
       subtitle: AppLocales.atom.pullToRetry.tr,
       leadingIcon: Design.icons.warning,
       tone: EAppToneCardTone.error,
-      footer: SizedBox(
-        width: double.infinity,
-        child: TextButton(
-          onPressed: controller.loadAtom,
-          child: Text(
-            AppLocales.atom.retry.tr,
-            style: context.typo.labelMedium.copyWith(color: colors.error),
-          ),
-        ),
+      footer: AppButton(
+        type: EButtonType.primary,
+        isExpanded: true,
+        text: AppLocales.atom.retry.tr,
+        onPressed: controller.loadAtom,
       ),
     );
   }
@@ -2652,7 +2511,7 @@ class _CircleButton extends StatelessWidget {
   const _CircleButton({
     required this.icon,
     required this.onTap,
-    this.size = 36,
+    this.size = 44,
   });
 
   final IconData icon;
@@ -2850,8 +2709,8 @@ class _FollowUpDraftSheetState extends State<_FollowUpDraftSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return AppBottomSheet(
+      avoidKeyboard: true,
       maxHeightFraction: 0.78,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2869,42 +2728,23 @@ class _FollowUpDraftSheetState extends State<_FollowUpDraftSheet> {
               footer: AppButton(text: AppLocales.atom.retry.tr, onPressed: _load),
             )
           else ...[
-            Text(
-              AppLocales.atom.followUpSubject.tr,
-              style: context.typo.caption.copyWith(
-                color: colors.textSecondary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            SizedBox(height: Design.spacing.xs),
-            TextField(
+            AppInputField(
+              label: AppLocales.atom.followUpSubject.tr,
+              hint: AppLocales.atom.followUpSubject.tr,
               controller: _subjectController,
-              style: context.typo.labelLarge,
-              decoration: const InputDecoration(
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
+              textCapitalization: TextCapitalization.sentences,
             ),
             SizedBox(height: Design.spacing.md),
-            Text(
-              AppLocales.atom.followUpBody.tr,
-              style: context.typo.caption.copyWith(
-                color: colors.textSecondary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            SizedBox(height: Design.spacing.xs),
             Flexible(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
-                child: TextField(
+                child: AppInputField(
+                  label: AppLocales.atom.followUpBody.tr,
+                  hint: AppLocales.atom.followUpBody.tr,
                   controller: _bodyController,
                   minLines: 5,
-                  maxLines: null,
-                  style: context.typo.bodyMedium,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                  ),
+                  maxLines: 12,
+                  textCapitalization: TextCapitalization.sentences,
                 ),
               ),
             ),
@@ -3020,44 +2860,40 @@ class _EditReminderSheetState extends State<_EditReminderSheet> {
     final id = widget.item[ApiKeys.id]?.toString() ?? '';
 
     return AppBottomSheet(
-      maxHeightFraction: 0.68,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            AppLocales.atom.editReminderTitle.tr,
-            style: context.typo.headline3,
-          ),
-          SizedBox(height: Design.spacing.md),
-          AppInputField(
-            label: AppLocales.atom.reminderTitleLabel.tr,
-            hint: AppLocales.atom.reminderTitleLabel.tr,
-            controller: _titleController,
-            textCapitalization: TextCapitalization.sentences,
-          ),
-          SizedBox(height: Design.spacing.md),
-          Text(
-            AppLocales.atom.reminderTimeLabel.tr,
-            style: context.typo.labelMedium.copyWith(
-              color: colors.textSecondary,
+      avoidKeyboard: true,
+      maxHeightFraction: 0.72,
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              AppLocales.atom.editReminderTitle.tr,
+              style: context.typo.headline3,
             ),
-          ),
-          SizedBox(height: Design.spacing.xs),
-          InkWell(
-            onTap: _saving ? null : _pickDateTime,
-            borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-            child: Container(
+            SizedBox(height: Design.spacing.md),
+            AppInputField(
+              label: AppLocales.atom.reminderTitleLabel.tr,
+              hint: AppLocales.atom.reminderTitleLabel.tr,
+              controller: _titleController,
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            SizedBox(height: Design.spacing.md),
+            Text(
+              AppLocales.atom.reminderTimeLabel.tr,
+              style: context.typo.labelMedium.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            SizedBox(height: Design.spacing.xs),
+            AppNeumoPressable(
+              onTap: _saving ? null : _pickDateTime,
+              soft: true,
+              radius: Design.spacing.radiusMedium,
               padding: EdgeInsets.symmetric(
                 horizontal: Design.spacing.md,
                 vertical: Design.spacing.md,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(
-                  Design.spacing.radiusMedium,
-                ),
-                border: Border.all(color: colors.border),
               ),
               child: Row(
                 children: [
@@ -3083,47 +2919,47 @@ class _EditReminderSheetState extends State<_EditReminderSheet> {
                 ],
               ),
             ),
-          ),
-          SizedBox(height: Design.spacing.lg),
-          Row(
-            children: [
-              AppButton(
-                type: EButtonType.text,
-                color: colors.error,
-                text: AppLocales.atom.dismissReminder.tr,
-                onPressed: _saving || id.isEmpty
-                    ? null
-                    : () async {
-                        setState(() => _saving = true);
-                        await widget.controller.dismissReminder(id);
-                        if (mounted) Get.back<void>();
-                      },
-              ),
-              const Spacer(),
-              AppButton(
-                type: EButtonType.primary,
-                text: AppLocales.common.save.tr,
-                onPressed: _saving || id.isEmpty
-                    ? null
-                    : () async {
-                        setState(() => _saving = true);
-                        final ok = await widget.controller.editReminder(
-                          reminderId: id,
-                          title: _titleController.text,
-                          dueAtLocal: _dueLocal,
-                        );
-                        if (mounted) {
-                          if (ok) {
-                            Get.back<void>();
-                          } else {
-                            setState(() => _saving = false);
+            SizedBox(height: Design.spacing.lg),
+            Row(
+              children: [
+                AppButton(
+                  type: EButtonType.text,
+                  color: colors.error,
+                  text: AppLocales.atom.dismissReminder.tr,
+                  onPressed: _saving || id.isEmpty
+                      ? null
+                      : () async {
+                          setState(() => _saving = true);
+                          await widget.controller.dismissReminder(id);
+                          if (mounted) Get.back<void>();
+                        },
+                ),
+                const Spacer(),
+                AppButton(
+                  type: EButtonType.primary,
+                  text: AppLocales.common.save.tr,
+                  onPressed: _saving || id.isEmpty
+                      ? null
+                      : () async {
+                          setState(() => _saving = true);
+                          final ok = await widget.controller.editReminder(
+                            reminderId: id,
+                            title: _titleController.text,
+                            dueAtLocal: _dueLocal,
+                          );
+                          if (mounted) {
+                            if (ok) {
+                              Get.back<void>();
+                            } else {
+                              setState(() => _saving = false);
+                            }
                           }
-                        }
-                      },
-              ),
-            ],
-          ),
-        ],
+                        },
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

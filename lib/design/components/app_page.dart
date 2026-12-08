@@ -16,13 +16,15 @@ class AppPage extends StatelessWidget {
     this.showBackButton = false,
     this.actions,
     this.onBackPressed,
+    this.onPopped,
+    this.allowBack = true,
     this.backgroundColor,
     this.padding,
     this.bottomNavigationBar,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
-    this.showExitConfirmation = true,
-    this.showTimeZone = true,
+    this.showExitConfirmation = false,
+    this.showTimeZone = false,
   });
 
   final Widget child;
@@ -30,6 +32,8 @@ class AppPage extends StatelessWidget {
   final bool showBackButton;
   final List<Widget>? actions;
   final VoidCallback? onBackPressed;
+  final VoidCallback? onPopped;
+  final bool allowBack;
   final Color? backgroundColor;
   final EdgeInsetsGeometry? padding;
   final Widget? bottomNavigationBar;
@@ -38,8 +42,7 @@ class AppPage extends StatelessWidget {
   final bool showExitConfirmation;
 
   /// Whether the app bar shows the small device-timezone chip (e.g.
-  /// "UTC+6:30") on the right. Pages that don't want the extra chrome pass
-  /// `showTimeZone: false`.
+  /// "UTC+6:30") on the right.
   final bool showTimeZone;
 
   static bool get isIOS => GetPlatform.isIOS;
@@ -48,11 +51,25 @@ class AppPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final page =
         isIOS ? _buildCupertinoPage(context) : _buildMaterialPage(context);
+    final routeCanPop = Navigator.of(context).canPop();
+    final shouldIntercept =
+        !allowBack ||
+        onBackPressed != null ||
+        (!routeCanPop && showExitConfirmation);
 
     return PopScope(
-      canPop: false,
+      canPop: !shouldIntercept,
       onPopInvokedWithResult: (bool didPop, dynamic result) async {
-        if (!didPop) _handleBackPressed(context);
+        if (didPop) {
+          onPopped?.call();
+          return;
+        }
+        if (!allowBack) return;
+        if (onBackPressed != null) {
+          onBackPressed!();
+          return;
+        }
+        _handleBackPressed(context);
       },
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
@@ -128,9 +145,13 @@ class AppPage extends StatelessWidget {
       return null;
     }
     return CupertinoNavigationBar(
-      backgroundColor: context.colors.surface.withValues(alpha: 0.9),
+      backgroundColor: (backgroundColor ?? context.colors.background)
+          .withValues(alpha: 0.94),
       border: Border(
-        bottom: BorderSide(color: context.colors.divider, width: 0.5),
+        bottom: BorderSide(
+          color: context.colors.divider.withValues(alpha: 0.35),
+          width: 0.5,
+        ),
       ),
       padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
       automaticallyImplyLeading: false,
@@ -148,13 +169,14 @@ class AppPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          if (showTimeZone)Flexible(
-            fit: FlexFit.loose,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: _timeZoneIndicator(context),
+          if (showTimeZone)
+            Flexible(
+              fit: FlexFit.loose,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _timeZoneIndicator(context),
+              ),
             ),
-          ),
           ...?actions,
         ],
       ),
@@ -168,7 +190,7 @@ class AppPage extends StatelessWidget {
       return null;
     }
     return AppBar(
-      backgroundColor: context.colors.surface,
+      backgroundColor: backgroundColor ?? context.colors.background,
       foregroundColor: context.colors.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -200,25 +222,35 @@ class AppPage extends StatelessWidget {
     );
   }
 
-  void _handleBackPressed(BuildContext context) async {
-    if (showBackButton) {
-      if (Get.key.currentState?.canPop() ?? false) {
-        Get.back();
-      } else {
-        final storage = Get.find<StorageService>();
-        final stack = storage.getRouteStack();
-
-        if (stack.length > 1) {
-          stack.removeLast();
-          storage.saveRouteStack(stack);
-          Get.offAllNamed(stack.last);
-        } else {
-          _exitApp(context);
-        }
-      }
-    } else {
-      _exitApp(context);
+  void _handleBackPressed(BuildContext context) {
+    if (!allowBack) return;
+    if (onBackPressed != null) {
+      onBackPressed!();
+      return;
     }
+
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+
+    if (Get.key.currentState?.canPop() ?? false) {
+      Get.back();
+      return;
+    }
+
+    if (Get.isRegistered<StorageService>()) {
+      final storage = Get.find<StorageService>();
+      final stack = storage.getRouteStack();
+      if (stack.length > 1) {
+        stack.removeLast();
+        storage.saveRouteStack(stack);
+        Get.offAllNamed(stack.last);
+        return;
+      }
+    }
+
+    _exitApp(context);
   }
 
   void _exitApp(BuildContext context) async {

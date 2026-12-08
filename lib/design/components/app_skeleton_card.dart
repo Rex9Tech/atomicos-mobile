@@ -43,12 +43,14 @@ class _AppSkeletonCardState extends State<AppSkeletonCard>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                height: Design.spacing.sm,
-                width: 88,
-                decoration: BoxDecoration(
-                  color: barColor,
-                  borderRadius: BorderRadius.circular(999),
+              FractionallySizedBox(
+                widthFactor: 0.32,
+                child: Container(
+                  height: Design.spacing.sm,
+                  decoration: BoxDecoration(
+                    color: barColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
               ),
               SizedBox(height: Design.spacing.md),
@@ -63,23 +65,27 @@ class _AppSkeletonCardState extends State<AppSkeletonCard>
                 ),
               ),
               SizedBox(height: Design.spacing.sm),
-              Container(
-                height: Design.spacing.md,
-                width: 188,
-                decoration: BoxDecoration(
-                  color: barColor,
-                  borderRadius: BorderRadius.circular(
-                    Design.spacing.radiusMedium,
+              FractionallySizedBox(
+                widthFactor: 0.72,
+                child: Container(
+                  height: Design.spacing.md,
+                  decoration: BoxDecoration(
+                    color: barColor,
+                    borderRadius: BorderRadius.circular(
+                      Design.spacing.radiusMedium,
+                    ),
                   ),
                 ),
               ),
               const Spacer(),
-              Container(
-                height: Design.spacing.sm,
-                width: 132,
-                decoration: BoxDecoration(
-                  color: barColor,
-                  borderRadius: BorderRadius.circular(999),
+              FractionallySizedBox(
+                widthFactor: 0.48,
+                child: Container(
+                  height: Design.spacing.sm,
+                  decoration: BoxDecoration(
+                    color: barColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
               ),
             ],
@@ -96,19 +102,24 @@ class AppSkeletonList extends StatelessWidget {
     super.key,
     this.itemCount = 3,
     this.itemHeight = 128,
+    this.padding,
   });
 
   final int itemCount;
   final double itemHeight;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
       clipBehavior: Clip.hardEdge,
-      padding: EdgeInsets.only(
-        top: Design.spacing.md,
-        bottom: Design.spacing.xxl,
-      ),
+      padding: padding ??
+          EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.md,
+            Design.spacing.screenPadding,
+            Design.spacing.xxl,
+          ),
       itemCount: itemCount,
       separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
       itemBuilder: (_, _) => AppSkeletonCard(height: itemHeight),

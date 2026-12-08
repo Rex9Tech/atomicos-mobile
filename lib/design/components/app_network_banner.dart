@@ -57,27 +57,21 @@ class AppNetworkBanner extends StatelessWidget {
                             maxWidth: Design.spacing.bannerMaxWidth,
                           ),
                           child: Material(
-                            color: context.colors.surface,
+                            color: Colors.transparent,
                             borderRadius: BorderRadius.circular(
                               Design.spacing.radiusLarge,
                             ),
                             elevation: 0,
-                            child: AnimatedContainer(
-                              duration: Design.timers.medium,
-                              curve: Design.timers.easeInOut,
+                            child: AppNeumoSurface(
+                              soft: true,
+                              radius: Design.spacing.radiusLarge,
+                              color: Color.alphaBlend(
+                                statusColor.withValues(alpha: 0.12),
+                                context.colors.neumo,
+                              ),
                               padding: Design.spacing.paddingSymmetric(
                                 h: Design.spacing.md,
                                 v: Design.spacing.sm,
-                              ),
-                              decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.1),
-                                border: Border.all(
-                                  color: statusColor.withValues(alpha: 0.35),
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                  Design.spacing.radiusLarge,
-                                ),
-                                boxShadow: Design.colors.shadows.sm,
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,

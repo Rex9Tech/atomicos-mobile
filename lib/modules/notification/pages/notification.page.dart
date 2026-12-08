@@ -262,11 +262,11 @@ class _NotificationPageState extends State<NotificationPage> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typo = context.typo;
 
     return AppPage(
       title: AppLocales.notification.title.tr,
       showBackButton: true,
+      padding: EdgeInsets.zero,
       actions: [
         Obx(() {
           final hasUnread = _controller.unreadCount.value > 0;
@@ -293,9 +293,9 @@ class _NotificationPageState extends State<NotificationPage> {
           // ── Filter Segment Bar ──────────────────────────────
           Padding(
             padding: EdgeInsets.fromLTRB(
-              Design.spacing.lg,
-              Design.spacing.md,
-              Design.spacing.lg,
+              Design.spacing.screenPadding,
+              Design.spacing.sm,
+              Design.spacing.screenPadding,
               Design.spacing.xs,
             ),
             child: Obx(
@@ -327,45 +327,49 @@ class _NotificationPageState extends State<NotificationPage> {
             child: Obx(() {
               if (_controller.isLoading.value &&
                   _controller.notifications.isEmpty) {
-                return Center(
-                  child: CircularProgressIndicator(color: colors.primary),
-                );
+                return const AppSkeletonList(itemCount: 4, itemHeight: 88);
               }
 
               if (_controller.notifications.isEmpty) {
+                final filter = _controller.currentFilter.value;
+                final emptyTitle =
+                    filter == NotificationConstants.filterUnread
+                    ? AppLocales.notification.emptyUnreadTitle.tr
+                    : filter == NotificationConstants.filterRead
+                    ? AppLocales.notification.emptyReadTitle.tr
+                    : AppLocales.notification.emptyAllTitle.tr;
+                final emptySubtitle =
+                    filter == NotificationConstants.filterUnread
+                    ? AppLocales.notification.emptyUnreadSub.tr
+                    : filter == NotificationConstants.filterRead
+                    ? AppLocales.notification.emptyReadSub.tr
+                    : AppLocales.notification.emptyAllSub.tr;
+
                 return RefreshIndicator(
                   onRefresh: () =>
                       _controller.fetchNotifications(refresh: true),
                   color: colors.primary,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.2,
-                      ),
-                      Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Design.icons.bell,
-                              size: 64,
-                              color: colors.textSecondary.withValues(
-                                alpha: 0.3,
-                              ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.all(Design.spacing.screenPadding),
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (constraints.maxHeight -
+                                    Design.spacing.screenPadding * 2)
+                                .clamp(0.0, double.infinity),
+                          ),
+                          child: Center(
+                            child: AppEmptyState(
+                              icon: Design.icons.bell,
+                              title: emptyTitle,
+                              subtitle: emptySubtitle,
                             ),
-                            SizedBox(height: Design.spacing.md),
-                            Text(
-                              AppLocales.notification.empty.tr,
-                              style: typo.bodyLarge.copyWith(
-                                color: colors.textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               }
@@ -378,9 +382,11 @@ class _NotificationPageState extends State<NotificationPage> {
                 child: ListView.separated(
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.lg,
-                    vertical: Design.spacing.md,
+                  padding: EdgeInsets.fromLTRB(
+                    Design.spacing.screenPadding,
+                    Design.spacing.lg + Design.spacing.xs,
+                    Design.spacing.screenPadding,
+                    Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
                   ),
                   itemCount:
                       rows.length + (_controller.isLoadingMore.value ? 1 : 0),
@@ -397,15 +403,8 @@ class _NotificationPageState extends State<NotificationPage> {
                         padding: EdgeInsets.symmetric(
                           vertical: Design.spacing.lg,
                         ),
-                        child: Center(
-                          child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.primary,
-                            ),
-                          ),
+                        child: const Center(
+                          child: AppLoading(size: LoadingSize.small),
                         ),
                       );
                     }
@@ -463,7 +462,10 @@ class _NotificationPageState extends State<NotificationPage> {
         // unread keeps a soft green tint as the distinction.
         backgroundColor: item.read
             ? null
-            : colors.primary.withValues(alpha: 0.05),
+            : Color.alphaBlend(
+                colors.primary.withValues(alpha: 0.06),
+                colors.neumo,
+              ),
         onTap: () => _handleNotificationTap(item),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,14 +590,10 @@ class _NotificationPageState extends State<NotificationPage> {
             ),
 
             // Delete Action
-            IconButton(
-              icon: Icon(
-                Design.icons.close,
-                size: 16,
-                color: colors.textSecondary.withValues(alpha: 0.5),
-              ),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+            AppButton(
+              type: EButtonType.icon,
+              icon: Design.icons.close,
+              color: colors.textSecondary.withValues(alpha: 0.6),
               tooltip: AppLocales.common.delete.tr,
               onPressed: () async {
                 final confirmed = await AppDialog.confirm(

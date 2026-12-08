@@ -21,6 +21,7 @@ class AppIcons {
 
   // ── Navigation / Actions ───────────────────────────────────────
   IconData get backArrow => Icons.arrow_back_rounded;
+  IconData get arrowForward => Icons.arrow_forward_rounded;
   IconData get rightArrow => Icons.chevron_right_rounded;
   IconData get downArrow => Icons.arrow_drop_down_rounded;
   IconData get close => Icons.close_rounded;
@@ -39,6 +40,7 @@ class AppIcons {
   IconData get send => Icons.send_rounded;
   IconData get feedback => Icons.feedback_outlined;
   IconData get delete => Icons.delete_outline;
+  IconData get deleteForever => Icons.delete_forever_outlined;
   IconData get deleteSweep => Icons.delete_sweep_outlined;
   IconData get upload => Icons.upload_file_rounded;
   IconData get import => Icons.file_download_outlined;
@@ -54,9 +56,12 @@ class AppIcons {
   IconData get category => Icons.sell_outlined;
   IconData get molecule => Icons.hub_outlined;
   IconData get emptyBox => Icons.inventory_2_outlined;
+  IconData get inbox => Icons.inbox_outlined;
   IconData get micOutline => Icons.mic_none_rounded;
   IconData get home => Icons.home_outlined;
   IconData get history => Icons.history_rounded;
+  IconData get receipt => Icons.receipt_long_rounded;
+  IconData get premium => Icons.workspace_premium_outlined;
   IconData get refresh => Icons.refresh_rounded;
   IconData get replay10 => Icons.replay_10_rounded;
   IconData get forward10 => Icons.forward_10_rounded;
@@ -64,6 +69,10 @@ class AppIcons {
   IconData get docFile => Icons.description_outlined;
   IconData get imageFile => Icons.image_outlined;
   IconData get videoFile => Icons.movie_outlined;
+  IconData get voiceOver => Icons.record_voice_over_rounded;
+  IconData get checkCircle => Icons.check_circle_rounded;
+  IconData get personOutline => Icons.person_outline_rounded;
+  IconData get radioUnchecked => Icons.radio_button_unchecked_rounded;
 
   // ── User / Auth ────────────────────────────────────────────────
   IconData get logout => Icons.logout_rounded;
@@ -79,6 +88,7 @@ class AppIcons {
   IconData get language => Icons.language_rounded;
   IconData get bell => Icons.notifications_outlined;
   IconData get bellActive => Icons.notifications_rounded;
+  IconData get bellAlert => Icons.notifications_active_outlined;
   IconData get checkAll => Icons.done_all_rounded;
   IconData get openLink => Icons.open_in_new_rounded;
 
@@ -110,6 +120,8 @@ class AppIcons {
   IconData get downloadCancel => Icons.cancel_outlined;
   IconData get downloadResume => Icons.play_arrow_rounded;
   IconData get image => Icons.image_outlined;
+  IconData get arrowUp => Icons.arrow_upward_rounded;
+  IconData get northEast => Icons.north_east_rounded;
 
   // ── Payment / Subscription ────────────────────────────────────
   IconData get activeSubscription => Icons.check_circle_outline;

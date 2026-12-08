@@ -121,6 +121,8 @@ class MyApp extends StatelessWidget {
           theme: Design.theme.light,
           darkTheme: Design.theme.dark,
           themeMode: settings.themeMode,
+          customTransition: AppNativePageTransition(),
+          popGesture: true,
           translations: AppTranslations(),
           locale: settings.locale,
           fallbackLocale: const Locale('en', 'US'),
@@ -147,5 +149,32 @@ class MyApp extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Delegates transitions to the active [ThemeData.pageTransitionsTheme] so
+/// Android uses [PredictiveBackPageTransitionsBuilder] and iOS/macOS use
+/// [CupertinoPageTransitionsBuilder].
+class AppNativePageTransition extends CustomTransition {
+  @override
+  Widget buildTransition(
+    BuildContext context,
+    Curve? curve,
+    Alignment? alignment,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) {
+      return Theme.of(context).pageTransitionsTheme.buildTransitions(
+            route,
+            context,
+            route.animation ?? animation,
+            route.secondaryAnimation ?? secondaryAnimation,
+            child,
+          );
+    }
+    return child;
   }
 }

@@ -140,27 +140,22 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
           else if (_brief == null || !_brief!.hasHistory)
             Padding(
               padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppLocales.home.prepNoHistory.tr,
-                    style: context.typo.labelLarge,
-                  ),
-                  SizedBox(height: Design.spacing.xs),
-                  Text(
-                    AppLocales.home.prepNoHistorySub.tr,
-                    style: context.typo.bodySmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
+              child: AppEmptyState(
+                compact: true,
+                framed: false,
+                icon: Design.icons.sparkles,
+                title: AppLocales.home.prepNoHistory.tr,
+                subtitle: AppLocales.home.prepNoHistorySub.tr,
               ),
             )
           else
             Flexible(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: Design.spacing.xs,
+                  vertical: Design.spacing.sm,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

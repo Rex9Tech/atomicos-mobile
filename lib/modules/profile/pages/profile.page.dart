@@ -16,100 +16,86 @@ class ProfilePage extends GetView<ProfileController> {
       title: AppLocales.user.profile.tr,
       showBackButton: true,
       showTimeZone: false,
-      child: Center(
-        child: SingleChildScrollView(
-          clipBehavior: Clip.none,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildAvatar(context),
-              SizedBox(height: Design.spacing.xxxl),
-              AppInputField(
-                label: AppLocales.auth.signUpInfo.fullNameLabel.tr,
-                hint: AppLocales.auth.signUpInfo.fullNameHint.tr,
-                controller: controller.nameController,
-                textCapitalization: TextCapitalization.words,
-                onChanged: (_) {},
-              ),
-              SizedBox(height: Design.spacing.lg),
-              AppInputField(
-                label: AppLocales.auth.signUpInfo.usernameLabel.tr,
-                hint: AppLocales.auth.signUpInfo.usernameHint.tr,
-                controller: controller.usernameController,
-                onChanged: (_) {},
-              ),
-              SizedBox(height: Design.spacing.lg),
-              AppInputField(
-                label: AppLocales.auth.shared.emailLabel.tr,
-                hint: AppLocales.auth.shared.emailHint.tr,
-                controller: controller.emailController,
-                enabled: false,
-                onChanged: (_) {},
-              ),
-              SizedBox(height: Design.spacing.xxxl),
-              AppButton(
+      padding: EdgeInsets.zero,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.lg,
+          Design.spacing.screenPadding,
+          Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: _buildAvatar(context)),
+            SizedBox(height: Design.spacing.xxxl),
+            AppInputField(
+              label: AppLocales.auth.signUpInfo.fullNameLabel.tr,
+              hint: AppLocales.auth.signUpInfo.fullNameHint.tr,
+              controller: controller.nameController,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) {},
+            ),
+            SizedBox(height: Design.spacing.lg),
+            AppInputField(
+              label: AppLocales.auth.signUpInfo.usernameLabel.tr,
+              hint: AppLocales.auth.signUpInfo.usernameHint.tr,
+              controller: controller.usernameController,
+              onChanged: (_) {},
+            ),
+            SizedBox(height: Design.spacing.lg),
+            AppInputField(
+              label: AppLocales.auth.shared.emailLabel.tr,
+              hint: AppLocales.auth.shared.emailHint.tr,
+              controller: controller.emailController,
+              enabled: false,
+              onChanged: (_) {},
+            ),
+            SizedBox(height: Design.spacing.xxxl),
+            Obx(
+              () => AppButton(
                 text: AppLocales.common.save.tr,
                 isExpanded: true,
-                onPressed: controller.save,
+                onPressed: controller.isSaving.value ? null : controller.save,
               ),
-              SizedBox(height: Design.spacing.xl),
-              _buildPurchaseHistoryButton(context),
-              SizedBox(height: Design.spacing.xl),
-              Divider(color: context.colors.divider),
-              SizedBox(height: Design.spacing.lg),
-              AppCard(
-                padding: EdgeInsets.all(Design.spacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppLocales.user.deleteAccount.tr,
-                      style: context.typo.labelLarge.copyWith(
-                        color: context.colors.error,
-                        fontWeight: FontWeight.w600,
-                      ),
+            ),
+            SizedBox(height: Design.spacing.xl),
+            _buildPurchaseHistoryButton(context),
+            SizedBox(height: Design.spacing.xl),
+            Divider(color: context.colors.divider),
+            SizedBox(height: Design.spacing.lg),
+            AppCard(
+              padding: EdgeInsets.all(Design.spacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocales.user.deleteAccount.tr,
+                    style: context.typo.labelLarge.copyWith(
+                      color: context.colors.error,
+                      fontWeight: FontWeight.w600,
                     ),
-                    SizedBox(height: Design.spacing.xs),
-                    Text(
-                      AppLocales.user.deleteConfirmMessage.trParams({
-                        'email': AppConfig.fromEmail,
-                      }),
-                      style: context.typo.bodySmall.copyWith(
-                        color: context.colors.textSecondary,
-                      ),
+                  ),
+                  SizedBox(height: Design.spacing.xs),
+                  Text(
+                    AppLocales.user.deleteConfirmMessage.trParams({
+                      'email': AppConfig.fromEmail,
+                    }),
+                    style: context.typo.bodySmall.copyWith(
+                      color: context.colors.textSecondary,
                     ),
-                    SizedBox(height: Design.spacing.lg),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => _showDeleteDialog(context),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: context.colors.error,
-                          side: BorderSide(
-                            color: context.colors.error.withValues(alpha: 0.5),
-                          ),
-                          padding: EdgeInsets.symmetric(
-                            vertical: Design.spacing.md,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              Design.spacing.radiusMedium,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          AppLocales.user.deleteAccount.tr,
-                          style: context.typo.button.copyWith(
-                            color: context.colors.error,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  SizedBox(height: Design.spacing.lg),
+                  AppButton(
+                    type: EButtonType.destructive,
+                    isExpanded: true,
+                    text: AppLocales.user.deleteAccount.tr,
+                    onPressed: () => _showDeleteDialog(context),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -132,11 +118,11 @@ class ProfilePage extends GetView<ProfileController> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.12),
+              color: colors.neumoTinted,
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.receipt_long_rounded,
+              Design.icons.receipt,
               size: 20,
               color: colors.primary,
             ),
@@ -152,7 +138,7 @@ class ProfilePage extends GetView<ProfileController> {
             ),
           ),
           Icon(
-            Icons.chevron_right_rounded,
+            Design.icons.rightArrow,
             size: 22,
             color: colors.textSecondary,
           ),
@@ -169,6 +155,8 @@ class ProfilePage extends GetView<ProfileController> {
         'email': AppConfig.fromEmail,
       }),
       confirmLabel: AppLocales.user.deleteAccount.tr,
+      confirmColor: context.colors.error,
+      destructive: true,
     );
     if (confirmed) {
       controller.discardCurrentUser();
@@ -209,7 +197,7 @@ class ProfilePage extends GetView<ProfileController> {
                     decoration: BoxDecoration(
                       color: context.colors.primary,
                       shape: BoxShape.circle,
-                      border: Border.all(color: context.colors.surface),
+                      border: Border.all(color: context.colors.background),
                     ),
                     child: Icon(
                       Design.icons.edit,

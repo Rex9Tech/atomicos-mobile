@@ -119,6 +119,8 @@ class PaymentPage extends GetView<PaymentController> {
           onLoadMore: controller.loadMore,
           header: searchHeader,
           emptyMessage: AppLocales.payment.noProducts.tr,
+          emptySubtitle: AppLocales.payment.noProductsSub.tr,
+          emptyIcon: Design.icons.premium,
           itemBuilder: (context, product, index) {
             return _buildProductCard(
               context,
@@ -446,16 +448,10 @@ class PaymentPage extends GetView<PaymentController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
+            type: EButtonType.secondary,
             isExpanded: true,
             text: AppLocales.payment.active.tr,
-            onPressed: () {
-              AppSnackbar.success(
-                AppLocales.payment.activeStatusBanner.trParams({
-                  'name': product.name,
-                  'status': statusCaption,
-                }),
-              );
-            },
+            onPressed: null,
           ),
           SizedBox(height: Design.spacing.sm),
           Text(

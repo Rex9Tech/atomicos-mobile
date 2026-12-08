@@ -66,11 +66,27 @@ class RecapController extends GetxController {
 
     final lines = <String>[
       '${AppLocales.recap.title.tr} (${model.periodLabel})',
-      AppLocales.recap.meetingsLabel.trParams({
-        'count': '${model.meetingsCount}',
-      }),
-      AppLocales.recap.minutesLabel.trParams({'count': '${model.totalMinutes}'}),
-      if (model.busiestWeekday != null)
+      if (model.meetingsCount > 0)
+        (model.meetingsCount == 1
+                ? AppLocales.recap.meetingsLabelOne
+                : AppLocales.recap.meetingsLabel)
+            .trParams({'count': '${model.meetingsCount}'})
+      else if (model.notesCount > 0)
+        (model.notesCount == 1
+                ? AppLocales.recap.notesLabelOne
+                : AppLocales.recap.notesLabel)
+            .trParams({'count': '${model.notesCount}'})
+      else
+        (model.atomsCount == 1
+                ? AppLocales.recap.atomsLabelOne
+                : AppLocales.recap.atomsLabel)
+            .trParams({'count': '${model.atomsCount}'}),
+      if (model.totalMinutes > 0)
+        (model.totalMinutes == 1
+                ? AppLocales.recap.minutesLabelOne
+                : AppLocales.recap.minutesLabel)
+            .trParams({'count': '${model.totalMinutes}'}),
+      if (model.busiestWeekday != null && model.atomsCount >= 2)
         AppLocales.recap.busiestDayLabel.trParams({
           'day': model.busiestWeekday!,
         }),

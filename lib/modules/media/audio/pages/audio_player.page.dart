@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
@@ -24,6 +26,7 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
             showLyrics && subtitleTracks.length > 1;
 
         return SafeArea(
+          top: false,
           child: Padding(
             padding: Design.spacing.padding(Design.spacing.screenPadding),
             child: Column(
@@ -81,7 +84,10 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
                       : Center(
                           child: LayoutBuilder(
                             builder: (context, constraints) {
-                              final size = constraints.maxWidth;
+                              final size = math.min(
+                                constraints.maxWidth,
+                                constraints.maxHeight,
+                              );
                               return TrackArtwork(
                                 url: asset?.displayThumbnailUrl ?? '',
                                 size: size,
@@ -161,8 +167,10 @@ class _AudioProgressBarState extends State<_AudioProgressBar> {
   double? _dragValueMs;
 
   String _format(Duration duration) {
+    final hours = duration.inHours;
     final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    if (hours > 0) return '$hours:$minutes:$seconds';
     return '$minutes:$seconds';
   }
 

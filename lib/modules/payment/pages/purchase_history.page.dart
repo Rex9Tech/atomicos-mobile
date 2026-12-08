@@ -30,6 +30,7 @@ class PurchaseHistoryPage extends GetView<PurchaseHistoryController> {
           onRefresh: () => controller.refreshList(isPullToRefresh: true),
           onLoadMore: controller.loadMore,
           emptyMessage: AppLocales.payment.noPurchases.tr,
+          emptyIcon: Design.icons.receipt,
           itemBuilder: (context, purchase, index) =>
               _buildPurchaseCard(context, purchase),
         );
@@ -63,8 +64,8 @@ class PurchaseHistoryPage extends GetView<PurchaseHistoryController> {
             ),
             child: Icon(
               purchase.paid
-                  ? Icons.check_circle_outline_rounded
-                  : Icons.schedule_rounded,
+                  ? Design.icons.activeSubscription
+                  : Design.icons.clock,
               size: 21,
               color: purchase.paid ? colors.primary : colors.warning,
             ),

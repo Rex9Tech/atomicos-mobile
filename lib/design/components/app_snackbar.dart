@@ -114,7 +114,10 @@ class AppSnackbar {
                 width: 36,
                 height: 36,
                 padding: EdgeInsets.zero,
-                color: accent.withValues(alpha: 0.14),
+                color: Color.alphaBlend(
+                  accent.withValues(alpha: 0.14),
+                  colors.neumo,
+                ),
                 child:
                     Icon(icon, color: accent, size: Design.spacing.iconMedium),
               ),
@@ -127,7 +130,7 @@ class AppSnackbar {
                     Text(
                       title,
                       style: Design.typo.labelLarge.copyWith(
-                        color: accent,
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

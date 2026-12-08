@@ -88,14 +88,14 @@ class FeedbackController extends GetxController {
         AppSnackbar.success(
           response.message.isNotEmpty
               ? response.message
-              : 'Thank you for your feedback!',
+              : AppLocales.feedback.successMessage.tr,
         );
         return true;
       } else {
         AppSnackbar.error(
           response.message.isNotEmpty
               ? response.message
-              : 'Failed to submit feedback. Please try again.',
+              : AppLocales.feedback.submitFailed.tr,
         );
         return false;
       }

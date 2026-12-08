@@ -49,9 +49,16 @@ class AppButton extends StatelessWidget {
       case EButtonType.secondary:
         return _InteractiveSecondaryButton(onPressed: onPressed, child: child);
 
+      case EButtonType.destructive:
+        return _InteractiveDestructiveButton(
+          onPressed: onPressed,
+          child: child,
+        );
+
       case EButtonType.tertiary:
       case EButtonType.text:
         return osTextButton(
+          context: context,
           onPressed: onPressed,
           child: child,
           color: color,
@@ -59,6 +66,7 @@ class AppButton extends StatelessWidget {
 
       case EButtonType.icon:
         return osIconButton(
+          context: context,
           onPressed: onPressed,
           icon: icon!,
           tooltip: tooltip,
@@ -108,14 +116,21 @@ class AppButton extends StatelessWidget {
       );
     }
 
-    return Text(text ?? '', style: Design.typo.button);
+    return Text(
+      text ?? '',
+      style: Design.typo.button,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
   }
 
   static Widget osTextButton({
+    BuildContext? context,
     required VoidCallback? onPressed,
     required Widget child,
     Color? color,
   }) {
+    final theme = context != null ? Theme.of(context) : Get.theme;
     if (isIOS) {
       return CupertinoButton(
         onPressed: onPressed,
@@ -125,7 +140,7 @@ class AppButton extends StatelessWidget {
         ),
         child: DefaultTextStyle(
           style: Design.typo.labelLarge.copyWith(
-            color: color ?? Get.theme.colorScheme.primary,
+            color: color ?? theme.colorScheme.primary,
           ),
           child: child,
         ),
@@ -133,10 +148,6 @@ class AppButton extends StatelessWidget {
     }
     return TextButton(
       onPressed: onPressed,
-      // Explicit colors must survive to the rendered button - they used to be
-      // dropped here, which forced every dialog action to the default style
-      // (the "Open Settings" action rendered red on iOS, green-on-green
-      // elsewhere, regardless of what the caller asked for).
       style: color == null
           ? Design.styles.buttonText
           : Design.styles.buttonText.copyWith(
@@ -147,12 +158,14 @@ class AppButton extends StatelessWidget {
   }
 
   static Widget osIconButton({
+    BuildContext? context,
     required VoidCallback? onPressed,
     required IconData icon,
     String? tooltip,
     Color? color,
   }) {
-    final iconColor = color ?? Get.theme.colorScheme.onSurface;
+    final theme = context != null ? Theme.of(context) : Get.theme;
+    final iconColor = color ?? theme.colorScheme.onSurface;
     if (isIOS) {
       return CupertinoButton(
         onPressed: onPressed,
@@ -203,7 +216,7 @@ class _InteractiveGoogleButtonState extends State<_InteractiveGoogleButton> {
             ? ENeumoDepth.inset
             : ENeumoDepth.raised,
         soft: true,
-        radius: Design.spacing.radiusMedium,
+        radius: 999,
         padding: EdgeInsets.zero,
         height: Design.spacing.buttonHeight,
         width: double.infinity,
@@ -214,7 +227,7 @@ class _InteractiveGoogleButtonState extends State<_InteractiveGoogleButton> {
             onHighlightChanged: (highlighted) {
               if (isEnabled) setState(() => _isPressed = highlighted);
             },
-            borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+            borderRadius: BorderRadius.circular(999),
             child: Center(
               child: DefaultTextStyle(
                 style: Design.typo.bodyMedium.copyWith(
@@ -280,19 +293,24 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
             horizontal: Design.spacing.xl,
             vertical: Design.spacing.md,
           ),
-          child: Center(
-            child: DefaultTextStyle(
-              style: Design.typo.button.copyWith(
-                color: isEnabled ? colors.onPrimary : colors.textMuted,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
-              ),
-              child: IconTheme(
-                data: IconThemeData(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: Design.spacing.buttonHeight - Design.spacing.md * 2,
+            ),
+            child: Center(
+              child: DefaultTextStyle(
+                style: Design.typo.button.copyWith(
                   color: isEnabled ? colors.onPrimary : colors.textMuted,
-                  size: Design.spacing.iconSmall,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
                 ),
-                child: widget.child,
+                child: IconTheme(
+                  data: IconThemeData(
+                    color: isEnabled ? colors.onPrimary : colors.textMuted,
+                    size: Design.spacing.iconSmall,
+                  ),
+                  child: widget.child,
+                ),
               ),
             ),
           ),
@@ -329,7 +347,7 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
       child: (_isPressed && isEnabled)
           ? AppNeumoSurface(
               depth: ENeumoDepth.inset,
-              radius: Design.spacing.radiusMedium,
+              radius: 999,
               gradient: context.colors.neumoPrimaryGradient(pressed: true),
               shadows: context.colors.neumoPrimaryInsetShadow,
               padding: EdgeInsets.zero,
@@ -337,7 +355,7 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
             )
           : AppNeumoSurface(
               soft: true,
-              radius: Design.spacing.radiusMedium,
+              radius: 999,
               padding: EdgeInsets.zero,
               child: _buildBody(context),
             ),
@@ -357,7 +375,7 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
             setState(() => _isPressed = highlighted);
           }
         },
-        borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+        borderRadius: BorderRadius.circular(999),
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: Design.spacing.xl,
@@ -366,12 +384,17 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
           child: Center(
             child: DefaultTextStyle(
               style: Design.typo.button.copyWith(
-                // Glow white only reads once the green fill is lit.
                 color: lit ? Design.colors.glowWhite : context.colors.primary,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
+                letterSpacing: 0.8,
               ),
-              child: widget.child,
+              child: IconTheme(
+                data: IconThemeData(
+                  color: lit ? Design.colors.glowWhite : context.colors.primary,
+                  size: Design.spacing.iconSmall,
+                ),
+                child: widget.child,
+              ),
             ),
           ),
         ),
@@ -380,7 +403,7 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
   }
 }
 
-/// Interactive Secondary Button with touch Press & Hold feedback
+/// Soft-UI pill secondary button: extruded from page clay, sinks on press.
 class _InteractiveSecondaryButton extends StatefulWidget {
   const _InteractiveSecondaryButton({
     required this.onPressed,
@@ -402,51 +425,125 @@ class _InteractiveSecondaryButtonState
   @override
   Widget build(BuildContext context) {
     final isEnabled = widget.onPressed != null;
+    final colors = context.colors;
+    final fgColor = isEnabled
+        ? colors.primary
+        : colors.textMuted.withValues(alpha: 0.7);
 
-    return AnimatedScale(
-      scale: (_isPressed && isEnabled) ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeOut,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: (_isPressed && isEnabled)
-              ? Design.colors.primary.withValues(alpha: 0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-          border: Border.all(
-            color: isEnabled
-                ? Design.colors.primary
-                : Design.colors.primary.withValues(alpha: 0.4),
-            width: 1.5,
+    return GestureDetector(
+      onTapDown: isEnabled ? (_) => setState(() => _isPressed = true) : null,
+      onTapUp: isEnabled ? (_) => setState(() => _isPressed = false) : null,
+      onTapCancel: isEnabled ? () => setState(() => _isPressed = false) : null,
+      onTap: widget.onPressed,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: (_isPressed && isEnabled) ? 0.97 : 1.0,
+        duration: Design.timers.short,
+        curve: Curves.easeOutCubic,
+        child: AppNeumoSurface(
+          radius: 999,
+          soft: true,
+          depth: (_isPressed && isEnabled)
+              ? ENeumoDepth.inset
+              : ENeumoDepth.raised,
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.xl,
+            vertical: Design.spacing.md,
           ),
-          boxShadow: (_isPressed && isEnabled)
-              ? Design.colors.shadows.neon
-              : const [],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onPressed,
-            onHighlightChanged: (highlighted) {
-              if (isEnabled) {
-                setState(() => _isPressed = highlighted);
-              }
-            },
-            borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.xl,
-                vertical: Design.spacing.md,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: Design.spacing.buttonHeight - Design.spacing.md * 2,
+            ),
+            child: Center(
+              child: DefaultTextStyle(
+                style: Design.typo.button.copyWith(
+                  color: fgColor,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                ),
+                child: IconTheme(
+                  data: IconThemeData(
+                    color: fgColor,
+                    size: Design.spacing.iconSmall,
+                  ),
+                  child: widget.child,
+                ),
               ),
-              child: Center(
-                child: DefaultTextStyle(
-                  style: Design.typo.button.copyWith(
-                    color: isEnabled
-                        ? Design.colors.primary
-                        : Design.colors.primary.withValues(alpha: 0.4),
-                    fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft-UI pill destructive action button: error-tinted clay surface.
+class _InteractiveDestructiveButton extends StatefulWidget {
+  const _InteractiveDestructiveButton({
+    required this.onPressed,
+    required this.child,
+  });
+
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  State<_InteractiveDestructiveButton> createState() =>
+      _InteractiveDestructiveButtonState();
+}
+
+class _InteractiveDestructiveButtonState
+    extends State<_InteractiveDestructiveButton> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnabled = widget.onPressed != null;
+    final colors = context.colors;
+    final fgColor = isEnabled
+        ? colors.error
+        : colors.error.withValues(alpha: 0.45);
+    final fillColor = Color.alphaBlend(
+      colors.error.withValues(alpha: colors.isDark ? 0.16 : 0.10),
+      colors.neumo,
+    );
+
+    return GestureDetector(
+      onTapDown: isEnabled ? (_) => setState(() => _isPressed = true) : null,
+      onTapUp: isEnabled ? (_) => setState(() => _isPressed = false) : null,
+      onTapCancel: isEnabled ? () => setState(() => _isPressed = false) : null,
+      onTap: widget.onPressed,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: (_isPressed && isEnabled) ? 0.97 : 1.0,
+        duration: Design.timers.short,
+        curve: Curves.easeOutCubic,
+        child: AppNeumoSurface(
+          radius: 999,
+          soft: true,
+          color: fillColor,
+          depth: (_isPressed && isEnabled)
+              ? ENeumoDepth.inset
+              : ENeumoDepth.raised,
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.xl,
+            vertical: Design.spacing.md,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: Design.spacing.buttonHeight - Design.spacing.md * 2,
+            ),
+            child: Center(
+              child: DefaultTextStyle(
+                style: Design.typo.button.copyWith(
+                  color: fgColor,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                ),
+                child: IconTheme(
+                  data: IconThemeData(
+                    color: fgColor,
+                    size: Design.spacing.iconSmall,
                   ),
                   child: widget.child,
                 ),

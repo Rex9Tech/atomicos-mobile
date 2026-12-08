@@ -177,6 +177,7 @@ class AppRoutes {
     String? moleculeId,
     String? moleculeName,
     String? roomId,
+    String? initialPrompt,
   }) => Get.toNamed(
     ai,
     arguments: {
@@ -187,6 +188,8 @@ class AppRoutes {
       if (moleculeName != null && moleculeName.isNotEmpty)
         'molecule_name': moleculeName,
       if (roomId != null && roomId.isNotEmpty) 'room_id': roomId,
+      if (initialPrompt != null && initialPrompt.trim().isNotEmpty)
+        'initial_prompt': initialPrompt.trim(),
     },
   );
 

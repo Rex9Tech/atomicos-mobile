@@ -24,6 +24,7 @@ class ProfileController extends GetxController {
 
   final photoUrl = RxnString();
   final pickedImagePath = RxnString();
+  final isSaving = false.obs;
 
   @override
   void onInit() {
@@ -44,6 +45,7 @@ class ProfileController extends GetxController {
   }
 
   Future<void> save() async {
+    if (isSaving.value) return;
     final name = nameController.text.trim();
     final username = usernameController.text.trim().toLowerCase();
 
@@ -58,6 +60,7 @@ class ProfileController extends GetxController {
       return;
     }
 
+    isSaving.value = true;
     try {
       final path = pickedImagePath.value;
       if (path != null && path.isNotEmpty) {
@@ -96,6 +99,8 @@ class ProfileController extends GetxController {
       AppSnackbar.success(AppLocales.user.updateSuccess.tr);
     } catch (e, stk) {
       AppSnackbar.error(AppLocales.user.updateFailed.tr, e: e, stk: stk);
+    } finally {
+      isSaving.value = false;
     }
   }
 

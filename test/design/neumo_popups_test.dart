@@ -28,7 +28,7 @@ void main() {
       );
       expect(
         Design.theme.dark.dialogTheme.backgroundColor,
-        Design.colors.night.surface,
+        Design.colors.night.background,
       );
     });
 

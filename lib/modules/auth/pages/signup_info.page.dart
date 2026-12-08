@@ -3,28 +3,58 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
 
 import '../auth.dart';
 
-class SignUpInfoPage extends GetView<AuthController> {
+class SignUpInfoPage extends StatefulWidget {
   const SignUpInfoPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final arguments = Get.arguments as Map<String, dynamic>;
+  State<SignUpInfoPage> createState() => _SignUpInfoPageState();
+}
 
-    controller.email.value = arguments['email'] ?? '';
-    controller.password.value = arguments['password'] ?? '';
-    controller.confirmPassword.value =
-        arguments['confirm_password'] ?? arguments['password'] ?? '';
+class _SignUpInfoPageState extends State<SignUpInfoPage> {
+  late final AuthController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.find<AuthController>();
+    final rawArgs = Get.arguments;
+    final arguments = rawArgs is Map
+        ? Map<String, dynamic>.from(rawArgs)
+        : const <String, dynamic>{};
+
+    if (arguments['email'] != null) {
+      controller.email.value = arguments['email'].toString();
+    }
+    if (arguments['password'] != null) {
+      controller.password.value = arguments['password'].toString();
+    }
+    if (arguments['confirm_password'] != null ||
+        arguments['password'] != null) {
+      controller.confirmPassword.value =
+          (arguments['confirm_password'] ?? arguments['password']).toString();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
 
     return AppPage(
       showTimeZone: false,
       title: AppLocales.auth.signUpInfo.title.tr,
       showBackButton: true,
+      padding: EdgeInsets.zero,
       child: Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: Design.spacing.lg),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.xl,
+            Design.spacing.screenPadding,
+            Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -52,6 +82,7 @@ class SignUpInfoPage extends GetView<AuthController> {
 
               SizedBox(height: Design.spacing.xxxl),
               AppButton(
+                isExpanded: true,
                 text: AppLocales.auth.signUpInfo.createAccountButton.tr,
                 onPressed: () => controller.signUp(),
               ),
@@ -60,11 +91,12 @@ class SignUpInfoPage extends GetView<AuthController> {
               AppButton(
                 type: EButtonType.text,
                 onPressed: () {
+                  controller.email.value = '';
                   controller.password.value = '';
                   controller.confirmPassword.value = '';
                   controller.signupPin.clear();
                   controller.signupConfirmPin.clear();
-                  Get.back();
+                  Get.offAllNamed(AppRoutes.auth);
                 },
                 text: AppLocales.auth.shared.useDifferentEmail.tr,
               ),

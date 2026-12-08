@@ -7,24 +7,47 @@ import 'package:atomicos_mobile/routes/routes.dart';
 
 import '../auth.dart';
 
-class ConfirmEmailPage extends GetView<AuthController> {
+class ConfirmEmailPage extends StatefulWidget {
   const ConfirmEmailPage({super.key});
 
   @override
+  State<ConfirmEmailPage> createState() => _ConfirmEmailPageState();
+}
+
+class _ConfirmEmailPageState extends State<ConfirmEmailPage> {
+  late final AuthController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.find<AuthController>();
+    final rawArgs = Get.arguments;
+    final arguments = rawArgs is Map
+        ? Map<String, dynamic>.from(rawArgs)
+        : const <String, dynamic>{};
+
+    if (arguments['email'] != null) {
+      controller.email.value = arguments['email'].toString();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final arguments = Get.arguments as Map<String, dynamic>;
-
-    controller.email.value = arguments['email'];
-
     final colors = context.colors;
 
     return AppPage(
       showTimeZone: false,
       title: AppLocales.auth.confirmEmail.title.tr,
       showBackButton: true,
+      padding: EdgeInsets.zero,
       child: Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: Design.spacing.lg),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.xl,
+            Design.spacing.screenPadding,
+            Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -36,7 +59,7 @@ class ConfirmEmailPage extends GetView<AuthController> {
                   height: 68,
                   width: 68,
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
+                    color: colors.neumoTinted,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: colors.primary.withValues(alpha: 0.25),

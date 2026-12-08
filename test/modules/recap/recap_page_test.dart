@@ -116,7 +116,7 @@ void main() {
 
     expect(find.text('9 meetings'), findsOneWidget);
     expect(find.text('420 minutes'), findsOneWidget);
-    expect(find.text('Wednesday your busiest day'), findsOneWidget);
+    expect(find.text('Wednesday was your busiest day'), findsOneWidget);
     expect(find.text('You met 7 people'), findsOneWidget);
     expect(find.text('Connector'), findsOneWidget);
   });
@@ -154,6 +154,42 @@ void main() {
     expect(find.text('4 notes'), findsOneWidget);
     expect(find.text('0 meetings'), findsNothing);
     expect(find.text('0 minutes'), findsNothing);
+  });
+
+  testWidgets('RecapPage highlights 1 atom and hides 0-meeting / weekday claims for single upload', (
+    tester,
+  ) async {
+    Get.testMode = true;
+
+    final fake = _TestRecapController(
+      const AtomRecapModel(
+        period: 'week',
+        periodLabel: 'Dec 1 - Dec 7',
+        atomsCount: 1,
+        meetingsCount: 0,
+        notesCount: 0,
+        totalMinutes: 0,
+        busiestWeekday: 'Tuesday',
+        uniquePeopleCount: 0,
+        personaKey: 'steady_builder',
+      ),
+    );
+    Get.put<RecapController>(fake);
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('en', 'US'),
+        theme: Design.theme.light,
+        home: const RecapPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 atom'), findsOneWidget);
+    expect(find.text('0 meetings'), findsNothing);
+    expect(find.text('0 minutes'), findsNothing);
+    expect(find.textContaining('busiest day'), findsNothing);
   });
 }
 

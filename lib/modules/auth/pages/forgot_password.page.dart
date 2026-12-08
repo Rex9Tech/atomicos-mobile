@@ -6,20 +6,44 @@ import 'package:atomicos_mobile/design/design.dart';
 
 import '../auth.dart';
 
-class ForgotPasswordPage extends GetView<AuthController> {
+class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final emailController = TextEditingController(text: controller.email.value);
+  State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
+}
 
+class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
+  AuthController get controller => Get.find<AuthController>();
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: controller.email.value);
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return AppPage(
       showTimeZone: false,
       title: AppLocales.auth.forgotPasscode.title.tr,
       showBackButton: true,
+      padding: EdgeInsets.zero,
       child: Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: Design.spacing.lg),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.xl,
+            Design.spacing.screenPadding,
+            Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -36,7 +60,7 @@ class ForgotPasswordPage extends GetView<AuthController> {
                   label: AppLocales.auth.shared.emailLabel.tr,
                   hint: AppLocales.auth.shared.emailHint.tr,
                   error: controller.emailError.value,
-                  controller: emailController,
+                  controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   onChanged: (value) => controller.email.value = value,
                 ),
@@ -46,15 +70,13 @@ class ForgotPasswordPage extends GetView<AuthController> {
               Obx(() {
                 final waiting = controller.resendSecondsLeft.value > 0;
                 return AppButton(
+                  isExpanded: true,
                   text: waiting
                       ? AppLocales.auth.confirmEmail.resendCodeIn.trParams({
                           'seconds': '${controller.resendSecondsLeft.value}',
                         })
                       : AppLocales.auth.forgotPasscode.sendResetLink.tr,
-                  onPressed: () {
-                    if (waiting) return;
-                    controller.forgotPassword();
-                  },
+                  onPressed: waiting ? null : controller.forgotPassword,
                 );
               }),
 

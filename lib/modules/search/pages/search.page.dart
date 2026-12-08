@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
 import '../../home/pages/widgets/atom_card.dart';
@@ -55,8 +56,8 @@ class SearchPage extends GetView<AtomSearchController> {
           onTap: Get.back,
           circle: true,
           soft: true,
-          width: 46,
-          height: 46,
+          width: 44,
+          height: 44,
           padding: EdgeInsets.zero,
           child: Icon(
             Design.icons.backArrow,
@@ -79,21 +80,12 @@ class SearchPage extends GetView<AtomSearchController> {
         type: MaterialType.transparency,
         child: Obx(() {
           final hasQuery = controller.query.value.isNotEmpty;
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+          return AppNeumoSurface(
+            depth: ENeumoDepth.inset,
+            soft: true,
+            radius: 999,
             height: 48,
             padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: hasQuery
-                    ? colors.primary.withValues(alpha: 0.45)
-                    : colors.border.withValues(alpha: 0.6),
-                width: hasQuery ? 1.2 : 1,
-              ),
-              boxShadow: colors.neumoShadowSoft,
-            ),
             child: Row(
               children: [
                 Icon(
@@ -138,23 +130,29 @@ class SearchPage extends GetView<AtomSearchController> {
                     child: FadeTransition(opacity: anim, child: child),
                   ),
                   child: hasQuery
-                      ? Material(
+                      ? GestureDetector(
                           key: const ValueKey('clear'),
-                          color: colors.card,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              controller.clear();
-                            },
-                            child: SizedBox(
-                              height: 26,
-                              width: 26,
-                              child: Icon(
-                                Design.icons.close,
-                                size: 15,
-                                color: colors.textSecondary,
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            controller.clear();
+                          },
+                          child: SizedBox(
+                            height: 44,
+                            width: 44,
+                            child: Center(
+                              child: Container(
+                                height: 28,
+                                width: 28,
+                                decoration: BoxDecoration(
+                                  color: colors.card,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Design.icons.close,
+                                  size: 15,
+                                  color: colors.textSecondary,
+                                ),
                               ),
                             ),
                           ),
@@ -178,7 +176,7 @@ class SearchPage extends GetView<AtomSearchController> {
         clipBehavior: Clip.none,
         padding: EdgeInsets.symmetric(
           horizontal: Design.spacing.screenPadding,
-          vertical: 6,
+          vertical: Design.spacing.md,
         ),
         child: Row(
           children: [
@@ -205,13 +203,7 @@ class SearchPage extends GetView<AtomSearchController> {
   Widget _buildBody(BuildContext context) {
     return Obx(() {
       if (controller.isLoading.value && controller.results.isEmpty) {
-        return Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.screenPadding,
-            vertical: Design.spacing.sm,
-          ),
-          child: const AppSkeletonList(),
-        );
+        return const AppSkeletonList();
       }
       if (controller.isEmptyResult) {
         return _buildEmptyState(context);
@@ -222,9 +214,9 @@ class SearchPage extends GetView<AtomSearchController> {
         clipBehavior: Clip.hardEdge,
         padding: EdgeInsets.fromLTRB(
           Design.spacing.screenPadding,
-          Design.spacing.sm,
+          Design.spacing.lg + Design.spacing.xs,
           Design.spacing.screenPadding,
-          Design.spacing.xxl,
+          Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
         ),
         itemCount: controller.results.length,
         separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
@@ -234,76 +226,36 @@ class SearchPage extends GetView<AtomSearchController> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    final colors = context.colors;
+    final isWorkspaceEmpty =
+        !controller.workspaceHasAnyAtoms.value &&
+        controller.query.value.isEmpty &&
+        controller.selectedFilter.value == 'all';
 
     return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: Design.spacing.screenPadding),
-        child: AppNeumoSurface(
-          soft: true,
-          radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.xl,
-            vertical: Design.spacing.xxxl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                alignment: Alignment.bottomRight,
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.08),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Design.icons.emptyBox,
-                      size: 36,
-                      color: colors.primary.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: colors.border.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    child: Icon(
-                      Design.icons.search,
-                      size: 14,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(Design.spacing.screenPadding),
+        child: isWorkspaceEmpty
+            ? AppEmptyState(
+                icon: Design.icons.sparkles,
+                title: AppLocales.search.workspaceEmptyTitle.tr,
+                subtitle: AppLocales.search.workspaceEmptyMessage.tr,
+                primaryLabel: AppLocales.home.recordMeeting.tr,
+                primaryIcon: Design.icons.mic,
+                onPrimaryTap: AppRoutes.toLiveActivity,
+                secondaryLabel: AppLocales.home.writeNoteCta.tr,
+                onSecondaryTap: () => AppRoutes.toAtomCreate(mode: 'note'),
+              )
+            : AppEmptyState(
+                icon: Design.icons.search,
+                title: AppLocales.search.emptyTitle.tr,
+                subtitle: AppLocales.search.emptyMessage.tr,
+                primaryLabel: controller.query.value.isNotEmpty
+                    ? AppLocales.search.clearSearch.tr
+                    : AppLocales.search.showAll.tr,
+                onPrimaryTap: controller.query.value.isNotEmpty
+                    ? controller.clear
+                    : () => controller.selectFilter('all'),
               ),
-              SizedBox(height: Design.spacing.lg),
-              Text(
-                AppLocales.search.emptyTitle.tr,
-                style: context.typo.headline4.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: Design.spacing.xs),
-              Text(
-                AppLocales.search.emptyMessage.tr,
-                textAlign: TextAlign.center,
-                style: context.typo.bodyMedium.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.45,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -336,29 +288,9 @@ class _SearchChip extends StatelessWidget {
             vertical: 8,
           ),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(colors.primary, Colors.white, 0.14)!,
-                colors.primary,
-                Color.lerp(colors.primary, Colors.black, 0.08)!,
-              ],
-            ),
+            gradient: colors.neumoPrimaryGradient(),
             borderRadius: BorderRadius.circular(999),
-            boxShadow: [
-              BoxShadow(
-                color: colors.primary.withValues(alpha: 0.32),
-                offset: const Offset(0, 4),
-                blurRadius: 10,
-                spreadRadius: -1,
-              ),
-              BoxShadow(
-                color: Colors.white.withValues(alpha: 0.55),
-                offset: const Offset(-2, -2),
-                blurRadius: 6,
-              ),
-            ],
+            boxShadow: colors.neumoPrimaryShadowSoft,
           ),
           child: Text(
             label,

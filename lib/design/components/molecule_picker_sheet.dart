@@ -47,30 +47,48 @@ class _MoleculePickerSheet extends StatelessWidget {
 
     return AppBottomSheet(
       maxHeightFraction: 0.65,
+      padding: EdgeInsets.only(bottom: Design.spacing.md),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title ?? AppLocales.category.selectTitle.tr,
-            style: context.typo.headline3,
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.xl,
+              0,
+              Design.spacing.xl,
+              Design.spacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title ?? AppLocales.category.selectTitle.tr,
+                  style: context.typo.headline3,
+                ),
+                SizedBox(height: Design.spacing.xs),
+                Text(
+                  subtitle ?? AppLocales.molecule.assignSub.tr,
+                  style: context.typo.bodySmall.copyWith(
+                    color: colors.textMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
-          SizedBox(height: Design.spacing.xs),
-          Text(
-            subtitle ?? AppLocales.molecule.assignSub.tr,
-            style: context.typo.bodySmall.copyWith(color: colors.textMuted),
-          ),
-          SizedBox(height: Design.spacing.md),
           Flexible(
             child: ListView.separated(
               shrinkWrap: true,
               physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.zero,
+              padding: EdgeInsets.symmetric(
+                horizontal: Design.spacing.xl,
+                vertical: Design.spacing.md,
+              ),
               itemCount: categories.length,
               separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
               itemBuilder: (context, index) {
                 final category = categories[index];
-                return AppGlassCard(
+                return AppNeumoPressable(
                   onTap: () => Get.back(result: category.id),
                   padding: EdgeInsets.all(Design.spacing.md),
                   radius: Design.spacing.radiusLarge,
@@ -85,6 +103,8 @@ class _MoleculePickerSheet extends StatelessWidget {
                       Expanded(
                         child: Text(
                           category.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: context.typo.labelMedium.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -141,46 +161,11 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
   Future<void> _createNeuron() async {
     if (_creating) return;
 
-    final textController = TextEditingController();
-    final name = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Design.spacing.radiusXLarge),
-        ),
-        title: Text(
-          AppLocales.category.createNew.tr,
-          style: context.typo.headline4.copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: TextField(
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          controller: textController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            hintText: AppLocales.category.nameHint.tr,
-          ),
-          onSubmitted: (value) {
-            Get.closeAllSnackbars();
-            Get.back(result: value.trim());
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back();
-            },
-            child: Text(AppLocales.common.cancel.tr),
-          ),
-          TextButton(
-            onPressed: () {
-              Get.closeAllSnackbars();
-              Get.back(result: textController.text.trim());
-            },
-            child: Text(AppLocales.category.add.tr),
-          ),
-        ],
-      ),
+    final name = await AppDialog.prompt(
+      context: context,
+      title: AppLocales.category.createNew.tr,
+      hint: AppLocales.category.nameHint.tr,
+      confirmLabel: AppLocales.category.add.tr,
     );
 
     final clean = name?.trim() ?? '';
@@ -217,20 +202,35 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
 
     return AppBottomSheet(
       maxHeightFraction: 0.65,
+      padding: EdgeInsets.only(bottom: Design.spacing.md),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            widget.title ?? AppLocales.category.selectTitle.tr,
-            style: context.typo.headline3,
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.xl,
+              0,
+              Design.spacing.xl,
+              Design.spacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.title ?? AppLocales.category.selectTitle.tr,
+                  style: context.typo.headline3,
+                ),
+                SizedBox(height: Design.spacing.xs),
+                Text(
+                  widget.subtitle ?? AppLocales.molecule.assignSub.tr,
+                  style: context.typo.bodySmall.copyWith(
+                    color: colors.textMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
-          SizedBox(height: Design.spacing.xs),
-          Text(
-            widget.subtitle ?? AppLocales.molecule.assignSub.tr,
-            style: context.typo.bodySmall.copyWith(color: colors.textMuted),
-          ),
-          SizedBox(height: Design.spacing.md),
           Flexible(
             child: Obx(() {
               final categories = service.categories.toList();
@@ -240,19 +240,27 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (categories.isEmpty) ...[
-                    Text(
-                      AppLocales.category.empty.tr,
-                      style: context.typo.bodySmall.copyWith(
-                        color: colors.textMuted,
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.xl,
+                      ),
+                      child: Text(
+                        AppLocales.category.empty.tr,
+                        style: context.typo.bodySmall.copyWith(
+                          color: colors.textMuted,
+                        ),
                       ),
                     ),
-                    SizedBox(height: Design.spacing.sm),
+                    SizedBox(height: Design.spacing.xs),
                   ],
                   Flexible(
                     child: ListView.separated(
                       shrinkWrap: true,
                       physics: const ClampingScrollPhysics(),
-                      padding: EdgeInsets.zero,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.xl,
+                        vertical: Design.spacing.md,
+                      ),
                       itemCount: categories.length + 1,
                       separatorBuilder: (_, _) =>
                           SizedBox(height: Design.spacing.sm),
@@ -276,8 +284,8 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
   Widget _buildMoleculeRow(BuildContext context, CategoryModel category) {
     final colors = context.colors;
 
-    return AppGlassCard(
-      onTap: _creating ? () {} : () => Get.back(result: category),
+    return AppNeumoPressable(
+      onTap: _creating ? null : () => Get.back(result: category),
       padding: EdgeInsets.all(Design.spacing.md),
       radius: Design.spacing.radiusLarge,
       child: Row(
@@ -298,6 +306,13 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
               ),
             ),
           ),
+          Text(
+            (category.atomsCount == 1
+                    ? AppLocales.molecule.atomsCountOne
+                    : AppLocales.molecule.atomsCount)
+                .trParams({'count': '${category.atomsCount}'}),
+            style: context.typo.caption.copyWith(color: colors.textMuted),
+          ),
         ],
       ),
     );
@@ -306,8 +321,8 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
   Widget _buildCreateRow(BuildContext context) {
     final colors = context.colors;
 
-    return AppGlassCard(
-      onTap: _creating ? () {} : _createNeuron,
+    return AppNeumoPressable(
+      onTap: _creating ? null : _createNeuron,
       padding: EdgeInsets.all(Design.spacing.md),
       radius: Design.spacing.radiusLarge,
       child: Row(
@@ -327,12 +342,7 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
               ),
             ),
           ),
-          if (_creating)
-            SizedBox(
-              height: 16,
-              width: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+          if (_creating) const AppLoading(size: LoadingSize.small),
         ],
       ),
     );

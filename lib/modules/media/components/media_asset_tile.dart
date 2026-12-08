@@ -22,7 +22,6 @@ class MediaAssetTile extends StatelessWidget {
     this.downloadEntry,
     this.onDownloadPauseTap,
     this.onDownloadLongPress,
-    this.showLoadingTrailing = true,
   });
 
   final AssetModel asset;
@@ -36,8 +35,6 @@ class MediaAssetTile extends StatelessWidget {
   final VoidCallback onDownloadTap;
   final VoidCallback? onDownloadPauseTap;
   final VoidCallback? onDownloadLongPress;
-
-  final bool showLoadingTrailing;
 
   @override
   Widget build(BuildContext context) {
@@ -59,15 +56,18 @@ class MediaAssetTile extends StatelessWidget {
               width: tileArtSize,
               height: tileArtSize,
               decoration: BoxDecoration(
-                color: colors.textPrimary.withValues(alpha: 0.45),
+                color: Colors.black.withValues(alpha: 0.48),
                 borderRadius: BorderRadius.circular(Design.spacing.radiusSmall),
               ),
               child: Center(
                 child: isLoading
-                    ? AppLoading(size: LoadingSize.small, color: colors.onPrimary)
+                    ? const AppLoading(
+                        size: LoadingSize.small,
+                        color: Colors.white,
+                      )
                     : Icon(
                         isPlaying ? Design.icons.pause : Design.icons.play,
-                        color: colors.onPrimary,
+                        color: Colors.white,
                         size: Design.spacing.iconMedium,
                       ),
               ),

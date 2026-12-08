@@ -37,6 +37,7 @@ class _CategoryLocales {
   final manage = 'category.manage';
   final manageSub = 'category.manageSub';
   final nameHint = 'category.nameHint';
+  final nameExampleHint = 'category.nameExampleHint';
   final add = 'category.add';
   final empty = 'category.empty';
   final deleteTitle = 'category.deleteTitle';
@@ -116,6 +117,7 @@ class _WelcomeLocales {
   final step3Body = 'welcome.step3_body';
   final next = 'welcome.next';
   final skip = 'welcome.skip';
+  final freeCreditsBadge = 'welcome.free_credits_badge';
   final ctaRecord = 'welcome.cta_record';
   final ctaNote = 'welcome.cta_note';
 }
@@ -127,6 +129,10 @@ class _SearchLocales {
   final actionLabel = 'search.action_label';
   final emptyTitle = 'search.empty_title';
   final emptyMessage = 'search.empty_message';
+  final workspaceEmptyTitle = 'search.workspace_empty_title';
+  final workspaceEmptyMessage = 'search.workspace_empty_message';
+  final clearSearch = 'search.clear_search';
+  final showAll = 'search.show_all';
 }
 
 class _AuthLocales {
@@ -202,6 +208,7 @@ class _AuthSignUpPasscodeConfirmLocales {
 
   final title = 'auth.signup_passcode_confirm.title.signup';
   final heading = 'auth.signup_passcode_confirm.prompt.signup';
+  final fieldLabel = 'auth.signup_passcode_confirm.field.label';
   final subtitle = 'auth.signup_passcode_confirm.description.signup';
   final confirm = 'auth.signup_passcode_confirm.actions.confirm';
   final changePasscode = 'auth.signup_passcode_confirm.actions.change_passcode';
@@ -254,6 +261,7 @@ class _AuthForgotPasscodeLocales {
   final sendResetLink = 'auth.forgot_passcode.actions.send_reset_link';
   final sending = 'auth.forgot_passcode.actions.sending';
   final backToSignIn = 'auth.forgot_passcode.links.back_to_signin';
+  final resendLinkIn = 'auth.forgot_passcode.actions.resend_in';
   final resetFailed = 'auth.forgot_passcode.errors.reset_failed';
 }
 
@@ -263,6 +271,15 @@ class _CommonLocales {
   final home = 'common.home';
   final welcomeHome = 'common.welcome_home';
   final loading = 'common.loading';
+  final ok = 'common.ok';
+  final search = 'common.search';
+  final somethingWentWrong = 'common.something_went_wrong';
+  final noRecordsFound = 'common.no_records_found';
+  final sourceNote = 'common.source_note';
+  final sourceUpload = 'common.source_upload';
+  final sourceShare = 'common.source_share';
+  final sourceMeeting = 'common.source_meeting';
+  final sourceUrl = 'common.source_url';
   final signOut = 'common.sign_out';
   final goBack = 'common.go_back';
   final submit = 'common.submit';
@@ -288,6 +305,8 @@ class _SettingLocales {
   const _SettingLocales();
 
   final settings = 'settings.title';
+  final preferences = 'settings.preferences';
+  final workspace = 'settings.workspace';
   final theme = 'settings.theme';
   final themeDark = 'settings.theme_dark';
   final themeLight = 'settings.theme_light';
@@ -319,6 +338,13 @@ class _FeedbackLocales {
   final successMessage = 'feedback.success_message';
   final emptyWarning = 'feedback.empty_warning';
   final submitFailed = 'feedback.submit_failed';
+  final ratingNeedsWork = 'feedback.rating_needs_work';
+  final ratingCouldBeBetter = 'feedback.rating_could_be_better';
+  final ratingNeutral = 'feedback.rating_neutral';
+  final ratingGood = 'feedback.rating_good';
+  final ratingExceptional = 'feedback.rating_exceptional';
+  final ratingLow = 'feedback.rating_low';
+  final ratingHigh = 'feedback.rating_high';
 }
 
 class _AiLocales {
@@ -438,6 +464,11 @@ class _AiLocales {
   final seedQuestion = 'ai.seed_question';
   final stillWorking = 'ai.still_working';
   final noStructuredResult = 'ai.no_structured_result';
+  final unlockBadge = 'ai.unlock_badge';
+  final unlockTitle = 'ai.unlock_title';
+  final unlockSub = 'ai.unlock_sub';
+  final unlockNeuronTitle = 'ai.unlock_neuron_title';
+  final unlockNeuronSub = 'ai.unlock_neuron_sub';
 }
 
 class _PaymentLocales {
@@ -513,6 +544,16 @@ class _PaymentLocales {
 
   // ===== Checkout currency & supported apps =====
   final payIn = 'payment.pay_in';
+  final payWithStore = 'payment.pay_with_store';
+  final enterCouponCode = 'payment.enter_coupon_code';
+  final couponMinLength = 'payment.coupon_min_length';
+  final endOfPeriod = 'payment.end_of_period';
+  final statusPending = 'payment.status_pending';
+  final statusFailed = 'payment.status_failed';
+  final explorePlans = 'payment.explore_plans';
+  final noPurchasesSub = 'payment.no_purchases_sub';
+  final noProductsSub = 'payment.no_products_sub';
+  final refreshPlans = 'payment.refresh_plans';
   final usdComingSoon = 'payment.usd_coming_soon';
   final supportedApps = 'payment.supported_apps';
   final creditsLeft = 'payment.credits_left';
@@ -586,6 +627,12 @@ class _NotificationLocales {
   final all = 'notification.all';
   final unread = 'notification.unread';
   final read = 'notification.read';
+  final emptyAllTitle = 'notification.empty_all_title';
+  final emptyAllSub = 'notification.empty_all_sub';
+  final emptyUnreadTitle = 'notification.empty_unread_title';
+  final emptyUnreadSub = 'notification.empty_unread_sub';
+  final emptyReadTitle = 'notification.empty_read_title';
+  final emptyReadSub = 'notification.empty_read_sub';
   final markAllAsRead = 'notification.mark_all_as_read';
   final markAsRead = 'notification.mark_as_read';
   final empty = 'notification.empty';
@@ -641,6 +688,8 @@ class _AtomLocales {
   final noSummary = 'atom.no_summary';
   final noTranscript = 'atom.no_transcript';
   final noNote = 'atom.no_note';
+  final noNoteSub = 'atom.no_note_sub';
+  final notePlaceholder = 'atom.note_placeholder';
   final addNote = 'atom.add_note';
   final noteSaved = 'atom.note_saved';
   final noteSaveFailed = 'atom.note_save_failed';
@@ -675,6 +724,7 @@ class _AtomLocales {
   final playFailed = 'atom.play_failed';
   final attachFailed = 'atom.attach_failed';
   final speakersCount = 'atom.speakers_count';
+  final speakersCountOne = 'atom.speakers_count_one';
   final retrySummary = 'atom.retry_summary';
   final actionItemsTitle = 'atom.action_items_title';
   final proposedRemindersTitle = 'atom.proposed_reminders_title';
@@ -793,6 +843,9 @@ class _PermissionLocales {
   final notificationMessage = 'permission.notification_message';
   final notificationEnable = 'permission.notification_enable';
   final notificationSettingsMessage = 'permission.notification_settings_message';
+  final onboardMicSub = 'permission.onboard_mic_sub';
+  final onboardCameraSub = 'permission.onboard_camera_sub';
+  final onboardPhotosSub = 'permission.onboard_photos_sub';
 }
 
 class _CreateLocales {
@@ -841,6 +894,10 @@ class _CreateLocales {
   final stageChoose = 'create.stageChoose';
   final stageDraft = 'create.stageDraft';
   final draftRefineHint = 'create.draftRefineHint';
+  final uploadModeHint = 'create.uploadModeHint';
+  final recordModeHint = 'create.recordModeHint';
+  final noteOrUpload = 'create.note_or_upload';
+  final addNoteOrFile = 'create.add_note_or_file';
   final working = 'create.working';
   final modeRecord = 'create.modeRecord';
   final addNow = 'create.addNow';
@@ -877,7 +934,18 @@ class _HomeLocales {
   final recentAtoms = 'home.recentAtoms';
   final molecules = 'home.molecules';
   final moleculesCount = 'home.moleculesCount';
+  final moleculesCountOne = 'home.moleculesCountOne';
+  final welcomeCardTitle = 'home.welcomeCardTitle';
+  final welcomeCardBody = 'home.welcomeCardBody';
+  final welcomeCardCreditsBody = 'home.welcomeCardCreditsBody';
+  final welcomeCreditsBadge = 'home.welcomeCreditsBadge';
   final noMolecules = 'home.noMolecules';
+  final noUpcomingTitle = 'home.noUpcomingTitle';
+  final noUpcomingSub = 'home.noUpcomingSub';
+  final noPreviousTitle = 'home.noPreviousTitle';
+  final noPreviousSub = 'home.noPreviousSub';
+  final connectForMeetingsSub = 'home.connectForMeetingsSub';
+  final writeNoteCta = 'home.writeNoteCta';
   final noMoleculesSub = 'home.noMoleculesSub';
   final noAtoms = 'home.noAtoms';
   final noAtomsFilterSub = 'home.noAtomsFilterSub';
@@ -1045,8 +1113,16 @@ class _RecapLocales {
   final periodYear = 'recap.period_year';
   final firstNumbersTag = 'recap.first_numbers_tag';
   final meetingsLabel = 'recap.meetings_label';
+  final meetingsLabelOne = 'recap.meetings_label_one';
   final notesLabel = 'recap.notes_label';
+  final notesLabelOne = 'recap.notes_label_one';
+  final atomsLabel = 'recap.atoms_label';
+  final atomsLabelOne = 'recap.atoms_label_one';
   final minutesLabel = 'recap.minutes_label';
+  final minutesLabelOne = 'recap.minutes_label_one';
+  final emptyThemesSub = 'recap.empty_themes_sub';
+  final startFirstAtom = 'recap.start_first_atom';
+  final createAtom = 'recap.create_atom';
   final busiestDayLabel = 'recap.busiest_day_label';
   final peopleMetLabel = 'recap.people_met_label';
   final noPeopleYet = 'recap.no_people_yet';

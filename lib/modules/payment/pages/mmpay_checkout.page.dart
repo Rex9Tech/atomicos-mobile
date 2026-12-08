@@ -25,13 +25,6 @@ class MmpayCheckoutPage extends GetView<MmpayCheckoutController> {
             showBackButton: true,
             showTimeZone: false,
             backgroundColor: colors.background,
-            actions: [
-              AppButton(
-                type: EButtonType.icon,
-                icon: Design.icons.close,
-                onPressed: Get.back,
-              ),
-            ],
             child: Obx(() {
               final status = controller.status.value;
               if (status == 'succeeded') {
@@ -39,14 +32,19 @@ class MmpayCheckoutPage extends GetView<MmpayCheckoutController> {
               }
 
               return SingleChildScrollView(
-                padding: EdgeInsets.all(Design.spacing.lg),
+                padding: EdgeInsets.fromLTRB(
+                  Design.spacing.lg,
+                  Design.spacing.lg,
+                  Design.spacing.lg,
+                  Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // MMQR mark - this is a national MMQR payment
                     Center(
-                      child: Image.asset(
-                        'assets/images/payments/mmqr.png',
+                      child: AppImage.asset(
+                        Design.media.mmqr,
                         height: 72,
                         fit: BoxFit.contain,
                       ),
@@ -107,11 +105,7 @@ class MmpayCheckoutPage extends GetView<MmpayCheckoutController> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
+                          const AppLoading(size: LoadingSize.small),
                           SizedBox(width: Design.spacing.sm),
                           Text(
                             AppLocales.payment.mmpayWaiting.tr,

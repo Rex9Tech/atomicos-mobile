@@ -53,7 +53,7 @@ class _AppAskButtonState extends State<AppAskButton> {
           : null,
       child: AnimatedScale(
         scale: (_pressed && enabled) ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 110),
+        duration: Design.timers.short,
         curve: Curves.easeOutCubic,
         child: AppNeumoSurface(
           radius: 999,
@@ -62,21 +62,12 @@ class _AppAskButtonState extends State<AppAskButton> {
               : ENeumoDepth.raised,
           height: height,
           padding: EdgeInsets.zero,
-          child: Container(
+          child: Padding(
             padding: EdgeInsets.fromLTRB(
               widget.compact ? 8 : 10,
               0,
               widget.compact ? 14 : 16,
               0,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: enabled
-                    ? colors.primary.withValues(alpha: _pressed ? 0.42 : 0.24)
-                    : colors.border.withValues(alpha: 0.3),
-                width: 1,
-              ),
             ),
             child: Row(
               mainAxisSize: widget.isExpanded
@@ -90,26 +81,13 @@ class _AppAskButtonState extends State<AppAskButton> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: enabled
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color.lerp(colors.primary, Colors.white, 0.16)!,
-                              colors.primary,
-                            ],
-                          )
+                        ? colors.neumoPrimaryGradient()
                         : null,
                     color: enabled
                         ? null
                         : colors.textMuted.withValues(alpha: 0.2),
                     boxShadow: enabled
-                        ? [
-                            BoxShadow(
-                              color: colors.primary.withValues(alpha: 0.35),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
+                        ? colors.neumoPrimaryShadowSoft
                         : null,
                   ),
                   child: Icon(
@@ -140,8 +118,8 @@ class _AppAskButtonState extends State<AppAskButton> {
                 if (widget.isExpanded) ...[
                   SizedBox(width: Design.spacing.sm),
                   Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 18,
+                    Design.icons.arrowForward,
+                    size: Design.spacing.iconSmall + 2,
                     color: enabled
                         ? colors.primary.withValues(alpha: 0.85)
                         : colors.textMuted,

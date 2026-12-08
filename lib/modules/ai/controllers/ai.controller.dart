@@ -12,6 +12,7 @@ import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
 import '../ai.dart';
+import '../helpers/ask_with_neuron.helper.dart';
 import '../../home/home.dart';
 
 class AiController extends GetxController {
@@ -38,6 +39,7 @@ class AiController extends GetxController {
   final RxnString currentMoleculeName = RxnString();
 
   final RxBool isProcessing = false.obs;
+  final RxBool isWorkspaceEmptyLocked = false.obs;
   final RxnString activeTtsMessageId = RxnString();
   final RxBool isTtsLoading = false.obs;
   final RxString entryMode = 'auto'.obs;
@@ -135,7 +137,33 @@ class AiController extends GetxController {
     final entryAtomId = args is Map ? args['atom_id']?.toString() ?? '' : '';
     final entryMoleculeId =
         args is Map ? args['molecule_id']?.toString() ?? '' : '';
+    final entryMoleculeName =
+        args is Map ? args['molecule_name']?.toString() : null;
     final entryRoomId = args is Map ? args['room_id']?.toString() ?? '' : '';
+    final entryInitialPrompt =
+        args is Map ? args['initial_prompt']?.toString().trim() ?? '' : '';
+
+    if (_shouldLockAskEntry(
+      entryAtomId: entryAtomId,
+      entryMoleculeId: entryMoleculeId,
+      entryRoomId: entryRoomId,
+      entryInitialPrompt: entryInitialPrompt,
+    )) {
+      isWorkspaceEmptyLocked.value = true;
+      if (entryMoleculeName != null && entryMoleculeName.isNotEmpty) {
+        currentMoleculeName.value = entryMoleculeName;
+      }
+      return;
+    }
+
+    if (entryInitialPrompt.isNotEmpty) {
+      textController.text = entryInitialPrompt;
+      textController.selection = TextSelection.collapsed(
+        offset: entryInitialPrompt.length,
+      );
+      askDraft.value = entryInitialPrompt;
+    }
+
     // An ask routed through the neuron picker carries BOTH an atom and the
     // chosen molecule: the molecule room switch clears a stray atom context,
     // so the two entries must run as one ordered path instead of racing.
@@ -144,7 +172,7 @@ class AiController extends GetxController {
       unawaited(
         _openMoleculeAskWithAtom(
           entryMoleculeId,
-          args is Map ? args['molecule_name']?.toString() : null,
+          entryMoleculeName,
           entryAtomId,
         ),
       );
@@ -163,8 +191,8 @@ class AiController extends GetxController {
       unawaited(
         openNotificationRoom(
           roomId: entryRoomId,
-          moleculeId: args is Map ? args['molecule_id']?.toString() : null,
-          moleculeName: args is Map ? args['molecule_name']?.toString() : null,
+          moleculeId: entryMoleculeId.isEmpty ? null : entryMoleculeId,
+          moleculeName: entryMoleculeName,
         ),
       );
     } else if (entryMoleculeId.isNotEmpty && !combinedAsk) {
@@ -173,7 +201,7 @@ class AiController extends GetxController {
       unawaited(
         _openMoleculeAsk(
           entryMoleculeId,
-          args is Map ? args['molecule_name']?.toString() : null,
+          entryMoleculeName,
         ),
       );
     }
@@ -189,9 +217,34 @@ class AiController extends GetxController {
     });
   }
 
+  bool _shouldLockAskEntry({
+    required String entryAtomId,
+    required String entryMoleculeId,
+    required String entryRoomId,
+    String entryInitialPrompt = '',
+  }) {
+    if (!isAskMode ||
+        entryAtomId.isNotEmpty ||
+        entryRoomId.isNotEmpty ||
+        entryInitialPrompt.isNotEmpty) {
+      return false;
+    }
+    if (!Get.isRegistered<CategoryService>()) return false;
+    final categories = Get.find<CategoryService>();
+    if (!categories.hasLoaded.value) return false;
+    if (entryMoleculeId.isNotEmpty) {
+      final molecule = categories.byId(entryMoleculeId);
+      if (molecule != null && molecule.atomsCount <= 0) {
+        return true;
+      }
+    }
+    return !hasWorkspaceAtoms();
+  }
+
   @override
   void onReady() {
     super.onReady();
+    if (isWorkspaceEmptyLocked.value) return;
     loadRooms();
     loadHistory();
   }

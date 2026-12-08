@@ -32,97 +32,90 @@ class AppToneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final accent = _accentColor(context);
-    // Keep the text clear of the trailing widget, which is centred on the
-    // right edge no matter how tall the row gets.
-    final trailingGutter = trailing == null
-        ? 0.0
-        : Design.spacing.iconMedium + Design.spacing.sm;
+    final badgeFill = Color.alphaBlend(
+      accent.withValues(alpha: colors.isDark ? 0.22 : 0.12),
+      colors.neumo,
+    );
 
     return AppCard(
       onTap: onTap,
       padding: padding ?? EdgeInsets.all(Design.spacing.md),
       borderRadius: Design.spacing.radiusLarge,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (eyebrow != null) ...[
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: Design.spacing.sm,
-                vertical: 4,
+                vertical: Design.spacing.xs,
               ),
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
+                color: badgeFill,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 eyebrow!,
                 style: context.typo.caption.copyWith(
-                  color: accent,
+                  color: tone == EAppToneCardTone.neutral
+                      ? colors.textPrimary
+                      : accent,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             SizedBox(height: Design.spacing.md),
           ],
-          Stack(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (leadingIcon != null) ...[
-                    Container(
-                      height: 48,
-                      width: 48,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(
-                          Design.spacing.radiusLarge,
-                        ),
-                      ),
-                      child: Icon(
-                        leadingIcon,
-                        color: accent,
-                        size: Design.spacing.iconLarge,
-                      ),
-                    ),
-                    SizedBox(width: Design.spacing.md),
-                  ],
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(right: trailingGutter),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: context.typo.labelLarge.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (subtitle != null) ...[
-                            SizedBox(height: Design.spacing.xs),
-                            Text(
-                              subtitle!,
-                              style: context.typo.bodySmall.copyWith(
-                                color: colors.textSecondary,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+              if (leadingIcon != null) ...[
+                Container(
+                  height: 48,
+                  width: 48,
+                  decoration: BoxDecoration(
+                    color: badgeFill,
+                    borderRadius: BorderRadius.circular(
+                      Design.spacing.radiusLarge,
                     ),
                   ),
-                ],
-              ),
-              if (trailing != null)
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: trailing,
+                  child: Icon(
+                    leadingIcon,
+                    color: accent,
+                    size: Design.spacing.iconLarge,
                   ),
                 ),
+                SizedBox(width: Design.spacing.md),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: context.typo.labelLarge.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      SizedBox(height: Design.spacing.xs),
+                      Text(
+                        subtitle!,
+                        style: context.typo.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                SizedBox(width: Design.spacing.sm),
+                trailing!,
+              ],
             ],
           ),
           if (footer != null) ...[SizedBox(height: Design.spacing.md), footer!],

@@ -22,14 +22,26 @@ class FeedbackPage extends GetView<FeedbackController> {
       showBackButton: true,
       showTimeZone: false,
       title: AppLocales.feedback.title.tr,
+      padding: EdgeInsets.zero,
       child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.lg,
-          vertical: Design.spacing.lg,
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.md,
+          Design.spacing.screenPadding,
+          Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              AppLocales.feedback.description.tr,
+              style: context.typo.bodyMedium.copyWith(
+                color: context.colors.textSecondary,
+                height: 1.45,
+              ),
+            ),
+            SizedBox(height: Design.spacing.lg),
+
             // Rating Slider Bar (1 to 10)
             Obx(
               () => AppRatingSlider(
@@ -56,15 +68,13 @@ class FeedbackPage extends GetView<FeedbackController> {
 
             // Submit Button
             Obx(
-              () => SizedBox(
-                width: double.infinity,
-                child: controller.isSubmitting.value
-                    ? const Center(child: AppLoading())
-                    : AppButton(
-                        text: AppLocales.feedback.submit.tr,
-                        onPressed: () => controller.submitFeedback(),
-                      ),
-              ),
+              () => controller.isSubmitting.value
+                  ? const Center(child: AppLoading())
+                  : AppButton(
+                      isExpanded: true,
+                      text: AppLocales.feedback.submit.tr,
+                      onPressed: () => controller.submitFeedback(),
+                    ),
             ),
           ],
         ),

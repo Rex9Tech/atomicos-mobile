@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 
@@ -18,25 +18,25 @@ class LiveActivityPage extends GetView<LiveActivityController> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmDiscard(context);
-      },
-      child: Obx(
-        () => AppPage(
-          backgroundColor: colors.background,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              _buildHeader(context),
-              Expanded(child: _buildSheet(context)),
-              _buildRecordingBar(context),
-            ],
-          ),
+    return Obx(() {
+      final hasSession =
+          controller.isRecording.value ||
+          (controller.recordingId.value ?? '').isNotEmpty;
+      return AppPage(
+        backgroundColor: colors.background,
+        padding: EdgeInsets.zero,
+        onBackPressed: controller.isFinishing.value || hasSession
+            ? () => _confirmDiscard(context)
+            : null,
+        child: Column(
+          children: [
+            _buildHeader(context),
+            Expanded(child: _buildSheet(context)),
+            _buildRecordingBar(context),
+          ],
         ),
-      ),
-    );
+      );
+    });
   }
 
   /// Guards the close button / system Back so the user can exit and discard
@@ -120,7 +120,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
           ),
           SizedBox(width: Design.spacing.sm),
           Text(
-            'AtomicOS',
+            AppConfig.appName,
             style: context.typo.labelLarge.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -389,7 +389,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
         Design.spacing.screenPadding,
         Design.spacing.md,
         Design.spacing.screenPadding,
-        Design.spacing.lg,
+        Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
       ),
       child: AppGlassCard(
         padding: EdgeInsets.symmetric(
@@ -397,7 +397,6 @@ class LiveActivityPage extends GetView<LiveActivityController> {
           vertical: Design.spacing.sm,
         ),
         radius: 999,
-        blur: 22,
         child: Row(
           children: [
             _PulsingRecordDot(active: controller.isRecording.value),
@@ -525,160 +524,62 @@ class _CaptionsOffPanel extends StatelessWidget {
         horizontal: Design.spacing.lg,
         vertical: Design.spacing.xl,
       ),
-      child: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        child: Center(
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 270),
-            child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppNeumoSurface(
-                circle: true,
-                soft: true,
-                width: 56,
-                height: 56,
-                padding: EdgeInsets.zero,
-                child: Center(
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Design.icons.captions,
-                      size: 22,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: Design.spacing.md),
-              Text(
-                AppLocales.recording.captionsOff.tr,
-                textAlign: TextAlign.center,
-                style: context.typo.bodyMedium.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.5,
-                ),
-              ),
-              SizedBox(height: Design.spacing.lg),
-              _EnableLiveTranscriptButton(
-                label: AppLocales.recording.captionsTurnOn.tr,
-                onTap: onEnable,
-              ),
-            ],
-          ),
-        ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Tactile neumorphic green pill CTA to turn live captions on from the
-/// recording sheet.
-class _EnableLiveTranscriptButton extends StatefulWidget {
-  const _EnableLiveTranscriptButton({
-    required this.label,
-    required this.onTap,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  State<_EnableLiveTranscriptButton> createState() =>
-      _EnableLiveTranscriptButtonState();
-}
-
-class _EnableLiveTranscriptButtonState
-    extends State<_EnableLiveTranscriptButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        HapticFeedback.lightImpact();
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.lg,
-            vertical: Design.spacing.sm + 4,
-          ),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(colors.primary, Colors.white, 0.14)!,
-                colors.primary,
-                Color.lerp(colors.primary, Colors.black, 0.08)!,
-              ],
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : 0,
             ),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.28),
-              width: 1,
-            ),
-            boxShadow: _pressed
-                ? [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.24),
-                      offset: const Offset(0, 2),
-                      blurRadius: 6,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 270),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppNeumoSurface(
+                      circle: true,
+                      soft: true,
+                      width: 56,
+                      height: 56,
+                      padding: EdgeInsets.zero,
+                      child: Center(
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: colors.neumoTinted,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Design.icons.captions,
+                            size: 22,
+                            color: colors.primary,
+                          ),
+                        ),
+                      ),
                     ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.36),
-                      offset: const Offset(0, 6),
-                      blurRadius: 14,
-                      spreadRadius: -2,
+                    SizedBox(height: Design.spacing.md),
+                    Text(
+                      AppLocales.recording.captionsOff.tr,
+                      textAlign: TextAlign.center,
+                      style: context.typo.bodyMedium.copyWith(
+                        color: colors.textSecondary,
+                        height: 1.5,
+                      ),
                     ),
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      offset: const Offset(-2, -2),
-                      blurRadius: 6,
+                    SizedBox(height: Design.spacing.lg),
+                    AppButton(
+                      icon: Design.icons.captionsActive,
+                      text: AppLocales.recording.captionsTurnOn.tr,
+                      onPressed: onEnable,
                     ),
                   ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Design.icons.captionsActive,
-                size: 18,
-                color: colors.onPrimary,
-              ),
-              SizedBox(width: Design.spacing.xs + 2),
-              Flexible(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.typo.labelLarge.copyWith(
-                    color: colors.onPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -768,30 +669,30 @@ class _EndPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return GestureDetector(
       onTap: loading ? null : onTap,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 36),
         padding: EdgeInsets.symmetric(
           horizontal: Design.spacing.md,
           vertical: Design.spacing.sm,
         ),
         decoration: BoxDecoration(
-          color: context.colors.error,
+          color: colors.error,
           borderRadius: BorderRadius.circular(999),
         ),
+        alignment: Alignment.center,
         child: loading
-            ? const SizedBox(
-                height: 14,
-                width: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
+            ? AppLoading(
+                size: LoadingSize.small,
+                color: colors.onError,
+                strokeWidth: 2,
               )
             : Text(
                 AppLocales.recording.end.tr,
                 style: context.typo.labelMedium.copyWith(
-                  color: Colors.white,
+                  color: colors.onError,
                   fontWeight: FontWeight.w700,
                 ),
               ),

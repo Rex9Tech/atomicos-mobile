@@ -116,7 +116,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final cta = find.textContaining('Allow Device Calendar access');
+    final cta = find.textContaining('Connect Device Calendar');
     expect(cta, findsOneWidget);
 
     await tester.tap(cta);
@@ -161,5 +161,52 @@ void main() {
 
     await tester.tap(find.text('Previous'));
     expect(switched, 'previous');
+  });
+
+  testWidgets('upcoming hides Prep when no previous meeting history and shows it when history exists', (
+    tester,
+  ) async {
+    final start = DateTime.now().add(const Duration(hours: 2));
+    final upcoming = [
+      {
+        'id': 'e1',
+        'title': 'Product sync',
+        'start': start.toIso8601String(),
+      },
+    ];
+
+    await tester.pumpWidget(
+      _wrap(
+        MeetingsBlock(
+          mode: 'upcoming',
+          onModeChanged: (_) {},
+          calendarConnected: true,
+          upcoming: upcoming,
+          previous: const [],
+          hasMeetingHistory: false,
+          onSeeAll: () {},
+          onConnect: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Prep'), findsNothing);
+
+    await tester.pumpWidget(
+      _wrap(
+        MeetingsBlock(
+          mode: 'upcoming',
+          onModeChanged: (_) {},
+          calendarConnected: true,
+          upcoming: upcoming,
+          previous: const [],
+          hasMeetingHistory: true,
+          onSeeAll: () {},
+          onConnect: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Prep'), findsOneWidget);
   });
 }

@@ -103,71 +103,90 @@ class AppDropdown<T> extends StatelessWidget {
     final colors = context.colors;
     final hasError = error != null && error!.isNotEmpty;
 
-    final dropdownWidget = Container(
+    final dropdownWidget = AppNeumoSurface(
+      depth: ENeumoDepth.inset,
+      soft: true,
       height: _height,
       padding: _padding,
-      decoration: BoxDecoration(
-        color: enabled ? colors.surface : colors.surface.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-        border: Border.all(
-          color: hasError ? colors.error : colors.border,
-          width: 1.0,
-        ),
-      ),
+      radius: Design.spacing.radiusMedium,
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: fullWidth,
-          isDense: size == AppDropdownSize.small,
-          icon: Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: size == AppDropdownSize.small ? 18 : 22,
-            color: enabled ? colors.textMuted : colors.border,
-          ),
-          hint: hint != null
-              ? Text(
-                  hint!,
-                  style: _textStyle(context).copyWith(color: colors.textMuted),
-                )
-              : null,
-          dropdownColor: colors.surface,
-          borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-          style: _textStyle(context).copyWith(
-            color: enabled ? colors.textPrimary : colors.textMuted,
-          ),
-          items: options.map((opt) {
-            return DropdownMenuItem<T>(
-              value: opt.value,
-              enabled: enabled && !opt.disabled,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (opt.icon != null) ...[
-                    Icon(
-                      opt.icon,
-                      size: size == AppDropdownSize.small ? 16 : 18,
-                      color: opt.disabled
-                          ? colors.textMuted
-                          : (value == opt.value ? colors.primary : colors.textPrimary),
+        child: Row(
+          mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            if (prefixIcon != null) ...[
+              prefixIcon!,
+              SizedBox(width: Design.spacing.sm),
+            ],
+            Expanded(
+              flex: fullWidth ? 1 : 0,
+              child: DropdownButton<T>(
+                value: value,
+                isExpanded: fullWidth,
+                isDense: size == AppDropdownSize.small,
+                icon: Icon(
+                  Design.icons.chevronDown,
+                  size: size == AppDropdownSize.small ? 18 : 22,
+                  color: enabled ? colors.textMuted : colors.border,
+                ),
+                hint: hint != null
+                    ? Text(
+                        hint!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _textStyle(context).copyWith(
+                          color: colors.textMuted,
+                        ),
+                      )
+                    : null,
+                dropdownColor: colors.neumo,
+                borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+                style: _textStyle(context).copyWith(
+                  color: enabled ? colors.textPrimary : colors.textMuted,
+                ),
+                items: options.map((opt) {
+                  return DropdownMenuItem<T>(
+                    value: opt.value,
+                    enabled: enabled && !opt.disabled,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (opt.icon != null) ...[
+                          Icon(
+                            opt.icon,
+                            size: size == AppDropdownSize.small ? 16 : 18,
+                            color: opt.disabled
+                                ? colors.textMuted
+                                : (value == opt.value
+                                      ? colors.primary
+                                      : colors.textPrimary),
+                          ),
+                          SizedBox(width: Design.spacing.xs),
+                        ],
+                        Flexible(
+                          child: Text(
+                            opt.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _textStyle(context).copyWith(
+                              color: opt.disabled
+                                  ? colors.textMuted
+                                  : (value == opt.value
+                                        ? colors.primary
+                                        : colors.textPrimary),
+                              fontWeight: value == opt.value
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(width: Design.spacing.xs),
-                  ],
-                  Text(
-                    opt.label,
-                    style: _textStyle(context).copyWith(
-                      color: opt.disabled
-                          ? colors.textMuted
-                          : (value == opt.value ? colors.primary : colors.textPrimary),
-                      fontWeight: value == opt.value
-                          ? FontWeight.w600
-                          : FontWeight.normal,
-                    ),
-                  ),
-                ],
+                  );
+                }).toList(),
+                onChanged: enabled ? onChanged : null,
               ),
-            );
-          }).toList(),
-          onChanged: enabled ? onChanged : null,
+            ),
+          ],
         ),
       ),
     );

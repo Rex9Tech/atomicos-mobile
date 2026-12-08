@@ -16,9 +16,15 @@ class SignInPasswordPage extends GetView<AuthController> {
       showTimeZone: false,
       title: AppLocales.auth.signInPasscode.title.tr,
       showBackButton: true,
+      padding: EdgeInsets.zero,
       child: Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: Design.spacing.lg),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.xl,
+            Design.spacing.screenPadding,
+            Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -89,12 +95,15 @@ class SignInPasswordPage extends GetView<AuthController> {
               SizedBox(height: Design.spacing.xxxl),
               Obx(
                 () => AppButton(
+                  isExpanded: true,
                   text: controller.cooldownSecondsLeft.value > 0
                       ? AppLocales.auth.signInPasscode.tryAgainIn.trParams({
                           'seconds': '${controller.cooldownSecondsLeft.value}',
                         })
                       : AppLocales.auth.signInPasscode.title.tr,
-                  onPressed: () => controller.signIn(),
+                  onPressed: controller.cooldownSecondsLeft.value > 0
+                      ? null
+                      : () => controller.signIn(),
                 ),
               ),
 

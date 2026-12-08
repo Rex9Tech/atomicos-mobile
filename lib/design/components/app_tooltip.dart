@@ -33,9 +33,9 @@ class AppTooltip extends StatelessWidget {
       message: text,
       triggerMode: TooltipTriggerMode.tap,
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: colors.neumo,
         borderRadius: BorderRadius.circular(Design.spacing.radiusSmall),
-        border: Border.all(color: colors.border),
+        boxShadow: colors.neumoShadowSoft,
       ),
       textStyle: context.typo.caption.copyWith(color: colors.textPrimary),
       child:

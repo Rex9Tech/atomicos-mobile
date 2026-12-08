@@ -192,7 +192,7 @@ class _AudioLyricsViewState extends State<AudioLyricsView> {
             if (cues.length <= 250) {
               return SingleChildScrollView(
                 controller: _scrollController,
-                clipBehavior: Clip.none,
+                clipBehavior: Clip.hardEdge,
                 padding: padding,
                 child: Column(
                   children: [
@@ -206,7 +206,7 @@ class _AudioLyricsViewState extends State<AudioLyricsView> {
             return ListView.builder(
               controller: _scrollController,
               scrollCacheExtent: const ScrollCacheExtent.pixels(1500),
-              clipBehavior: Clip.none,
+              clipBehavior: Clip.hardEdge,
               padding: padding,
               itemCount: cues.length,
               itemBuilder: (context, index) => buildCueItem(index, cues[index]),

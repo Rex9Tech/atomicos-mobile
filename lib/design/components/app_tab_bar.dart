@@ -96,7 +96,7 @@ class _AppTabSegment<T> extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: Design.timers.short,
         padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
         decoration: BoxDecoration(
           color: isActive
@@ -124,9 +124,12 @@ class _AppTabSegment<T> extends StatelessWidget {
               ),
             ),
             if (hasBadge) ...[
-              const SizedBox(width: 3),
+              SizedBox(width: Design.spacing.xs),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                padding: EdgeInsets.symmetric(
+                  horizontal: Design.spacing.xs,
+                  vertical: 1,
+                ),
                 decoration: BoxDecoration(
                   color: colors.primary,
                   borderRadius: BorderRadius.circular(
@@ -136,9 +139,9 @@ class _AppTabSegment<T> extends StatelessWidget {
                 child: Text(
                   badgeCount > 99 ? '99+' : '$badgeCount',
                   maxLines: 1,
-                  style: typo.caption.copyWith(
+                  style: typo.labelMedium.copyWith(
                     color: colors.onPrimary,
-                    fontSize: 9,
+                    fontSize: AppFontSizes.labelSmall,
                     fontWeight: FontWeight.w700,
                     height: 1.15,
                   ),

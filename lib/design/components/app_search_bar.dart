@@ -1,6 +1,7 @@
 // lib/design/components/app_search_bar.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 
 /// Reusable search input and filter bar component.
@@ -92,6 +93,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _controller.removeListener(_onTextChanged);
     if (widget.searchController == null) {
       _controller.dispose();
     }
@@ -130,8 +132,8 @@ class _AppSearchBarState extends State<AppSearchBar> {
                 controller: _controller,
                 hint: widget.hint,
                 prefixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 20,
+                  Design.icons.search,
+                  size: Design.spacing.iconMedium,
                   color: colors.textMuted,
                 ),
                 suffixIcon: widget.isSearching
@@ -143,14 +145,11 @@ class _AppSearchBarState extends State<AppSearchBar> {
                         ),
                       )
                     : _controller.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: colors.textMuted,
-                        ),
+                    ? AppButton(
+                        type: EButtonType.icon,
+                        icon: Design.icons.close,
+                        color: colors.textMuted,
                         onPressed: _clearSearch,
-                        splashRadius: 16,
                       )
                     : null,
               ),
@@ -185,30 +184,19 @@ class _AppSearchBarState extends State<AppSearchBar> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          height: 48,
-          width: 48,
-          decoration: BoxDecoration(
-            color: hasActive
-                ? colors.primary.withValues(alpha: 0.12)
-                : colors.surface,
-            borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-            border: Border.all(
-              color: hasActive ? colors.primary : colors.border,
-            ),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-              onTap: widget.onFilterTap,
-              child: Center(
-                child: Icon(
-                  Icons.tune_rounded,
-                  size: 20,
-                  color: hasActive ? colors.primary : colors.textPrimary,
-                ),
-              ),
+        AppNeumoPressable(
+          onTap: widget.onFilterTap,
+          soft: true,
+          width: Design.spacing.buttonHeight,
+          height: Design.spacing.buttonHeight,
+          padding: EdgeInsets.zero,
+          radius: Design.spacing.radiusMedium,
+          color: hasActive ? colors.neumoTinted : null,
+          child: Center(
+            child: Icon(
+              Design.icons.filter,
+              size: Design.spacing.iconMedium,
+              color: hasActive ? colors.primary : colors.textPrimary,
             ),
           ),
         ),
@@ -225,9 +213,8 @@ class _AppSearchBarState extends State<AppSearchBar> {
               constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
               child: Text(
                 '${widget.activeFilterCount}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
+                style: context.typo.caption.copyWith(
+                  color: colors.onPrimary,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,

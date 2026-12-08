@@ -73,7 +73,6 @@ class VideoPlaylistPanel extends StatelessWidget {
                       isCurrent: isCurrent,
                       isPlaying: isPlaying,
                       isLoading: isLoading,
-                      showLoadingTrailing: false,
                       downloadState: downloadState,
                       downloadProgress: downloadProgress,
                       onDownloadTap: () => onDownloadTap(item),

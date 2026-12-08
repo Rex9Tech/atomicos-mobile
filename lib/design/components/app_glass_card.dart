@@ -10,7 +10,6 @@ class AppGlassCard extends StatelessWidget {
     required this.child,
     this.padding,
     this.radius,
-    this.blur = 18, // kept for API compatibility; unused in soft UI
     this.onTap,
     this.color,
     this.borderColor,
@@ -21,7 +20,6 @@ class AppGlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
   final double? radius;
-  final double blur;
   final VoidCallback? onTap;
   final Color? color;
   final Color? borderColor;
@@ -32,8 +30,6 @@ class AppGlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = radius ?? Design.spacing.radiusXLarge;
     final colors = context.colors;
-    // Custom color/shadow still count as raised soft-UI unless a hairline
-    // border is supplied.
     final useNeumo = borderColor == null && shadow == null;
 
     final content = useNeumo
@@ -61,6 +57,10 @@ class AppGlassCard extends StatelessWidget {
 
     return onTap == null
         ? content
-        : GestureDetector(onTap: onTap, child: content);
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: content,
+          );
   }
 }

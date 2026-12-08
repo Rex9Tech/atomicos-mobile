@@ -43,8 +43,8 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Ask your AI anything'), findsOneWidget);
-    expect(find.text('Record your first meeting'), findsOneWidget);
-    expect(find.text('Write a quick note'), findsOneWidget);
+    expect(find.text('Record Your First Meeting'), findsOneWidget);
+    expect(find.text('Write a Quick Note'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();

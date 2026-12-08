@@ -62,8 +62,11 @@ class _AppNeumoPressableState extends State<AppNeumoPressable> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    final activeDepth = (_pressed && enabled && widget.depth == ENeumoDepth.raised)
+        ? ENeumoDepth.inset
+        : widget.depth;
     final surface = AppNeumoSurface(
-      depth: widget.depth,
+      depth: activeDepth,
       radius: widget.radius,
       circle: widget.circle,
       padding: widget.padding,
@@ -72,7 +75,9 @@ class _AppNeumoPressableState extends State<AppNeumoPressable> {
       width: widget.width,
       height: widget.height,
       soft: widget.soft,
-      child: widget.child,
+      child: enabled
+          ? widget.child
+          : Opacity(opacity: 0.55, child: widget.child),
     );
 
     return Semantics(
@@ -86,7 +91,7 @@ class _AppNeumoPressableState extends State<AppNeumoPressable> {
         behavior: HitTestBehavior.opaque,
         child: AnimatedScale(
           scale: _pressed ? 0.96 : 1.0,
-          duration: const Duration(milliseconds: 110),
+          duration: Design.timers.short,
           curve: Curves.easeOutCubic,
           child: surface,
         ),

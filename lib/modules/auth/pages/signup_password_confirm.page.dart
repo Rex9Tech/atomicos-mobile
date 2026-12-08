@@ -15,9 +15,15 @@ class SignUpPasswordConfirmPage extends GetView<AuthController> {
       showTimeZone: false,
       title: AppLocales.auth.signUpPasscodeConfirm.title.tr,
       showBackButton: true,
+      padding: EdgeInsets.zero,
       child: Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: Design.spacing.lg),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.xl,
+            Design.spacing.screenPadding,
+            Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -35,11 +41,6 @@ class SignUpPasswordConfirmPage extends GetView<AuthController> {
               ),
               SizedBox(height: Design.spacing.xxxl),
 
-              Text(
-                AppLocales.auth.signUpPasscodeConfirm.heading.tr,
-                style: context.typo.labelMedium,
-              ),
-              SizedBox(height: Design.spacing.sm),
               AppPasswordField(
                 pinController: controller.signupConfirmPin,
                 onChanged: (value) => controller.confirmPassword.value = value,
@@ -48,6 +49,7 @@ class SignUpPasswordConfirmPage extends GetView<AuthController> {
 
               SizedBox(height: Design.spacing.xxxl),
               AppButton(
+                isExpanded: true,
                 text: AppLocales.auth.signUpPasscodeConfirm.confirm.tr,
                 onPressed: controller.handleConfirmPassword,
               ),

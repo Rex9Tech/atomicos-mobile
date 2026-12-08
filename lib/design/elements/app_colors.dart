@@ -56,26 +56,27 @@ class AppDayColors {
 class AppNightColors {
   const AppNightColors();
 
-  // Soft-UI dark base: lifted from near-black so the dual shadows have room.
+  // Soft-UI dark base: lifted slate so dual shadows and surfaces share one
+  // cohesive palette across sheets, dialogs, and cards.
   Color get background => const Color(0xFF2F3642);
-  Color get surface => const Color(0xFF10231A);
-  Color get card => const Color(0xFF13261A);
-  Color get border => const Color(0xFF23412E);
-  Color get divider => const Color(0xFF193222);
+  Color get surface => const Color(0xFF282E39);
+  Color get card => const Color(0xFF353D4B);
+  Color get border => const Color(0xFF424B5B);
+  Color get divider => const Color(0xFF3B4352);
   Color get textPrimary => const Color(0xFFFFFFFF);
-  Color get textSecondary => const Color(0xFFD7E8DC);
-  Color get textMuted => const Color(0xFF98B5A0);
+  Color get textSecondary => const Color(0xFFC9D2DF);
+  Color get textMuted => const Color(0xFF8E99AA);
 }
 
 class AppGlassColors {
   const AppGlassColors();
 
-  Color get nav => const Color(0xBF08130D);
-  Color get card => const Color(0x61112518);
-  Color get cardHover => const Color(0x8C163222);
-  Color get form => const Color(0xA60D1E14);
-  Color get project => const Color(0x8C09150F);
-  Color get border => const Color(0x3822C55E);
+  Color get nav => const Color(0xBF242934);
+  Color get card => const Color(0x7A282E39);
+  Color get cardHover => const Color(0xA6353D4B);
+  Color get form => const Color(0xB3282E39);
+  Color get project => const Color(0x99242934);
+  Color get border => const Color(0x47424B5B);
   Color get borderHover => const Color(0x8C22C55E);
   Color get tag => const Color(0xA622C55E);
   Color get tagBg => const Color(0x1422C55E);

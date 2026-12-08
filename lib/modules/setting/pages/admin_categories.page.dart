@@ -76,12 +76,18 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
     return AppPage(
       title: AppLocales.category.title.tr,
       showBackButton: true,
-      child: Padding(
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppGlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.md,
+              Design.spacing.screenPadding,
+              0,
+            ),
+            child: AppGlassCard(
               radius: Design.spacing.radiusLarge,
               padding: EdgeInsets.all(Design.spacing.lg),
               child: Column(
@@ -107,22 +113,31 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                 ],
               ),
             ),
-            SizedBox(height: Design.spacing.xl),
+          ),
+          SizedBox(height: Design.spacing.md),
             Expanded(
               child: Obx(() {
                 final categories = _categories.categories;
                 if (categories.isEmpty) {
                   return Center(
-                    child: Text(
-                      AppLocales.category.empty.tr,
-                      style: context.typo.bodyMedium.copyWith(
-                        color: colors.textMuted,
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(Design.spacing.screenPadding),
+                      child: AppEmptyState(
+                        icon: Design.icons.category,
+                        title: AppLocales.home.noMolecules.tr,
+                        subtitle: AppLocales.category.empty.tr,
                       ),
                     ),
                   );
                 }
 
                 return ListView.separated(
+                  padding: EdgeInsets.fromLTRB(
+                    Design.spacing.screenPadding,
+                    Design.spacing.lg + Design.spacing.xs,
+                    Design.spacing.screenPadding,
+                    Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+                  ),
                   itemCount: categories.length,
                   separatorBuilder: (_, index) =>
                       SizedBox(height: Design.spacing.md),
@@ -153,16 +168,11 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                               ),
                             ),
                           ),
-                          GestureDetector(
-                            onTap: () => _delete(category),
-                            child: Padding(
-                              padding: EdgeInsets.all(Design.spacing.xs),
-                              child: Icon(
-                                Design.icons.delete,
-                                size: Design.spacing.iconSmall,
-                                color: colors.error,
-                              ),
-                            ),
+                          AppButton(
+                            type: EButtonType.icon,
+                            icon: Design.icons.delete,
+                            color: colors.error,
+                            onPressed: () => _delete(category),
                           ),
                         ],
                       ),
@@ -172,7 +182,6 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
               }),
             ),
           ],
-        ),
       ),
     );
   }

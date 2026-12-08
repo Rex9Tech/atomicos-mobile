@@ -42,94 +42,117 @@ class AuthPage extends GetView<AuthController> {
                 ),
               ),
             ),
-            PopupMenuButton<String>(
-              icon: buildFlagIcon(context),
-              onSelected: settingsController.changeLocale,
-              itemBuilder: (context) => settingsController.supportedLocales
-                  .map(
-                    (entry) => PopupMenuItem<String>(
-                      value: entry.key,
-                      child: Obx(
-                        () => Row(
-                          children: [
-                            buildFlagIcon(context, locale: entry.key),
-                            SizedBox(width: Design.spacing.sm),
-                            Text(entry.value),
-                            if (settingsController.isLocale(entry.key))
-                              Icon(
-                                Design.icons.check,
-                                size: Design.spacing.iconSmall,
-                              ),
-                          ],
+            Obx(
+              () => PopupMenuButton<String>(
+                icon: buildFlagIcon(context),
+                onSelected: settingsController.changeLocale,
+                itemBuilder: (context) => settingsController.supportedLocales
+                    .map(
+                      (entry) => PopupMenuItem<String>(
+                        value: entry.key,
+                        child: Obx(
+                          () => Row(
+                            children: [
+                              buildFlagIcon(context, locale: entry.key),
+                              SizedBox(width: Design.spacing.sm),
+                              Text(entry.value),
+                              if (settingsController.isLocale(entry.key))
+                                Icon(
+                                  Design.icons.check,
+                                  size: Design.spacing.iconSmall,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+              ),
             ),
           ],
         ),
       ],
-      child: Column(
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  AppLocales.auth.initial.title.tr,
-                  style: context.typo.headline1,
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: Design.spacing.md),
-                Text(
-                  AppLocales.auth.initial.subtitle.tr,
-                  style: context.typo.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: Design.spacing.xxxl),
-                AppButton(
-                  text: AppLocales.auth.initial.continueWithGoogle.tr,
-                  onPressed: controller.signInWithGoogle,
-                  type: EButtonType.google,
-                ),
-                SizedBox(height: Design.spacing.xl),
-                Row(
-                  children: [
-                    Expanded(child: Divider(color: context.colors.divider)),
-                    Padding(
-                      padding: Design.spacing.paddingSymmetric(
-                        h: Design.spacing.lg,
-                      ),
-                      child: Text(
-                        AppLocales.auth.initial.or.tr,
-                        style: context.typo.bodyMedium,
-                      ),
-                    ),
-                    Expanded(child: Divider(color: context.colors.divider)),
-                  ],
-                ),
-                SizedBox(height: Design.spacing.xl),
-                Obx(
-                  () => AppInputField(
-                    label: AppLocales.auth.shared.emailLabel.tr,
-                    hint: AppLocales.auth.shared.emailHint.tr,
-                    helper: AppLocales.auth.initial.emailHelper.tr,
-                    error: controller.emailError.value,
-                    keyboardType: TextInputType.emailAddress,
-                    onChanged: (value) => controller.email.value = value,
-                  ),
-                ),
-                SizedBox(height: Design.spacing.xl),
-                AppButton(
-                  text: AppLocales.auth.shared.continueButton.tr,
-                  onPressed: controller.handleContinue,
-                  type: EButtonType.primary,
-                ),
-              ],
+      padding: EdgeInsets.zero,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final bottomInset =
+              Design.spacing.xl + MediaQuery.paddingOf(context).bottom;
+          final minHeight =
+              (constraints.maxHeight - Design.spacing.lg - bottomInset).clamp(
+                0.0,
+                double.infinity,
+              );
+          return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.lg,
+              Design.spacing.screenPadding,
+              bottomInset,
             ),
-          ),
-        ],
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    AppLocales.auth.initial.title.tr,
+                    style: context.typo.headline1,
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: Design.spacing.md),
+                  Text(
+                    AppLocales.auth.initial.subtitle.tr,
+                    style: context.typo.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: Design.spacing.xxxl),
+                  AppButton(
+                    isExpanded: true,
+                    text: AppLocales.auth.initial.continueWithGoogle.tr,
+                    onPressed: controller.signInWithGoogle,
+                    type: EButtonType.google,
+                  ),
+                  SizedBox(height: Design.spacing.xl),
+                  Row(
+                    children: [
+                      Expanded(child: Divider(color: context.colors.divider)),
+                      Padding(
+                        padding: Design.spacing.paddingSymmetric(
+                          h: Design.spacing.lg,
+                        ),
+                        child: Text(
+                          AppLocales.auth.initial.or.tr,
+                          style: context.typo.bodyMedium,
+                        ),
+                      ),
+                      Expanded(child: Divider(color: context.colors.divider)),
+                    ],
+                  ),
+                  SizedBox(height: Design.spacing.xl),
+                  Obx(
+                    () => AppInputField(
+                      label: AppLocales.auth.shared.emailLabel.tr,
+                      hint: AppLocales.auth.shared.emailHint.tr,
+                      helper: AppLocales.auth.initial.emailHelper.tr,
+                      error: controller.emailError.value,
+                      keyboardType: TextInputType.emailAddress,
+                      onChanged: (value) => controller.email.value = value,
+                    ),
+                  ),
+                  SizedBox(height: Design.spacing.xl),
+                  AppButton(
+                    isExpanded: true,
+                    text: AppLocales.auth.shared.continueButton.tr,
+                    onPressed: controller.handleContinue,
+                    type: EButtonType.primary,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

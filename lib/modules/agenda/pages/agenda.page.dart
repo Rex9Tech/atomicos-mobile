@@ -8,6 +8,7 @@ import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../ai/helpers/ask_with_neuron.helper.dart';
 import '../../home/widgets/meetings_block.dart';
 import '../controllers/agenda.controller.dart';
 
@@ -55,50 +56,37 @@ class AgendaPage extends GetView<AgendaController> {
                 return const AppSkeletonList(itemCount: 4, itemHeight: 72);
               }
               if (rows.isEmpty) {
-                if (mode != 'previous' && !controller.calendarConnected.value) {
-                  rows.add(
-                    Padding(
-                      padding: EdgeInsets.only(top: Design.spacing.md),
-                      child: AppNeumoPressable(
-                        onTap: controller.connectDeviceCalendar,
-                        padding: EdgeInsets.all(Design.spacing.md),
-                        radius: Design.spacing.radiusMedium,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                AppLocales.home.connectForMeetings.tr,
-                                style: context.typo.bodySmall.copyWith(
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Design.icons.rightArrow,
-                              size: Design.spacing.iconSmall,
-                              color: colors.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                } else {
-                  rows.add(
-                    Padding(
-                      padding: EdgeInsets.only(top: Design.spacing.xl),
-                      child: Text(
-                        mode == 'previous'
-                            ? AppLocales.home.noPreviousMeetings.tr
-                            : AppLocales.home.noUpcomingMeetings.tr,
-                        textAlign: TextAlign.center,
-                        style: context.typo.bodyMedium.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  );
-                }
+                return Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(Design.spacing.screenPadding),
+                    child: mode != 'previous' && !controller.calendarConnected.value
+                        ? AppEmptyState(
+                            icon: Design.icons.calendar,
+                            title: AppLocales.home.connectForMeetings.tr,
+                            subtitle: AppLocales.home.connectForMeetingsSub.tr,
+                            primaryLabel: AppLocales.home.connectForMeetings.tr,
+                            primaryIcon: Design.icons.calendar,
+                            onPrimaryTap: controller.connectDeviceCalendar,
+                          )
+                        : mode == 'previous'
+                        ? AppEmptyState(
+                            icon: Design.icons.mic,
+                            title: AppLocales.home.noPreviousTitle.tr,
+                            subtitle: AppLocales.home.noPreviousSub.tr,
+                            primaryLabel: AppLocales.home.recordMeeting.tr,
+                            primaryIcon: Design.icons.mic,
+                            onPrimaryTap: AppRoutes.toLiveActivity,
+                          )
+                        : AppEmptyState(
+                            icon: Design.icons.calendar,
+                            title: AppLocales.home.noUpcomingTitle.tr,
+                            subtitle: AppLocales.home.noUpcomingSub.tr,
+                            primaryLabel: AppLocales.home.recordMeeting.tr,
+                            primaryIcon: Design.icons.mic,
+                            onPrimaryTap: AppRoutes.toLiveActivity,
+                          ),
+                  ),
+                );
               }
               return RefreshIndicator(
                 onRefresh: controller.load,
@@ -107,7 +95,7 @@ class AgendaPage extends GetView<AgendaController> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(
                     Design.spacing.screenPadding,
-                    Design.spacing.xs,
+                    Design.spacing.lg + Design.spacing.xs,
                     Design.spacing.screenPadding,
                     Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
                   ),
@@ -122,12 +110,13 @@ class AgendaPage extends GetView<AgendaController> {
   }
 
   void _groupUpcoming(BuildContext context, List<Widget> rows) {
+    final canPrep = controller.previous.isNotEmpty || hasWorkspaceAtoms();
     String? last;
     for (final event in controller.upcoming) {
       final start = parseMeetingTime(event['start']);
       final label = start == null
           ? '--'
-          : _dayLabel(start, DateTime.now());
+          : meetingDateLabel(start, DateTime.now());
       if (label != last) {
         _addHeader(context, rows, label);
         last = label;
@@ -139,30 +128,34 @@ class AgendaPage extends GetView<AgendaController> {
           child: MeetingRow(
             title: event['title']?.toString() ?? '',
             timeLabel: start == null ? '--:--' : meetingTimeLabel(start),
-            trailing: AppNeumoPressable(
-              onTap: () => showPrepBriefSheet(context, event),
-              height: 44,
-              padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
-              radius: Design.spacing.radiusMedium,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Design.icons.sparkles,
-                    size: Design.spacing.iconSmall,
-                    color: context.colors.primary,
-                  ),
-                  SizedBox(width: Design.spacing.xs),
-                  Text(
-                    AppLocales.home.prep.tr,
-                    style: context.typo.labelMedium.copyWith(
-                      color: context.colors.primary,
-                      fontWeight: FontWeight.w700,
+            trailing: canPrep
+                ? AppNeumoPressable(
+                    onTap: () => showPrepBriefSheet(context, event),
+                    height: 44,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
                     ),
-                  ),
-                ],
-              ),
-            ),
+                    radius: Design.spacing.radiusMedium,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Design.icons.sparkles,
+                          size: Design.spacing.iconSmall,
+                          color: context.colors.primary,
+                        ),
+                        SizedBox(width: Design.spacing.xs),
+                        Text(
+                          AppLocales.home.prep.tr,
+                          style: context.typo.labelMedium.copyWith(
+                            color: context.colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : null,
             onTap: () => _openEventLink(link),
           ),
         ),
@@ -191,7 +184,7 @@ class AgendaPage extends GetView<AgendaController> {
           DateTime.tryParse(atom.createdAt)?.toLocal();
       final label = time == null
           ? '--'
-          : _dayLabel(time, DateTime.now());
+          : meetingDateLabel(time, DateTime.now());
       if (label != last) {
         _addHeader(context, rows, label);
         last = label;
@@ -213,16 +206,6 @@ class AgendaPage extends GetView<AgendaController> {
         ),
       );
     }
-  }
-
-  String _dayLabel(DateTime day, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(day.year, day.month, day.day);
-    final diff = target.difference(today).inDays;
-    if (diff == 0) return AppLocales.home.today.tr;
-    if (diff == 1) return AppLocales.home.tomorrow.tr;
-    if (diff == -1) return AppLocales.home.yesterday.tr;
-    return '${day.day}/${day.month}';
   }
 
   void _addHeader(BuildContext context, List<Widget> rows, String label) {

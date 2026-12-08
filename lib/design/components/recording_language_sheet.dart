@@ -79,44 +79,42 @@ class _RecordingLanguageSheet extends StatelessWidget {
             style: context.typo.bodySmall.copyWith(color: colors.textMuted),
           ),
           SizedBox(height: Design.spacing.md),
-          for (final entry in recordingLanguageOptions.entries)
-            Padding(
-              padding: EdgeInsets.only(bottom: Design.spacing.sm),
-              child: AppGlassCard(
-                onTap: () => Get.back(result: entry.key),
-                padding: EdgeInsets.all(Design.spacing.md),
-                radius: Design.spacing.radiusLarge,
-                shadow: entry.key == current
-                    ? <BoxShadow>[
-                        BoxShadow(
-                          color: colors.primary.withValues(alpha: 0.30),
-                          blurRadius: 16,
-                        ),
-                      ]
-                    : null,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        entry.value,
-                        style: context.typo.labelMedium.copyWith(
-                          color: entry.key == current
-                              ? colors.primary
-                              : colors.textPrimary,
-                          fontWeight: FontWeight.w700,
+          for (var i = 0; i < recordingLanguageOptions.length; i++) ...[
+            if (i > 0) SizedBox(height: Design.spacing.sm),
+            Builder(
+              builder: (context) {
+                final entry = recordingLanguageOptions.entries.elementAt(i);
+                final selected = entry.key == current;
+                return AppNeumoPressable(
+                  onTap: () => Get.back(result: entry.key),
+                  padding: EdgeInsets.all(Design.spacing.md),
+                  radius: Design.spacing.radiusLarge,
+                  color: selected ? colors.neumoTinted : null,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.value,
+                          style: context.typo.labelMedium.copyWith(
+                            color: selected
+                                ? colors.primary
+                                : colors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                    if (entry.key == current)
-                      Icon(
-                        Design.icons.check,
-                        size: Design.spacing.iconSmall,
-                        color: colors.primary,
-                      ),
-                  ],
-                ),
-              ),
+                      if (selected)
+                        Icon(
+                          Design.icons.check,
+                          size: Design.spacing.iconSmall,
+                          color: colors.primary,
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
+          ],
         ],
       ),
     );
