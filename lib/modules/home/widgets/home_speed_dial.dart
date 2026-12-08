@@ -122,10 +122,7 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                         animation: _expandAnimation,
                         intervalStart: 0.20,
                         icon: Design.icons.search,
-                        label: AppLocales.search.placeholder.tr.replaceAll(
-                          RegExp(r'\.\.\.$'),
-                          '',
-                        ),
+                        label: AppLocales.search.actionLabel.tr,
                         onTap: () => _trigger(widget.onSearch),
                       ),
                       const SizedBox(height: 12),

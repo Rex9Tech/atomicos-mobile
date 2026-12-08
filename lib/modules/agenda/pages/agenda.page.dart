@@ -139,6 +139,30 @@ class AgendaPage extends GetView<AgendaController> {
           child: MeetingRow(
             title: event['title']?.toString() ?? '',
             timeLabel: start == null ? '--:--' : meetingTimeLabel(start),
+            trailing: AppNeumoPressable(
+              onTap: () => showPrepBriefSheet(context, event),
+              height: 44,
+              padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+              radius: Design.spacing.radiusMedium,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Design.icons.sparkles,
+                    size: Design.spacing.iconSmall,
+                    color: context.colors.primary,
+                  ),
+                  SizedBox(width: Design.spacing.xs),
+                  Text(
+                    AppLocales.home.prep.tr,
+                    style: context.typo.labelMedium.copyWith(
+                      color: context.colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             onTap: () => _openEventLink(link),
           ),
         ),

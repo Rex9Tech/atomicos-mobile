@@ -10,32 +10,8 @@ import '../../home/pages/widgets/atom_card.dart';
 
 /// One molecule: every atom organised into it, plus an entry that hands the
 /// whole molecule (all of its atoms) to the AI.
-class MoleculePage extends StatefulWidget {
+class MoleculePage extends GetView<MoleculeController> {
   const MoleculePage({super.key});
-
-  @override
-  State<MoleculePage> createState() => _MoleculePageState();
-}
-
-class _MoleculePageState extends State<MoleculePage> {
-  late final MoleculeController controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final args = Get.arguments;
-    final map = args is Map ? args : const <String, dynamic>{};
-    controller = MoleculeController(
-      moleculeId: map['molecule_id']?.toString() ?? '',
-      moleculeName: map['molecule_name']?.toString() ?? '',
-    )..onInit();
-  }
-
-  @override
-  void dispose() {
-    controller.onClose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {

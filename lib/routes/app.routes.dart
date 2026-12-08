@@ -22,6 +22,7 @@ import '../modules/profile/profile.dart';
 import '../modules/setting/setting.dart';
 import '../modules/notification/notification.dart';
 import '../modules/permission/permission.dart';
+import '../modules/recap/recap.dart';
 import '../modules/welcome/welcome.dart';
 import '../modules/agenda/agenda.dart';
 import '../modules/splash/splash.dart';
@@ -65,6 +66,7 @@ class AppRoutes {
   static const String mediaPlaylist = '/media-playlist';
   static const String audioPlayer = '/audio-player';
   static const String videoPlayer = '/video-player';
+  static const String recap = '/recap';
 
   // ===== PUBLIC NAVIGATION =====
   static void toSplash() => Get.offAllNamed(splash);
@@ -222,6 +224,8 @@ class AppRoutes {
   }
 
   static void toVideoPlayer() => Get.toNamed(videoPlayer);
+
+  static void toRecap() => Get.toNamed(recap);
 
   /// Resolves and routes an incoming deep link or notification link.
   ///
@@ -457,6 +461,16 @@ class AppRoutes {
     GetPage(
       name: molecule,
       page: () => const MoleculePage(),
+      binding: BindingsBuilder(() {
+        final args = Get.arguments;
+        final map = args is Map ? args : const <String, dynamic>{};
+        Get.put(
+          MoleculeController(
+            moleculeId: map['molecule_id']?.toString() ?? '',
+            moleculeName: map['molecule_name']?.toString() ?? '',
+          ),
+        );
+      }),
       middlewares: [GuardRoutes()],
     ),
     GetPage(
@@ -560,6 +574,14 @@ class AppRoutes {
       page: () => const AgendaPage(),
       binding: BindingsBuilder(() {
         Get.lazyPut<AgendaController>(() => AgendaController());
+      }),
+      middlewares: [GuardRoutes()],
+    ),
+    GetPage(
+      name: recap,
+      page: () => const RecapPage(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<RecapController>(() => RecapController());
       }),
       middlewares: [GuardRoutes()],
     ),

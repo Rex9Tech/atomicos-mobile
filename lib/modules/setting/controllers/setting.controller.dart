@@ -34,7 +34,9 @@ class SettingController extends GetxController {
   IconData get themeIcon =>
       isDarkMode.value ? Design.icons.darkMode : Design.icons.lightMode;
 
-  String get themeLabel => isDarkMode.value ? 'Dark' : 'Light';
+  String get themeLabel => isDarkMode.value
+      ? AppLocales.setting.themeDark.tr
+      : AppLocales.setting.themeLight.tr;
 
   // ===== LOCALE =====
   Locale get locale {
@@ -56,6 +58,7 @@ class SettingController extends GetxController {
     final savedTheme = _storage.getThemeName();
     isDarkMode.value = savedTheme == EThemePreference.dark.name;
     localeCode.value = _storage.getLocaleCode() ?? 'en_US';
+    Get.locale ??= locale;
     meetingAlertsEnabled.value = _storage.getMeetingAlertsEnabled();
     meetingAlertLeadMinutes.value = _storage.getMeetingAlertLeadMinutes();
     _loadAppVersion();

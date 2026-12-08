@@ -266,6 +266,25 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: controller.noteController,
+                        builder: (_, value, _) {
+                          if (value.text.trim().isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: EdgeInsets.only(left: Design.spacing.xs),
+                            child: Container(
+                              width: Design.spacing.sm,
+                              height: Design.spacing.sm,
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                       if (attachmentCount > 0) ...[
                         SizedBox(width: Design.spacing.xs),
                         Container(
@@ -506,10 +525,12 @@ class _CaptionsOffPanel extends StatelessWidget {
         horizontal: Design.spacing.lg,
         vertical: Design.spacing.xl,
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 270),
-          child: Column(
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 270),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               AppNeumoSurface(
@@ -550,6 +571,7 @@ class _CaptionsOffPanel extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

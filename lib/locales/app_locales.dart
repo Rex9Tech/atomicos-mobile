@@ -27,6 +27,7 @@ class AppLocales {
   static const audio = _AudioLocales();
   static const video = _VideoLocales();
   static const media = _MediaLocales();
+  static const recap = _RecapLocales();
 }
 
 class _CategoryLocales {
@@ -123,6 +124,7 @@ class _SearchLocales {
   const _SearchLocales();
 
   final placeholder = 'search.placeholder';
+  final actionLabel = 'search.action_label';
   final emptyTitle = 'search.empty_title';
   final emptyMessage = 'search.empty_message';
 }
@@ -287,6 +289,8 @@ class _SettingLocales {
 
   final settings = 'settings.title';
   final theme = 'settings.theme';
+  final themeDark = 'settings.theme_dark';
+  final themeLight = 'settings.theme_light';
   final language = 'settings.language';
   final integrations = 'settings.integrations';
   final account = 'settings.account';
@@ -431,6 +435,9 @@ class _AiLocales {
   final filterMeetings = 'ai.filter_meetings';
   final filterLinks = 'ai.filter_links';
   final filterNotes = 'ai.filter_notes';
+  final seedQuestion = 'ai.seed_question';
+  final stillWorking = 'ai.still_working';
+  final noStructuredResult = 'ai.no_structured_result';
 }
 
 class _PaymentLocales {
@@ -598,6 +605,10 @@ class _NotificationLocales {
   final externalConfirm = 'notification.external_confirm';
   final openLink = 'notification.open_link';
   final readMore = 'notification.read_more';
+  final timeJustNow = 'notification.time_just_now';
+  final timeMinutesAgo = 'notification.time_minutes_ago';
+  final timeHoursAgo = 'notification.time_hours_ago';
+  final timeDaysAgo = 'notification.time_days_ago';
 }
 
 class _AtomLocales {
@@ -648,6 +659,9 @@ class _AtomLocales {
   final processingSafeToLeave = 'atom.processing_safe_to_leave';
   final failedTitle = 'atom.failed_title';
   final failedSub = 'atom.failed_sub';
+  final failedCreditsTitle = 'atom.failed_credits_title';
+  final failedCreditsSub = 'atom.failed_credits_sub';
+  final getCredits = 'atom.get_credits';
 
   // Delete flow
   final deleteAtom = 'atom.delete_atom';
@@ -662,6 +676,38 @@ class _AtomLocales {
   final attachFailed = 'atom.attach_failed';
   final speakersCount = 'atom.speakers_count';
   final retrySummary = 'atom.retry_summary';
+  final actionItemsTitle = 'atom.action_items_title';
+  final proposedRemindersTitle = 'atom.proposed_reminders_title';
+  final proposedRemindersHint = 'atom.proposed_reminders_hint';
+  final confirmReminders = 'atom.confirm_reminders';
+  final acceptAllReminders = 'atom.accept_all_reminders';
+  final dismissAllReminders = 'atom.dismiss_all_reminders';
+  final remindersConfirmed = 'atom.reminders_confirmed';
+  final remindersDismissed = 'atom.reminders_dismissed';
+  final editReminderTitle = 'atom.edit_reminder_title';
+  final reminderTitleLabel = 'atom.reminder_title_label';
+  final reminderTimeLabel = 'atom.reminder_time_label';
+  final dismissReminder = 'atom.dismiss_reminder';
+  final draftFollowUp = 'atom.draft_follow_up';
+  final followUpSubject = 'atom.follow_up_subject';
+  final followUpBody = 'atom.follow_up_body';
+  final copyMessage = 'atom.copy_message';
+  final followUpCopied = 'atom.follow_up_copied';
+  final shareNotes = 'atom.share_notes';
+  final copyCleanNotes = 'atom.copy_clean_notes';
+  final cleanNotesCopied = 'atom.clean_notes_copied';
+  final shareLinkTitle = 'atom.share_link_title';
+  final shareLinkSub = 'atom.share_link_sub';
+  final enableShareLink = 'atom.enable_share_link';
+  final copyShareLink = 'atom.copy_share_link';
+  final shareLinkCopied = 'atom.share_link_copied';
+  final openShareLink = 'atom.open_share_link';
+  final revokeShareLink = 'atom.revoke_share_link';
+  final shareEnabled = 'atom.share_enabled';
+  final shareRevoked = 'atom.share_revoked';
+  final shareMessage = 'atom.share_message';
+  final revokeShareConfirmTitle = 'atom.revoke_share_confirm_title';
+  final revokeShareConfirmMsg = 'atom.revoke_share_confirm_msg';
 }
 
 class _CalendarLocales {
@@ -874,6 +920,14 @@ class _HomeLocales {
   final today = 'home.today';
   final tomorrow = 'home.tomorrow';
   final yesterday = 'home.yesterday';
+  final prep = 'home.prep';
+  final prepTitle = 'home.prep_title';
+  final prepNoHistory = 'home.prep_no_history';
+  final prepNoHistorySub = 'home.prep_no_history_sub';
+  final prepLoadFailed = 'home.prep_load_failed';
+  final prepOpenActions = 'home.prep_open_actions';
+  final prepRelatedNotes = 'home.prep_related_notes';
+  final viewRecap = 'home.view_recap';
 
 }
 class _MediaLocales {
@@ -980,4 +1034,37 @@ class _VideoLocales {
   final subtitlesOff = 'video.subtitles_off';
   final subtitlesUnavailable = 'video.subtitles_unavailable';
   final captions = 'video.captions';
+}
+
+class _RecapLocales {
+  const _RecapLocales();
+
+  final title = 'recap.title';
+  final periodWeek = 'recap.period_week';
+  final periodMonth = 'recap.period_month';
+  final periodYear = 'recap.period_year';
+  final firstNumbersTag = 'recap.first_numbers_tag';
+  final meetingsLabel = 'recap.meetings_label';
+  final notesLabel = 'recap.notes_label';
+  final minutesLabel = 'recap.minutes_label';
+  final busiestDayLabel = 'recap.busiest_day_label';
+  final peopleMetLabel = 'recap.people_met_label';
+  final noPeopleYet = 'recap.no_people_yet';
+  final topThemesTag = 'recap.top_themes_tag';
+  final topNeuronLabel = 'recap.top_neuron_label';
+  final topKeywordsHeading = 'recap.top_keywords_heading';
+  final topPeopleHeading = 'recap.top_people_heading';
+  final shareCard = 'recap.share_card';
+  final copySummary = 'recap.copy_summary';
+  final copiedSummary = 'recap.copied_summary';
+  final cardSaved = 'recap.card_saved';
+  final shareFailed = 'recap.share_failed';
+  final loadFailed = 'recap.load_failed';
+  final emptyTitle = 'recap.empty_title';
+  final emptySub = 'recap.empty_sub';
+  final personaFreshStart = 'recap.persona_fresh_start';
+  final personaConnector = 'recap.persona_connector';
+  final personaDeepFocus = 'recap.persona_deep_focus';
+  final personaSparkWriter = 'recap.persona_spark_writer';
+  final personaSteadyBuilder = 'recap.persona_steady_builder';
 }

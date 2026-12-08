@@ -48,6 +48,11 @@ class AtomDetailsController extends GetxController {
   // ===== Note (editable from the details screen) =====
   final RxBool isEditingNote = false.obs;
   final RxBool isSavingNote = false.obs;
+  final RxnString togglingReminderId = RxnString();
+  final RxSet<String> selectedProposedIds = <String>{}.obs;
+  final RxBool isConfirmingReminders = false.obs;
+  final Set<String> _seenProposedIds = <String>{};
+  final RxBool isUpdatingShare = false.obs;
   final TextEditingController noteController = TextEditingController();
 
   // ===== Transcript search =====
@@ -226,6 +231,31 @@ class AtomDetailsController extends GetxController {
     _etaTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (isAiProcessing) etaTick.value++;
     });
+
+    ever<AtomModel?>(atom, _syncProposedSelection);
+    _syncProposedSelection(atom.value);
+  }
+
+  void _syncProposedSelection(AtomModel? next) {
+    final proposedIds =
+        next?.proposedReminders
+            .map((item) => item[ApiKeys.id]?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toSet() ??
+        <String>{};
+
+    if (proposedIds.isEmpty) {
+      selectedProposedIds.clear();
+      _seenProposedIds.clear();
+      return;
+    }
+
+    selectedProposedIds.removeWhere((id) => !proposedIds.contains(id));
+    for (final id in proposedIds) {
+      if (_seenProposedIds.add(id)) {
+        selectedProposedIds.add(id);
+      }
+    }
   }
 
   @override
@@ -392,7 +422,7 @@ class AtomDetailsController extends GetxController {
   Future<void> _handleNextMeeting(AtomModel next) async {
     final now = DateTime.now();
     DateTime? start;
-    for (final reminder in next.reminders) {
+    for (final reminder in next.confirmedReminders) {
       if (reminder['kind']?.toString() != 'meeting') continue;
       final dueIso = reminder['due_at']?.toString() ?? '';
       final parsed = DateTime.tryParse(dueIso)?.toLocal();
@@ -837,6 +867,255 @@ class AtomDetailsController extends GetxController {
     } catch (error) {
       debugPrint('📎 [AtomDetailsController] addAttachment error: $error');
       AppSnackbar.error(AppLocales.atom.attachFailed.tr);
+    }
+  }
+
+  Future<void> toggleReminder(String reminderId, bool completed) async {
+    final id = atomId.value;
+    final previous = atom.value;
+    if (id == null || id.isEmpty || togglingReminderId.value != null) return;
+
+    if (previous != null) {
+      atom.value = previous.withReminderCompleted(reminderId, completed);
+    }
+    togglingReminderId.value = reminderId;
+    try {
+      final result = await _home.toggleReminder(
+        atomId: id,
+        reminderId: reminderId,
+        completed: completed,
+      );
+      if (result.success && result.data != null) {
+        atom.value = result.data;
+      } else {
+        atom.value = previous;
+        AppSnackbar.error(
+          result.message.isNotEmpty
+              ? result.message
+              : AppLocales.user.updateFailed.tr,
+        );
+      }
+    } catch (_) {
+      atom.value = previous;
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    } finally {
+      togglingReminderId.value = null;
+    }
+  }
+
+  void toggleProposedSelection(String reminderId) {
+    if (selectedProposedIds.contains(reminderId)) {
+      selectedProposedIds.remove(reminderId);
+    } else {
+      selectedProposedIds.add(reminderId);
+    }
+  }
+
+  Future<void> confirmSelectedReminders() async {
+    final current = atom.value;
+    final id = atomId.value;
+    if (current == null || id == null || id.isEmpty) return;
+    if (isConfirmingReminders.value) return;
+
+    final allProposedIds = current.proposedReminders
+        .map((item) => item[ApiKeys.id]?.toString() ?? '')
+        .where((rid) => rid.isNotEmpty)
+        .toList(growable: false);
+    if (allProposedIds.isEmpty) return;
+
+    final confirmIds = allProposedIds
+        .where(selectedProposedIds.contains)
+        .toList(growable: false);
+    final dismissIds = allProposedIds
+        .where((rid) => !selectedProposedIds.contains(rid))
+        .toList(growable: false);
+
+    await _submitConfirmReminders(
+      atomId: id,
+      confirmIds: confirmIds,
+      dismissIds: dismissIds,
+      successMessage: confirmIds.isEmpty
+          ? AppLocales.atom.remindersDismissed.tr
+          : AppLocales.atom.remindersConfirmed.tr,
+    );
+  }
+
+  Future<void> dismissAllProposedReminders() async {
+    final current = atom.value;
+    final id = atomId.value;
+    if (current == null || id == null || id.isEmpty) return;
+    if (isConfirmingReminders.value) return;
+
+    final allProposedIds = current.proposedReminders
+        .map((item) => item[ApiKeys.id]?.toString() ?? '')
+        .where((rid) => rid.isNotEmpty)
+        .toList(growable: false);
+    if (allProposedIds.isEmpty) return;
+
+    await _submitConfirmReminders(
+      atomId: id,
+      confirmIds: const [],
+      dismissIds: allProposedIds,
+      successMessage: AppLocales.atom.remindersDismissed.tr,
+    );
+  }
+
+  Future<void> _submitConfirmReminders({
+    required String atomId,
+    required List<String> confirmIds,
+    required List<String> dismissIds,
+    required String successMessage,
+  }) async {
+    isConfirmingReminders.value = true;
+    try {
+      final result = await _home.confirmReminders(
+        atomId: atomId,
+        confirmIds: confirmIds,
+        dismissIds: dismissIds,
+      );
+      if (result.success && result.data != null) {
+        final updated = result.data!;
+        atom.value = updated;
+        unawaited(_handleNextMeeting(updated));
+        AppSnackbar.success(successMessage);
+      } else {
+        AppSnackbar.error(
+          result.message.isNotEmpty
+              ? result.message
+              : AppLocales.user.updateFailed.tr,
+        );
+      }
+    } catch (_) {
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    } finally {
+      isConfirmingReminders.value = false;
+    }
+  }
+
+  Future<bool> editReminder({
+    required String reminderId,
+    required String title,
+    DateTime? dueAtLocal,
+  }) async {
+    final id = atomId.value;
+    final cleanTitle = title.trim();
+    if (id == null || id.isEmpty || cleanTitle.isEmpty) return false;
+
+    try {
+      final result = await _home.updateReminder(
+        atomId: id,
+        reminderId: reminderId,
+        status: AtomReminderStatuses.confirmed,
+        title: cleanTitle,
+        dueAtUtc: dueAtLocal != null ? AppDateTime.toUtcIso(dueAtLocal) : null,
+      );
+      if (result.success && result.data != null) {
+        atom.value = result.data;
+        AppSnackbar.success(AppLocales.atom.remindersConfirmed.tr);
+        return true;
+      }
+      AppSnackbar.error(
+        result.message.isNotEmpty
+            ? result.message
+            : AppLocales.user.updateFailed.tr,
+      );
+    } catch (_) {
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    }
+    return false;
+  }
+
+  Future<void> dismissReminder(String reminderId) async {
+    final id = atomId.value;
+    if (id == null || id.isEmpty) return;
+
+    try {
+      final result = await _home.updateReminder(
+        atomId: id,
+        reminderId: reminderId,
+        status: AtomReminderStatuses.dismissed,
+      );
+      if (result.success && result.data != null) {
+        atom.value = result.data;
+        AppSnackbar.success(AppLocales.atom.remindersDismissed.tr);
+      } else {
+        AppSnackbar.error(
+          result.message.isNotEmpty
+              ? result.message
+              : AppLocales.user.updateFailed.tr,
+        );
+      }
+    } catch (_) {
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    }
+  }
+
+  Future<FollowUpDraftModel?> generateFollowUpDraft() async {
+    final id = atomId.value;
+    if (id == null || id.isEmpty) return null;
+
+    try {
+      final result = await _home.generateFollowUpDraft(atomId: id);
+      if (result.success && result.data != null) {
+        return result.data;
+      }
+      AppSnackbar.error(
+        result.message.isNotEmpty
+            ? result.message
+            : AppLocales.atom.loadFailed.tr,
+      );
+      return null;
+    } catch (_) {
+      AppSnackbar.error(AppLocales.atom.loadFailed.tr);
+      return null;
+    }
+  }
+
+  Future<void> enableShare() async {
+    final id = atomId.value;
+    if (id == null || id.isEmpty || isUpdatingShare.value) return;
+
+    isUpdatingShare.value = true;
+    try {
+      final result = await _home.enableShare(atomId: id);
+      if (result.success && result.data != null) {
+        atom.value = result.data;
+        AppSnackbar.success(AppLocales.atom.shareEnabled.tr);
+      } else {
+        AppSnackbar.error(
+          result.message.isNotEmpty
+              ? result.message
+              : AppLocales.user.updateFailed.tr,
+        );
+      }
+    } catch (_) {
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    } finally {
+      isUpdatingShare.value = false;
+    }
+  }
+
+  Future<void> revokeShare() async {
+    final id = atomId.value;
+    if (id == null || id.isEmpty || isUpdatingShare.value) return;
+
+    isUpdatingShare.value = true;
+    try {
+      final result = await _home.revokeShare(atomId: id);
+      if (result.success && result.data != null) {
+        atom.value = result.data;
+        AppSnackbar.success(AppLocales.atom.shareRevoked.tr);
+      } else {
+        AppSnackbar.error(
+          result.message.isNotEmpty
+              ? result.message
+              : AppLocales.user.updateFailed.tr,
+        );
+      }
+    } catch (_) {
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    } finally {
+      isUpdatingShare.value = false;
     }
   }
 }

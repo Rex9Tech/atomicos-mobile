@@ -58,5 +58,20 @@ void main() {
         expect(duplicates, isEmpty, reason: 'Duplicate keys in $locale: $duplicates');
       }
     });
+
+    test('AppTranslations uses @param placeholders instead of {param} braces', () {
+      final trans = AppTranslations().keys;
+      for (final locale in ['en_US', 'my_MM']) {
+        final entries = trans[locale]!;
+        expect(entries[AppLocales.atom.deleteConfirmMsg], contains('@title'));
+        entries.forEach((key, value) {
+          expect(
+            RegExp(r'\{[a-zA-Z_][a-zA-Z0-9_]*\}').hasMatch(value),
+            isFalse,
+            reason: 'Uninterpolated {param} brace in $locale $key: $value',
+          );
+        });
+      }
+    });
   });
 }

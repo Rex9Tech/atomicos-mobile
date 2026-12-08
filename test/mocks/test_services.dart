@@ -13,9 +13,12 @@ import 'package:atomicos_mobile/modules/feedback/models/feedback.model.dart';
 import 'package:atomicos_mobile/modules/feedback/services/feedback.service.dart';
 import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
 import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
+import 'package:atomicos_mobile/modules/home/data/models/follow_up_draft.model.dart';
+import 'package:atomicos_mobile/modules/home/data/models/prep_brief.model.dart';
 import 'package:atomicos_mobile/modules/home/services/home.service.dart';
 import 'package:atomicos_mobile/modules/notification/notification.dart';
 import 'package:atomicos_mobile/modules/payment/payment.dart';
+import 'package:atomicos_mobile/modules/recap/data/models/atom_recap.model.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:atomicos_mobile/modules/profile/profile.dart';
 import 'package:atomicos_mobile/services/analytics.service.dart';
@@ -1209,6 +1212,133 @@ class FakeHomeService extends GetxService implements HomeService {
     deletedAtomIds.add(atomId);
     return ApiResponse.success(message: 'Deleted', statusCode: 200);
   }
+
+  @override
+  Future<ApiResponse<AtomRecapModel>> getRecap({String period = 'week'}) async =>
+      ApiResponse.success(
+        message: 'Recap loaded',
+        statusCode: 200,
+        data: AtomRecapModel(
+          period: period,
+          periodLabel: period,
+          atomsCount: 0,
+          meetingsCount: 0,
+          notesCount: 0,
+          totalMinutes: 0,
+          uniquePeopleCount: 0,
+          personaKey: 'fresh_start',
+        ),
+      );
+
+  @override
+  Future<ApiResponse<PrepBriefModel>> getPrepBrief({
+    required String title,
+    List<String> attendees = const [],
+    String? startAt,
+  }) async => ApiResponse.success(
+    message: 'Prep brief loaded',
+    statusCode: 200,
+    data: PrepBriefModel(title: title, hasHistory: false),
+  );
+
+  @override
+  Future<ApiResponse<AtomModel>> toggleReminder({
+    required String atomId,
+    required String reminderId,
+    required bool completed,
+  }) async => updateReminder(
+    atomId: atomId,
+    reminderId: reminderId,
+    completed: completed,
+  );
+
+  final List<Map<String, dynamic>> recordedReminderUpdates = [];
+  final List<Map<String, dynamic>> recordedReminderConfirms = [];
+
+  @override
+  Future<ApiResponse<AtomModel>> updateReminder({
+    required String atomId,
+    required String reminderId,
+    bool? completed,
+    String? status,
+    String? title,
+    String? dueAtUtc,
+  }) async {
+    recordedReminderUpdates.add({
+      'atom_id': atomId,
+      'reminder_id': reminderId,
+      'completed': ?completed,
+      'status': ?status,
+      'title': ?title,
+      'due_at': ?dueAtUtc,
+    });
+    return ApiResponse.success(
+      message: 'Reminder updated',
+      statusCode: 200,
+      data: AtomModel.fromJson({
+        ApiKeys.id: atomId,
+        AtomKeys.createdAt: '2026-10-01T08:00:00Z',
+        AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
+      }),
+    );
+  }
+
+  @override
+  Future<ApiResponse<AtomModel>> confirmReminders({
+    required String atomId,
+    List<String>? confirmIds,
+    List<String>? dismissIds,
+  }) async {
+    recordedReminderConfirms.add({
+      'atom_id': atomId,
+      'confirm_ids': ?confirmIds,
+      'dismiss_ids': ?dismissIds,
+    });
+    return ApiResponse.success(
+      message: 'Reminders confirmed',
+      statusCode: 200,
+      data: AtomModel.fromJson({
+        ApiKeys.id: atomId,
+        AtomKeys.createdAt: '2026-10-01T08:00:00Z',
+        AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
+      }),
+    );
+  }
+
+  @override
+  Future<ApiResponse<FollowUpDraftModel>> generateFollowUpDraft({
+    required String atomId,
+  }) async => ApiResponse.success(
+    message: 'Follow-up drafted',
+    statusCode: 200,
+    data: const FollowUpDraftModel(subject: '', body: ''),
+  );
+
+  @override
+  Future<ApiResponse<AtomModel>> enableShare({required String atomId}) async =>
+      ApiResponse.success(
+        message: 'Sharing enabled',
+        statusCode: 200,
+        data: AtomModel.fromJson({
+          ApiKeys.id: atomId,
+          AtomKeys.shareToken: 'tok_test',
+          AtomKeys.sharedAt: '2026-10-01T08:00:00Z',
+          AtomKeys.createdAt: '2026-10-01T08:00:00Z',
+          AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
+        }),
+      );
+
+  @override
+  Future<ApiResponse<AtomModel>> revokeShare({required String atomId}) async =>
+      ApiResponse.success(
+        message: 'Sharing revoked',
+        statusCode: 200,
+        data: AtomModel.fromJson({
+          ApiKeys.id: atomId,
+          AtomKeys.createdAt: '2026-10-01T08:00:00Z',
+          AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
+        }),
+      );
 }
 
 /// Fake Recording Service avoiding network calls.

@@ -97,6 +97,15 @@ class ServerRoutes {
   static String atomAssets(String id) => api('/atoms/$id/assets');
   static String atomSpeakerSuggestions(String id) =>
       api('/atoms/$id/speaker-suggestions');
+  static String get atomRecap => api('/atoms/recap');
+  static String get atomPrepBrief => api('/atoms/prep-brief');
+  static String atomRemindersConfirm(String atomId) =>
+      api('/atoms/$atomId/reminders/confirm');
+  static String atomReminder(String atomId, String reminderId) =>
+      api('/atoms/$atomId/reminders/$reminderId');
+  static String atomFollowUpDraft(String id) =>
+      api('/atoms/$id/follow-up-draft');
+  static String atomShare(String id) => api('/atoms/$id/share');
 
   // ===== CATEGORIES =====
   static String get categories => api('/categories');

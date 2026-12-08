@@ -151,6 +151,8 @@ class AppTranslations extends Translations {
       // Settings
       AppLocales.setting.settings: 'Settings',
       AppLocales.setting.theme: 'Theme',
+      AppLocales.setting.themeDark: 'Dark',
+      AppLocales.setting.themeLight: 'Light',
       AppLocales.setting.language: 'Language',
       AppLocales.setting.integrations: 'Integrations',
       AppLocales.setting.account: 'Account',
@@ -337,6 +339,10 @@ class AppTranslations extends Translations {
       AppLocales.notification.externalConfirm: 'Open website',
       AppLocales.notification.openLink: 'Open Link',
       AppLocales.notification.readMore: 'Read more',
+      AppLocales.notification.timeJustNow: 'Just now',
+      AppLocales.notification.timeMinutesAgo: '@count m ago',
+      AppLocales.notification.timeHoursAgo: '@count h ago',
+      AppLocales.notification.timeDaysAgo: '@count d ago',
 
       // Update
       AppLocales.update.title: 'Update App?',
@@ -365,7 +371,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.deleteAtom: 'Delete atom',
       AppLocales.atom.deleteTitle: 'Delete this atom?',
       AppLocales.atom.deleteConfirmMsg:
-          '“{title}” will be removed from your atoms. This cannot be undone.',
+          '“@title” will be removed from your atoms. This cannot be undone.',
       AppLocales.atom.deleted: 'Atom deleted',
       AppLocales.atom.deleteFailed: "Couldn't delete the atom",
       AppLocales.atom.processingTitle: 'Processing your atom',
@@ -383,6 +389,10 @@ class AppTranslations extends Translations {
       AppLocales.atom.failedTitle: 'Processing couldn’t finish',
       AppLocales.atom.failedSub:
           'Your audio is safe. Tap Retry to run AI transcription and summary again.',
+      AppLocales.atom.failedCreditsTitle: 'Add credits to summarize',
+      AppLocales.atom.failedCreditsSub:
+          'Your audio is safe. Add credits and tap Retry to generate your AI summary.',
+      AppLocales.atom.getCredits: 'Plans & Credits',
 
       // Calendar
       AppLocales.calendar.title: 'Planner',
@@ -419,6 +429,11 @@ class AppTranslations extends Translations {
       AppLocales.ai.filterMeetings: 'Meetings',
       AppLocales.ai.filterLinks: 'Links',
       AppLocales.ai.filterNotes: 'Notes',
+      AppLocales.ai.seedQuestion: 'What are the key points in "@title"?',
+      AppLocales.ai.stillWorking:
+          'Still working - pull down to refresh in a moment.',
+      AppLocales.ai.noStructuredResult:
+          'No structured result was returned for this action yet.',
       AppLocales.payment.allPlans: 'All Plans',
       AppLocales.payment.oneTime: 'One-Time',
       AppLocales.payment.searchHint: 'Search plans...',
@@ -507,6 +522,7 @@ class AppTranslations extends Translations {
 
       // Search
       AppLocales.search.placeholder: 'Search atoms or meetings',
+      AppLocales.search.actionLabel: 'Search',
       AppLocales.search.emptyTitle: 'No result found!',
       AppLocales.search.emptyMessage:
           "The atom you're looking for doesn't exist. Try searching for another atom.",
@@ -690,7 +706,8 @@ class AppTranslations extends Translations {
       AppLocales.calendar.daySun: 'SU',
       AppLocales.calendar.monthSchedule: 'Month schedule',
       AppLocales.calendar.scheduleFor: 'Schedule for @day',
-      AppLocales.recording.noteFieldHint: 'Write a Meeting Note…',
+      AppLocales.recording.noteFieldHint:
+          'Jot rough bullets - Atom weaves them into your summary...',
       AppLocales.recording.transcriptPlaceholder:
           'Live transcript will appear here as you speak…',
       AppLocales.recording.badgeLive: 'LIVE',
@@ -818,6 +835,50 @@ class AppTranslations extends Translations {
       AppLocales.home.today: 'Today',
       AppLocales.home.tomorrow: 'Tomorrow',
       AppLocales.home.yesterday: 'Yesterday',
+      AppLocales.home.prep: 'Prep',
+      AppLocales.home.prepTitle: 'Pre-meeting brief',
+      AppLocales.home.prepNoHistory: 'No related past notes yet',
+      AppLocales.home.prepNoHistorySub:
+          'Record this meeting and Atom will build context for your next sync.',
+      AppLocales.home.prepLoadFailed: 'Could not load prep brief',
+      AppLocales.home.prepOpenActions: 'Open action items',
+      AppLocales.home.prepRelatedNotes: 'Related past notes',
+      AppLocales.home.viewRecap: 'Recap',
+      AppLocales.atom.actionItemsTitle: 'Action Items & Follow-Ups',
+      AppLocales.atom.proposedRemindersTitle: 'Suggested reminders',
+      AppLocales.atom.proposedRemindersHint:
+          'Uncheck what you don\'t need, or tap one to edit title or time.',
+      AppLocales.atom.confirmReminders: 'Confirm (@count)',
+      AppLocales.atom.acceptAllReminders: 'Accept all',
+      AppLocales.atom.dismissAllReminders: 'Dismiss all',
+      AppLocales.atom.remindersConfirmed: 'Reminders confirmed',
+      AppLocales.atom.remindersDismissed: 'Reminders dismissed',
+      AppLocales.atom.editReminderTitle: 'Edit reminder',
+      AppLocales.atom.reminderTitleLabel: 'Reminder',
+      AppLocales.atom.reminderTimeLabel: 'Schedule time',
+      AppLocales.atom.dismissReminder: 'Dismiss',
+      AppLocales.atom.draftFollowUp: 'Draft follow-up',
+      AppLocales.atom.followUpSubject: 'Subject',
+      AppLocales.atom.followUpBody: 'Message',
+      AppLocales.atom.copyMessage: 'Copy message',
+      AppLocales.atom.followUpCopied: 'Follow-up message copied',
+      AppLocales.atom.shareNotes: 'Share',
+      AppLocales.atom.copyCleanNotes: 'Copy clean notes',
+      AppLocales.atom.cleanNotesCopied: 'Clean notes copied',
+      AppLocales.atom.shareLinkTitle: 'Shareable read-only link',
+      AppLocales.atom.shareLinkSub:
+          'Anyone with this link can view the summary and action items.',
+      AppLocales.atom.enableShareLink: 'Create share link',
+      AppLocales.atom.copyShareLink: 'Copy link',
+      AppLocales.atom.shareLinkCopied: 'Share link copied',
+      AppLocales.atom.openShareLink: 'Open in browser',
+      AppLocales.atom.revokeShareLink: 'Disable link',
+      AppLocales.atom.shareEnabled: 'Share link ready',
+      AppLocales.atom.shareRevoked: 'Share link disabled',
+      AppLocales.atom.shareMessage: 'Share message',
+      AppLocales.atom.revokeShareConfirmTitle: 'Disable share link?',
+      AppLocales.atom.revokeShareConfirmMsg:
+          'Anyone using this link will no longer be able to view these notes.',
       AppLocales.create.title: 'Create Atom',
       AppLocales.create.heading: 'Bring anything into AtomicOS',
       AppLocales.create.headingSub:
@@ -992,6 +1053,35 @@ class AppTranslations extends Translations {
       AppLocales.video.subtitlesUnavailable:
           'No subtitle tracks are available for this video',
       AppLocales.video.captions: 'Captions',
+      AppLocales.recap.title: 'In Atoms',
+      AppLocales.recap.periodWeek: 'Week',
+      AppLocales.recap.periodMonth: 'Month',
+      AppLocales.recap.periodYear: 'Year',
+      AppLocales.recap.firstNumbersTag: 'First, the numbers',
+      AppLocales.recap.meetingsLabel: '@count meetings',
+      AppLocales.recap.notesLabel: '@count notes',
+      AppLocales.recap.minutesLabel: '@count minutes',
+      AppLocales.recap.busiestDayLabel: '@day your busiest day',
+      AppLocales.recap.peopleMetLabel: 'You met @count people',
+      AppLocales.recap.noPeopleYet: 'People appear as you capture meetings',
+      AppLocales.recap.topThemesTag: 'Top Neurons & topics',
+      AppLocales.recap.topNeuronLabel: 'Top Neuron: @name (@count)',
+      AppLocales.recap.topKeywordsHeading: 'Top topics',
+      AppLocales.recap.topPeopleHeading: 'People you met',
+      AppLocales.recap.shareCard: 'Share',
+      AppLocales.recap.copySummary: 'Copy text',
+      AppLocales.recap.copiedSummary: 'Recap copied to clipboard',
+      AppLocales.recap.cardSaved: 'Recap card image saved',
+      AppLocales.recap.shareFailed: 'Could not share recap card',
+      AppLocales.recap.loadFailed: 'Could not load recap right now',
+      AppLocales.recap.emptyTitle: 'Nothing captured here yet',
+      AppLocales.recap.emptySub:
+          'Record a meeting or capture a note to build your recap.',
+      AppLocales.recap.personaFreshStart: 'Fresh Slate',
+      AppLocales.recap.personaConnector: 'Connector',
+      AppLocales.recap.personaDeepFocus: 'Deep Diver',
+      AppLocales.recap.personaSparkWriter: 'ThoughtSpark',
+      AppLocales.recap.personaSteadyBuilder: 'Steady Builder',
     },
     'my_MM': {
       // Common
@@ -1138,6 +1228,8 @@ class AppTranslations extends Translations {
       // Settings
       AppLocales.setting.settings: 'ဆက်တင်များ',
       AppLocales.setting.theme: 'အပြင်အဆင်',
+      AppLocales.setting.themeDark: 'အမှောင်',
+      AppLocales.setting.themeLight: 'အလင်း',
       AppLocales.setting.language: 'ဘာသာစကား',
       AppLocales.setting.integrations: 'ချိတ်ဆက်မှုများ',
       AppLocales.setting.account: 'အကောင့်',
@@ -1327,6 +1419,10 @@ class AppTranslations extends Translations {
       AppLocales.notification.externalConfirm: 'ဝဘ်ဆိုက် ဖွင့်မည်',
       AppLocales.notification.openLink: 'လင့်ခ်ဖွင့်ရန်',
       AppLocales.notification.readMore: 'ပိုမိုဖတ်ရှုရန်',
+      AppLocales.notification.timeJustNow: 'ယခုလေးတင်',
+      AppLocales.notification.timeMinutesAgo: '@count မိနစ်အကြာ',
+      AppLocales.notification.timeHoursAgo: '@count နာရီအကြာ',
+      AppLocales.notification.timeDaysAgo: '@count ရက်အကြာ',
 
       // Update
       AppLocales.update.title: 'အက်ပ်ကို အပ်ဒိတ်လုပ်မလား?',
@@ -1355,7 +1451,7 @@ class AppTranslations extends Translations {
       AppLocales.atom.deleteAtom: 'အက်တမ် ဖျက်ရန်',
       AppLocales.atom.deleteTitle: 'ဤအက်တမ်ကို ဖျက်မလား?',
       AppLocales.atom.deleteConfirmMsg:
-          '“{title}” ကို သင့်အက်တမ်များမှ ဖယ်ရှားပါမည်။ ပြန်လည်ရယူ၍ မရနိုင်ပါ။',
+          '“@title” ကို သင့်အက်တမ်များမှ ဖယ်ရှားပါမည်။ ပြန်လည်ရယူ၍ မရနိုင်ပါ။',
       AppLocales.atom.deleted: 'အက်တမ် ဖျက်ပြီးပါပြီ',
       AppLocales.atom.deleteFailed: 'အက်တမ်ကို ဖျက်၍ မရပါ',
       AppLocales.atom.processingTitle: 'အက်တမ်ကို လုပ်ဆောင်နေသည်',
@@ -1373,6 +1469,10 @@ class AppTranslations extends Translations {
       AppLocales.atom.failedTitle: 'လုပ်ဆောင်မှု မပြီးမြောက်ပါ',
       AppLocales.atom.failedSub:
           'သင့်အသံဖိုင် ရှိနေသေးပါသည်။ AI အနှစ်ချုပ် ထပ်မံလုပ်ဆောင်ရန် Retry ကို နှိပ်ပါ။',
+      AppLocales.atom.failedCreditsTitle: 'အနှစ်ချုပ်ရန် ခရက်ဒစ် ထပ်ဖြည့်ပါ',
+      AppLocales.atom.failedCreditsSub:
+          'သင့်အသံဖိုင် ရှိနေသေးပါသည်။ ခရက်ဒစ်ဖြည့်ပြီး Retry ကို နှိပ်ပါ။',
+      AppLocales.atom.getCredits: 'ပက်ကေ့ချ်များ',
 
       // Calendar
       AppLocales.calendar.title: 'ပြက္ခဒိန်',
@@ -1409,6 +1509,11 @@ class AppTranslations extends Translations {
       AppLocales.ai.filterMeetings: 'အစည်းအဝေးများ',
       AppLocales.ai.filterLinks: 'လင့်များ',
       AppLocales.ai.filterNotes: 'မှတ်စုများ',
+      AppLocales.ai.seedQuestion: '"@title" မှ အဓိကအချက်များကား အဘယ်နည်း?',
+      AppLocales.ai.stillWorking:
+          'လုပ်ဆောင်နေဆဲဖြစ်ပါသည် - ခဏအကြာတွင် အောက်သို့ဆွဲ၍ ပြန်စစ်ကြည့်ပါ။',
+      AppLocales.ai.noStructuredResult:
+          'ဤလုပ်ဆောင်ချက်အတွက် ရလဒ် မရရှိသေးပါ။',
       AppLocales.payment.allPlans: 'အစီအစဉ် အားလုံး',
       AppLocales.payment.oneTime: 'တစ်ကြိမ်တည်း',
       AppLocales.payment.searchHint: 'အစီအစဉ်များ ရှာပါ...',
@@ -1498,6 +1603,7 @@ class AppTranslations extends Translations {
 
       // Search
       AppLocales.search.placeholder: 'အက်တမ်များ သို့မဟုတ် အစည်းအဝေးများ ရှာပါ',
+      AppLocales.search.actionLabel: 'ရှာမည်',
       AppLocales.search.emptyTitle: 'ရှာဖွေမှု မတွေ့ပါ!',
       AppLocales.search.emptyMessage:
           'သင်ရှာနေသော အက်တမ် မရှိပါ။ အခြားအက်တမ်တစ်ခုကို ရှာကြည့်ပါ။',
@@ -1683,7 +1789,8 @@ class AppTranslations extends Translations {
       AppLocales.calendar.daySun: 'နွေ',
       AppLocales.calendar.monthSchedule: 'လအလိုက် အစီအစဉ်',
       AppLocales.calendar.scheduleFor: '@day အတွက် အစီအစဉ်',
-      AppLocales.recording.noteFieldHint: 'အစည်းအဝေး မှတ်စု ရေးပါ…',
+      AppLocales.recording.noteFieldHint:
+          'မှတ်စုတိုများ ရေးထားပါ - Atom မှ အနှစ်ချုပ်ထဲ ထည့်သွင်းပေးပါမည်…',
       AppLocales.recording.transcriptPlaceholder:
           'သင်ပြောနေစဉ် တိုက်ရိုက်စာသား ဤနေရာတွင် ပေါ်လာမည်…',
       AppLocales.recording.badgeLive: 'တိုက်ရိုက်',
@@ -1812,6 +1919,50 @@ class AppTranslations extends Translations {
       AppLocales.home.today: 'ယနေ့',
       AppLocales.home.tomorrow: 'မနက်ဖြန်',
       AppLocales.home.yesterday: 'မနေ့',
+      AppLocales.home.prep: 'ကြိုတင်ကြည့်',
+      AppLocales.home.prepTitle: 'အစည်းအဝေး အကြိုအကျဉ်းချုပ်',
+      AppLocales.home.prepNoHistory: 'ဆက်စပ်မှတ်စုဟောင်း မရှိသေးပါ',
+      AppLocales.home.prepNoHistorySub:
+          'ဤအစည်းအဝေးကို မှတ်တမ်းတင်ထားပါက နောက်တစ်ကြိမ်အတွက် Atom မှ ပြင်ဆင်ပေးပါမည်။',
+      AppLocales.home.prepLoadFailed: 'အကြိုအကျဉ်းချုပ် ဖွင့်၍မရပါ',
+      AppLocales.home.prepOpenActions: 'ကျန်ရှိနေသော လုပ်ဆောင်ရန်များ',
+      AppLocales.home.prepRelatedNotes: 'ဆက်စပ် မှတ်စုဟောင်းများ',
+      AppLocales.home.viewRecap: 'အနှစ်ချုပ်',
+      AppLocales.atom.actionItemsTitle: 'လုပ်ဆောင်ရန်အချက်များ',
+      AppLocales.atom.proposedRemindersTitle: 'အကြံပြု သတိပေးချက်များ',
+      AppLocales.atom.proposedRemindersHint:
+          'မလိုအပ်သည်များကို ဖြုတ်ထားနိုင်သည်၊ ခေါင်းစဉ်/အချိန် ပြင်ရန် နှိပ်ပါ။',
+      AppLocales.atom.confirmReminders: 'အတည်ပြုမည် (@count)',
+      AppLocales.atom.acceptAllReminders: 'အားလုံး လက်ခံမည်',
+      AppLocales.atom.dismissAllReminders: 'အားလုံး ပယ်ဖျက်မည်',
+      AppLocales.atom.remindersConfirmed: 'သတိပေးချက်များ အတည်ပြုပြီးပါပြီ',
+      AppLocales.atom.remindersDismissed: 'သတိပေးချက်များ ပယ်ဖျက်ပြီးပါပြီ',
+      AppLocales.atom.editReminderTitle: 'သတိပေးချက် ပြင်ဆင်ရန်',
+      AppLocales.atom.reminderTitleLabel: 'သတိပေးချက်',
+      AppLocales.atom.reminderTimeLabel: 'သတိပေးမည့် အချိန်',
+      AppLocales.atom.dismissReminder: 'ပယ်ဖျက်မည်',
+      AppLocales.atom.draftFollowUp: 'နောက်ဆက်တွဲ စာရေးမည်',
+      AppLocales.atom.followUpSubject: 'ခေါင်းစဉ်',
+      AppLocales.atom.followUpBody: 'စာသား',
+      AppLocales.atom.copyMessage: 'စာသားကူးမည်',
+      AppLocales.atom.followUpCopied: 'နောက်ဆက်တွဲ စာသား ကူးယူပြီးပါပြီ',
+      AppLocales.atom.shareNotes: 'မျှဝေမည်',
+      AppLocales.atom.copyCleanNotes: 'သန့်ရှင်းသော မှတ်စု ကူးမည်',
+      AppLocales.atom.cleanNotesCopied: 'မှတ်စုကို ကူးယူပြီးပါပြီ',
+      AppLocales.atom.shareLinkTitle: 'ဖတ်ရှုနိုင်ရုံသာ လင့်ခ်',
+      AppLocales.atom.shareLinkSub:
+          'ဤလင့်ခ်ရှိသူတိုင်း အကောင့်ဝင်ရန်မလိုဘဲ အနှစ်ချုပ်ကို ဖတ်ရှုနိုင်ပါသည်။',
+      AppLocales.atom.enableShareLink: 'မျှဝေလင့်ခ် ဖန်တီးမည်',
+      AppLocales.atom.copyShareLink: 'လင့်ခ်ကူးမည်',
+      AppLocales.atom.shareLinkCopied: 'မျှဝေလင့်ခ် ကူးယူပြီးပါပြီ',
+      AppLocales.atom.openShareLink: 'Browser တွင် ဖွင့်မည်',
+      AppLocales.atom.revokeShareLink: 'လင့်ခ် ပိတ်မည်',
+      AppLocales.atom.shareEnabled: 'မျှဝေလင့်ခ် အသင့်ဖြစ်ပါပြီ',
+      AppLocales.atom.shareRevoked: 'မျှဝေလင့်ခ် ပိတ်လိုက်ပါပြီ',
+      AppLocales.atom.shareMessage: 'စာသားမျှဝေမည်',
+      AppLocales.atom.revokeShareConfirmTitle: 'မျှဝေလင့်ခ် ပိတ်မည်လား?',
+      AppLocales.atom.revokeShareConfirmMsg:
+          'ဤလင့်ခ်ရှိသူများ မှတ်စုကို ဆက်လက်ဖတ်ရှုနိုင်တော့မည် မဟုတ်ပါ။',
       AppLocales.create.title: 'အက်တမ် ဖန်တီးပါ',
       AppLocales.create.heading: 'မည်သည့်အရာမဆို AtomicOS ထဲ ယူလာပါ',
       AppLocales.create.headingSub:
@@ -1990,6 +2141,35 @@ class AppTranslations extends Translations {
       AppLocales.video.subtitlesOff: 'ပိတ်မည်',
       AppLocales.video.subtitlesUnavailable: 'ဤဗီဒီယိုအတွက် စာတန်းထိုး မရှိပါ',
       AppLocales.video.captions: 'စာတန်းထိုး',
+      AppLocales.recap.title: 'သင့် Atoms များ',
+      AppLocales.recap.periodWeek: 'အပတ်',
+      AppLocales.recap.periodMonth: 'လ',
+      AppLocales.recap.periodYear: 'နှစ်',
+      AppLocales.recap.firstNumbersTag: 'ပထမဆုံး ကိန်းဂဏန်းများ',
+      AppLocales.recap.meetingsLabel: 'အစည်းအဝေး @count ခု',
+      AppLocales.recap.notesLabel: 'မှတ်စု @count ခု',
+      AppLocales.recap.minutesLabel: '@count မိနစ်',
+      AppLocales.recap.busiestDayLabel: '@day အလုပ်အများဆုံးနေ့',
+      AppLocales.recap.peopleMetLabel: 'လူ @count ဦးနှင့် တွေ့ဆုံခဲ့',
+      AppLocales.recap.noPeopleYet: 'အစည်းအဝေး မှတ်တမ်းများမှ လူများ ပေါ်လာပါမည်',
+      AppLocales.recap.topThemesTag: 'ထိပ်တန်း Neurons နှင့် ခေါင်းစဉ်များ',
+      AppLocales.recap.topNeuronLabel: 'ထိပ်တန်း Neuron - @name (@count)',
+      AppLocales.recap.topKeywordsHeading: 'အဓိက ခေါင်းစဉ်များ',
+      AppLocales.recap.topPeopleHeading: 'တွေ့ဆုံခဲ့သူများ',
+      AppLocales.recap.shareCard: 'မျှဝေမည်',
+      AppLocales.recap.copySummary: 'စာသားကူးမည်',
+      AppLocales.recap.copiedSummary: 'အနှစ်ချုပ် ကူးယူပြီးပါပြီ',
+      AppLocales.recap.cardSaved: 'Recap ကတ်ပုံ သိမ်းဆည်းပြီးပါပြီ',
+      AppLocales.recap.shareFailed: 'Recap ကတ် မျှဝေ၍မရပါ',
+      AppLocales.recap.loadFailed: 'သင့်အနှစ်ချုပ်ကို ဖွင့်၍မရပါ',
+      AppLocales.recap.emptyTitle: 'ဤကာလအတွင်း မှတ်တမ်း မရှိသေးပါ',
+      AppLocales.recap.emptySub:
+          'အစည်းအဝေး မှတ်တမ်းတင်ပါ သို့မဟုတ် မှတ်စုတို ရေးသားပါ။',
+      AppLocales.recap.personaFreshStart: 'အစပြုသူ',
+      AppLocales.recap.personaConnector: 'ဆက်သွယ်သူ',
+      AppLocales.recap.personaDeepFocus: 'နက်ရှိုင်းလေ့လာသူ',
+      AppLocales.recap.personaSparkWriter: 'အတွေးဖန်တီးသူ',
+      AppLocales.recap.personaSteadyBuilder: 'တည်ငြိမ်တည်ဆောက်သူ',
     },
   };
 }

@@ -201,12 +201,15 @@ class MmpayCheckoutPage extends GetView<MmpayCheckoutController> {
                     Text.rich(
                       TextSpan(
                         text: '${AppLocales.payment.mmpayPoweredBy.tr}  ',
-                        children: const [
+                        children: [
                           TextSpan(
                             text: 'myanmyanpay',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                            style: themeContext.typo.bodySmall.copyWith(
+                              color: colors.textMuted,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          TextSpan(text: '  ·  MMQR'),
+                          const TextSpan(text: '  ·  MMQR'),
                         ],
                       ),
                       textAlign: TextAlign.center,

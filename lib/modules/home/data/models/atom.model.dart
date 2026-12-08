@@ -70,6 +70,9 @@ class AtomModel {
 
   /// When this meeting ended (ISO-8601, server-persisted).
   final String? meetingEndedAt;
+  final String? shareToken;
+  final String? sharedAt;
+  final String? shareUrl;
   final String createdAt;
   final String updatedAt;
 
@@ -82,6 +85,24 @@ class AtomModel {
         .map((entry) => Map<String, dynamic>.from(entry))
         .toList(growable: false);
   }
+
+  /// AI-proposed reminders awaiting user confirmation or dismissal.
+  List<Map<String, dynamic>> get proposedReminders => reminders
+      .where(
+        (item) =>
+            item[AtomKeys.status]?.toString().toLowerCase() ==
+            AtomReminderStatuses.proposed,
+      )
+      .toList(growable: false);
+
+  /// User-confirmed (or legacy) active reminders, excluding dismissed ones.
+  List<Map<String, dynamic>> get confirmedReminders => reminders
+      .where((item) {
+        final raw = item[AtomKeys.status]?.toString().toLowerCase();
+        return raw != AtomReminderStatuses.proposed &&
+            raw != AtomReminderStatuses.dismissed;
+      })
+      .toList(growable: false);
 
   const AtomModel({
     required this.id,
@@ -101,6 +122,9 @@ class AtomModel {
     this.categoryId,
     this.meetingStartedAt,
     this.meetingEndedAt,
+    this.shareToken,
+    this.sharedAt,
+    this.shareUrl,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -138,6 +162,9 @@ class AtomModel {
       categoryId: json[CategoryKeys.categoryId]?.toString(),
       meetingStartedAt: json[AtomKeys.meetingStartedAt]?.toString(),
       meetingEndedAt: json[AtomKeys.meetingEndedAt]?.toString(),
+      shareToken: json[AtomKeys.shareToken]?.toString(),
+      sharedAt: json[AtomKeys.sharedAt]?.toString(),
+      shareUrl: json[AtomKeys.shareUrl]?.toString(),
       createdAt: json[AtomKeys.createdAt]?.toString() ?? '',
       updatedAt: json[AtomKeys.updatedAt]?.toString() ?? '',
     );
@@ -145,4 +172,39 @@ class AtomModel {
 
   static int? _toInt(dynamic v) =>
       v is int ? v : int.tryParse(v?.toString() ?? '');
+
+  /// Returns a copy with [reminderId]'s completed state updated (optimistic UI).
+  AtomModel withReminderCompleted(String reminderId, bool completed) {
+    final nextReminders = reminders.map((item) {
+      if (item[ApiKeys.id]?.toString() == reminderId) {
+        return {...item, AtomKeys.completed: completed};
+      }
+      return item;
+    }).toList(growable: false);
+
+    return AtomModel(
+      id: id,
+      title: title,
+      source: source,
+      status: status,
+      durationSecs: durationSecs,
+      participantsCount: participantsCount,
+      summaryBlocks: summaryBlocks,
+      transcriptSegments: transcriptSegments,
+      note: note,
+      roomId: roomId,
+      recordingStatus: recordingStatus,
+      recordingId: recordingId,
+      metadata: {...metadata, AtomKeys.reminders: nextReminders},
+      assets: assets,
+      categoryId: categoryId,
+      meetingStartedAt: meetingStartedAt,
+      meetingEndedAt: meetingEndedAt,
+      shareToken: shareToken,
+      sharedAt: sharedAt,
+      shareUrl: shareUrl,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
 }

@@ -31,7 +31,12 @@ class _AiPageState extends State<AiPage> {
     AppLocales.atom.note.tr,
     AppLocales.atom.assets.tr,
   ];
-  static const _askFilters = <String>['All', 'Meetings', 'Links', 'Notes'];
+  List<({String value, String label})> get _askFilters => [
+    (value: 'All', label: AppLocales.ai.filterAll.tr),
+    (value: 'Meetings', label: AppLocales.ai.filterMeetings.tr),
+    (value: 'Links', label: AppLocales.ai.filterLinks.tr),
+    (value: 'Notes', label: AppLocales.ai.filterNotes.tr),
+  ];
 
   /// Tabs that actually have content - mirrors the atom-details page so a
   /// note atom's canvas shows Note + Assets only (tester: 'hide the summary
@@ -590,10 +595,10 @@ class _AiPageState extends State<AiPage> {
             runSpacing: Design.spacing.xs,
             children: _askFilters
                 .map(
-                  (label) => _AskFilterChip(
-                    label: label,
-                    selected: label == filter,
-                    onTap: () => controller.setContextFilter(label),
+                  (entry) => _AskFilterChip(
+                    label: entry.label,
+                    selected: entry.value == filter,
+                    onTap: () => controller.setContextFilter(entry.value),
                   ),
                 )
                 .toList(),

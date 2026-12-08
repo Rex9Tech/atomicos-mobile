@@ -50,4 +50,5 @@ class AiKeys {
   static const operationId = 'operation_id';
   static const operationType = 'operation_type';
   static const link = 'link';
+  static const insufficientCredits = 'insufficient_credits';
 }

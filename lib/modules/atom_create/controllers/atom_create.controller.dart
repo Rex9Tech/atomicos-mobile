@@ -92,9 +92,8 @@ class AtomCreateController extends GetxController {
     selectedCategoryId.value = selectedCategoryId.value == id ? '' : id;
   }
 
-  /// Quick-add from the create picker (admin only): creates the category via
-  /// the admin endpoint, refreshes the shared list, and selects it for this
-  /// atom so the admin flow never leaves the composer.
+  /// Quick-add from the create picker: creates a personal neuron via
+  /// `/v1/categories`, refreshes the shared list, and selects it for this atom.
   Future<bool> quickAddCategory(String name) async {
     final clean = name.trim();
     if (clean.isEmpty) return false;

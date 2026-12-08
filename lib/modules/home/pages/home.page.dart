@@ -172,10 +172,49 @@ class HomePage extends GetView<AuthController> {
             style: context.typo.headline2.copyWith(fontWeight: FontWeight.w700),
           ),
           SizedBox(height: Design.spacing.xs),
-          Text(
-            AppLocales.home.weekInAtoms.tr,
-            style: context.typo.bodyMedium.copyWith(
-              color: colors.textSecondary,
+          GestureDetector(
+            onTap: AppRoutes.toRecap,
+            behavior: HitTestBehavior.opaque,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    AppLocales.home.weekInAtoms.tr,
+                    style: context.typo.bodyMedium.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+                SizedBox(width: Design.spacing.sm),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppLocales.home.viewRecap.tr,
+                        style: context.typo.caption.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(width: 2),
+                      Icon(
+                        Design.icons.rightArrow,
+                        size: 14,
+                        color: colors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],

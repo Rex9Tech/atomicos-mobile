@@ -1,0 +1,91 @@
+// lib/modules/recap/controllers/recap.controller.dart
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
+
+import '../data/models/atom_recap.model.dart';
+
+class RecapController extends GetxController {
+  final HomeService _home = Get.find<HomeService>();
+
+  final RxString period = 'week'.obs;
+  final RxBool isLoading = true.obs;
+  final RxBool hasError = false.obs;
+  final Rxn<AtomRecapModel> recap = Rxn<AtomRecapModel>();
+  final RxInt activeSlide = 0.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    load();
+  }
+
+  Future<void> setPeriod(String next) async {
+    if (period.value == next && recap.value != null) return;
+    period.value = next;
+    await load();
+  }
+
+  Future<void> load() async {
+    isLoading.value = true;
+    hasError.value = false;
+    try {
+      final result = await _home.getRecap(period: period.value);
+      if (result.success && result.data != null) {
+        recap.value = result.data;
+      } else {
+        hasError.value = true;
+      }
+    } catch (_) {
+      hasError.value = true;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  String personaLabel(String key) {
+    switch (key) {
+      case 'connector':
+        return AppLocales.recap.personaConnector.tr;
+      case 'deep_focus':
+        return AppLocales.recap.personaDeepFocus.tr;
+      case 'spark_writer':
+        return AppLocales.recap.personaSparkWriter.tr;
+      case 'steady_builder':
+        return AppLocales.recap.personaSteadyBuilder.tr;
+      default:
+        return AppLocales.recap.personaFreshStart.tr;
+    }
+  }
+
+  Future<void> copyRecapSummary() async {
+    final model = recap.value;
+    if (model == null) return;
+
+    final lines = <String>[
+      '${AppLocales.recap.title.tr} (${model.periodLabel})',
+      AppLocales.recap.meetingsLabel.trParams({
+        'count': '${model.meetingsCount}',
+      }),
+      AppLocales.recap.minutesLabel.trParams({'count': '${model.totalMinutes}'}),
+      if (model.busiestWeekday != null)
+        AppLocales.recap.busiestDayLabel.trParams({
+          'day': model.busiestWeekday!,
+        }),
+      if (model.uniquePeopleCount > 0)
+        AppLocales.recap.peopleMetLabel.trParams({
+          'count': '${model.uniquePeopleCount}',
+        }),
+      if (model.topNeuron != null)
+        AppLocales.recap.topNeuronLabel.trParams({
+          'name': model.topNeuron!.name,
+          'count': '${model.topNeuron!.atomsCount}',
+        }),
+    ];
+
+    await Clipboard.setData(ClipboardData(text: lines.join('\n')));
+    AppSnackbar.success(AppLocales.recap.copiedSummary.tr);
+  }
+}

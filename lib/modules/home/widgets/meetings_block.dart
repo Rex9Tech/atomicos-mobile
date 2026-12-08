@@ -14,6 +14,8 @@ import 'package:atomicos_mobile/services/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models/models.dart';
+import 'prep_brief_sheet.dart';
+export 'prep_brief_sheet.dart';
 
 const _shortMonths = [
   'Jan',
@@ -254,6 +256,9 @@ class MeetingsBlock extends StatelessWidget {
           MeetingRow(
             title: event['title']?.toString() ?? '',
             timeLabel: _eventTimeLabel(event),
+            trailing: _PrepChipButton(
+              onTap: () => showPrepBriefSheet(context, event),
+            ),
             onTap: () => _openEventLink(event),
           ),
         ],
@@ -515,32 +520,39 @@ class _NextUpHeroState extends State<_NextUpHero> {
             ),
           ] else ...[
             SizedBox(height: Design.spacing.md),
-            Row(
+            Wrap(
+              spacing: Design.spacing.sm,
+              runSpacing: Design.spacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 AppButton(
                   text: AppLocales.home.recordMeeting.tr,
                   onPressed: AppRoutes.toLiveActivity,
                 ),
-                if (link.isNotEmpty) ...[
-                  SizedBox(width: Design.spacing.sm),
+                _PrepChipButton(
+                  onTap: () => showPrepBriefSheet(context, widget.event),
+                ),
+                if (link.isNotEmpty)
                   AppNeumoPressable(
                     onTap: () => launchUrl(
                       Uri.parse(link),
                       mode: LaunchMode.externalApplication,
                     ),
+                    height: 44,
                     padding: EdgeInsets.symmetric(
                       horizontal: Design.spacing.md,
-                      vertical: Design.spacing.sm,
                     ),
                     radius: Design.spacing.radiusMedium,
-                    child: Text(
-                      AppLocales.home.openEvent.tr,
-                      style: context.typo.labelMedium.copyWith(
-                        fontWeight: FontWeight.w600,
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        AppLocales.home.openEvent.tr,
+                        style: context.typo.labelMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ],
               ],
             ),
             SizedBox(height: Design.spacing.xs),
@@ -605,6 +617,41 @@ class _EmptyLine extends StatelessWidget {
         style: context.typo.bodySmall.copyWith(
           color: context.colors.textSecondary,
         ),
+      ),
+    );
+  }
+}
+
+class _PrepChipButton extends StatelessWidget {
+  const _PrepChipButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AppNeumoPressable(
+      onTap: onTap,
+      height: 44,
+      padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+      radius: Design.spacing.radiusMedium,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Design.icons.sparkles,
+            size: Design.spacing.iconSmall,
+            color: colors.primary,
+          ),
+          SizedBox(width: Design.spacing.xs),
+          Text(
+            AppLocales.home.prep.tr,
+            style: context.typo.labelMedium.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -351,7 +351,9 @@ class SettingPage extends GetView<SettingController> {
     final String code = locale ?? controller.localeCode.value;
     return Text(
       FlagHelper.getEmoji(code),
-      style: TextStyle(fontSize: Design.spacing.iconLarge),
+      style: context.typo.bodyLarge.copyWith(
+        fontSize: Design.spacing.iconLarge,
+      ),
     );
   }
 

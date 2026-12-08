@@ -47,10 +47,22 @@ class _NotificationPageState extends State<NotificationPage> {
 
   String _formatTimeAgo(DateTime dateTime) {
     final diff = DateTime.now().difference(dateTime);
-    if (diff.inSeconds < 60) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    if (diff.inSeconds < 60) return AppLocales.notification.timeJustNow.tr;
+    if (diff.inMinutes < 60) {
+      return AppLocales.notification.timeMinutesAgo.trParams({
+        'count': '${diff.inMinutes}',
+      });
+    }
+    if (diff.inHours < 24) {
+      return AppLocales.notification.timeHoursAgo.trParams({
+        'count': '${diff.inHours}',
+      });
+    }
+    if (diff.inDays < 7) {
+      return AppLocales.notification.timeDaysAgo.trParams({
+        'count': '${diff.inDays}',
+      });
+    }
     return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year}';
   }
 

@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/recap/data/models/atom_recap.model.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
 
@@ -224,5 +225,165 @@ class HomeService extends GetxService {
       showLoading: false,
     );
     return _api.parseResponse(response, (data) => data);
+  }
+
+  /// GET /v1/atoms/recap - activity summary metrics (week / month / year).
+  Future<ApiResponse<AtomRecapModel>> getRecap({String period = 'week'}) async {
+    final response = await _api.get(
+      ServerRoutes.atomRecap,
+      query: {AtomKeys.period: period},
+      showLoading: false,
+    );
+    return _api.parseResponse<AtomRecapModel>(response, (data) {
+      final record = data is Map && data[AtomKeys.recap] is Map
+          ? data[AtomKeys.recap]
+          : data;
+      return ApiHelper.parseRecord<AtomRecapModel>(
+            record,
+            AtomRecapModel.fromJson,
+          ) ??
+          AtomRecapModel.fromJson(const {});
+    });
+  }
+
+  /// POST /v1/atoms/prep-brief - 30-second pre-meeting prep brief.
+  Future<ApiResponse<PrepBriefModel>> getPrepBrief({
+    required String title,
+    List<String> attendees = const [],
+    String? startAt,
+  }) async {
+    final response = await _api.post(
+      ServerRoutes.atomPrepBrief,
+      {
+        AtomKeys.title: title,
+        if (attendees.isNotEmpty) AtomKeys.attendees: attendees,
+        if (startAt != null && startAt.isNotEmpty) AtomKeys.startAt: startAt,
+      },
+      showLoading: false,
+    );
+    return _api.parseResponse<PrepBriefModel>(response, (data) {
+      final record = data is Map && data[AtomKeys.prepBrief] is Map
+          ? data[AtomKeys.prepBrief]
+          : data;
+      return ApiHelper.parseRecord<PrepBriefModel>(
+            record,
+            PrepBriefModel.fromJson,
+          ) ??
+          PrepBriefModel.fromJson(const {});
+    });
+  }
+
+  /// PUT /v1/atoms/:id/reminders/:reminder_id - toggle checklist item.
+  Future<ApiResponse<AtomModel>> toggleReminder({
+    required String atomId,
+    required String reminderId,
+    required bool completed,
+  }) => updateReminder(
+    atomId: atomId,
+    reminderId: reminderId,
+    completed: completed,
+  );
+
+  /// PUT /v1/atoms/:id/reminders/:reminder_id - update reminder state, title, or UTC schedule.
+  Future<ApiResponse<AtomModel>> updateReminder({
+    required String atomId,
+    required String reminderId,
+    bool? completed,
+    String? status,
+    String? title,
+    String? dueAtUtc,
+  }) async {
+    final body = <String, dynamic>{
+      AtomKeys.completed: ?completed,
+      AtomKeys.status: ?status,
+      AtomKeys.title: ?title,
+      AtomKeys.dueAt: ?dueAtUtc,
+    };
+    final response = await _api.put(
+      ServerRoutes.atomReminder(atomId, reminderId),
+      body,
+      showLoading: false,
+    );
+    return _parseAtomResponse(response);
+  }
+
+  /// PUT /v1/atoms/:id/reminders/confirm - confirm or dismiss proposed reminders.
+  Future<ApiResponse<AtomModel>> confirmReminders({
+    required String atomId,
+    List<String>? confirmIds,
+    List<String>? dismissIds,
+  }) async {
+    final body = <String, dynamic>{
+      AtomKeys.confirmIds: ?confirmIds,
+      AtomKeys.dismissIds: ?dismissIds,
+    };
+    final response = await _api.put(
+      ServerRoutes.atomRemindersConfirm(atomId),
+      body,
+      showLoading: false,
+    );
+    return _parseAtomResponse(response);
+  }
+
+  ApiResponse<AtomModel> _parseAtomResponse(Response<dynamic> response) {
+    return _api.parseResponse<AtomModel>(response, (data) {
+      final record = data is Map && data[AtomKeys.atom] is Map
+          ? data[AtomKeys.atom]
+          : data;
+      return ApiHelper.parseRecord<AtomModel>(record, AtomModel.fromJson) ??
+          AtomModel.fromJson(const {});
+    });
+  }
+
+  /// POST /v1/atoms/:id/follow-up-draft - draft ready-to-send follow-up message.
+  Future<ApiResponse<FollowUpDraftModel>> generateFollowUpDraft({
+    required String atomId,
+  }) async {
+    final response = await _api.post(
+      ServerRoutes.atomFollowUpDraft(atomId),
+      const {},
+      showLoading: false,
+    );
+    return _api.parseResponse<FollowUpDraftModel>(response, (data) {
+      final record = data is Map && data[AtomKeys.draft] is Map
+          ? data[AtomKeys.draft]
+          : data;
+      return ApiHelper.parseRecord<FollowUpDraftModel>(
+            record,
+            FollowUpDraftModel.fromJson,
+          ) ??
+          FollowUpDraftModel.fromJson(const {});
+    });
+  }
+
+  /// POST /v1/atoms/:id/share - enable public read-only sharing on this atom.
+  Future<ApiResponse<AtomModel>> enableShare({required String atomId}) async {
+    final response = await _api.post(
+      ServerRoutes.atomShare(atomId),
+      const {},
+      showLoading: false,
+    );
+    return _api.parseResponse<AtomModel>(response, (data) {
+      final record = data is Map && data[AtomKeys.atom] is Map
+          ? data[AtomKeys.atom]
+          : data;
+      return ApiHelper.parseRecord<AtomModel>(record, AtomModel.fromJson) ??
+          AtomModel.fromJson(const {});
+    });
+  }
+
+  /// DELETE /v1/atoms/:id/share - disable public sharing on this atom.
+  Future<ApiResponse<AtomModel>> revokeShare({required String atomId}) async {
+    final response = await _api.delete(
+      ServerRoutes.atomShare(atomId),
+      showLoading: false,
+    );
+    return _api.parseResponse<AtomModel>(response, (data) {
+      final record = data is Map && data[AtomKeys.atom] is Map
+          ? data[AtomKeys.atom]
+          : data;
+      return ApiHelper.parseRecord<AtomModel>(record, AtomModel.fromJson) ??
+          AtomModel.fromJson(const {});
+    });
   }
 }

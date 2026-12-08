@@ -28,10 +28,63 @@ class AtomKeys {
   static const language = 'language';
   static const createdAt = 'created_at';
   static const updatedAt = 'updated_at';
+  static const shareToken = 'share_token';
+  static const sharedAt = 'shared_at';
+  static const shareUrl = 'share_url';
+  static const completed = 'completed';
+  static const recap = 'recap';
+  static const prepBrief = 'prep_brief';
+  static const draft = 'draft';
+  static const subject = 'subject';
+  static const body = 'body';
+  static const period = 'period';
+  static const attendees = 'attendees';
+  static const startAt = 'start_at';
+  static const reminderId = 'reminder_id';
+  static const remindAt = 'remind_at';
+  static const confirmIds = 'confirm_ids';
+  static const dismissIds = 'dismiss_ids';
+  static const failureReason = 'failure_reason';
+  static const dueAt = 'due_at';
+  static const openActions = 'open_actions';
+  static const relatedAtoms = 'related_atoms';
+  static const hasHistory = 'has_history';
+  static const summary = 'summary';
+  static const bullets = 'bullets';
+  static const date = 'date';
+  static const count = 'count';
+  static const atomsCount = 'atoms_count';
+  static const periodLabel = 'period_label';
+  static const meetingsCount = 'meetings_count';
+  static const notesCount = 'notes_count';
+  static const totalMinutes = 'total_minutes';
+  static const busiestWeekday = 'busiest_weekday';
+  static const uniquePeopleCount = 'unique_people_count';
+  static const topPeople = 'top_people';
+  static const topOrganizations = 'top_organizations';
+  static const topKeywords = 'top_keywords';
+  static const topNeuron = 'top_neuron';
+  static const personaKey = 'persona_key';
 
   // Asset sub-fields (nested under `assets`)
   static const name = 'name';
   static const type = 'type';
   static const format = 'format';
   static const sizeBytes = 'size_bytes';
+}
+
+/// Canonical server `Atom::Metadata#failure_reason` values.
+class AtomFailureReasons {
+  const AtomFailureReasons._();
+
+  static const insufficientCredits = 'insufficient_credits';
+}
+
+/// Canonical confirmation lifecycle states for AI-extracted reminders.
+class AtomReminderStatuses {
+  const AtomReminderStatuses._();
+
+  static const proposed = 'proposed';
+  static const confirmed = 'confirmed';
+  static const dismissed = 'dismissed';
 }

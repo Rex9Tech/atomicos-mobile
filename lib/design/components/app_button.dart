@@ -83,7 +83,7 @@ class AppButton extends StatelessWidget {
           SizedBox(width: Design.spacing.sm),
           Text(
             text ?? AppLocales.auth.initial.continueWithGoogle.tr,
-            style: context.typo.bodyMedium,
+            style: Design.typo.bodyMedium,
           ),
         ],
       );
@@ -96,12 +96,19 @@ class AppButton extends StatelessWidget {
         children: [
           Icon(icon),
           SizedBox(width: Design.spacing.sm),
-          Text(text!, style: context.typo.button),
+          Flexible(
+            child: Text(
+              text!,
+              style: Design.typo.button,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       );
     }
 
-    return Text(text ?? '', style: context.typo.button);
+    return Text(text ?? '', style: Design.typo.button);
   }
 
   static Widget osTextButton({
@@ -260,7 +267,15 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
           depth: (_isPressed && isEnabled)
               ? ENeumoDepth.inset
               : ENeumoDepth.raised,
-          color: isEnabled ? colors.neumoTinted : colors.neumo,
+          color: isEnabled ? null : colors.neumo,
+          gradient: isEnabled
+              ? colors.neumoPrimaryGradient(pressed: _isPressed)
+              : null,
+          shadows: isEnabled
+              ? (_isPressed
+                  ? colors.neumoPrimaryInsetShadow
+                  : colors.neumoPrimaryShadow)
+              : null,
           padding: EdgeInsets.symmetric(
             horizontal: Design.spacing.xl,
             vertical: Design.spacing.md,
@@ -268,13 +283,13 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
           child: Center(
             child: DefaultTextStyle(
               style: Design.typo.button.copyWith(
-                color: isEnabled ? colors.primary : colors.textMuted,
+                color: isEnabled ? colors.onPrimary : colors.textMuted,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.4,
               ),
               child: IconTheme(
                 data: IconThemeData(
-                  color: isEnabled ? colors.primary : colors.textMuted,
+                  color: isEnabled ? colors.onPrimary : colors.textMuted,
                   size: Design.spacing.iconSmall,
                 ),
                 child: widget.child,

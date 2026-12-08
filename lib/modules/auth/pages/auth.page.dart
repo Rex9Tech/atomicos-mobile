@@ -19,7 +19,9 @@ class AuthPage extends GetView<AuthController> {
       final String code = locale ?? settingsController.localeCode.value;
       return Text(
         FlagHelper.getEmoji(code),
-        style: TextStyle(fontSize: Design.spacing.iconLarge),
+        style: context.typo.bodyLarge.copyWith(
+          fontSize: Design.spacing.iconLarge,
+        ),
       );
     }
 
@@ -31,11 +33,13 @@ class AuthPage extends GetView<AuthController> {
           children: [
             Padding(
               padding: EdgeInsets.only(top: isIOS ? Design.spacing.sm : 0),
-              child: AppButton(
-                type: EButtonType.icon,
-                icon: settingsController.themeIcon,
-                tooltip: settingsController.themeLabel,
-                onPressed: settingsController.toggleTheme,
+              child: Obx(
+                () => AppButton(
+                  type: EButtonType.icon,
+                  icon: settingsController.themeIcon,
+                  tooltip: settingsController.themeLabel,
+                  onPressed: settingsController.toggleTheme,
+                ),
               ),
             ),
             PopupMenuButton<String>(

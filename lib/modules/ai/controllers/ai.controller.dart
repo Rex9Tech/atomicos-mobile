@@ -380,13 +380,17 @@ class AiController extends GetxController {
         // Sent - the attachment has been delivered, keep the context for follow-ups.
         clearAskAttachment();
       } else {
+        messages.remove(optimisticMessage);
+        final rawError = response.meta?[AiKeys.insufficientCredits] == true;
         AppSnackbar.error(
           response.error ?? AppLocales.ai.aiSendMessageFailed.tr,
+          onTap: rawError ? AppRoutes.toPayment : null,
         );
         isProcessing.value = false;
         _stopProcessingWatchdog();
       }
     } catch (e) {
+      messages.remove(optimisticMessage);
       AppSnackbar.error(AppLocales.ai.aiResponseFailed.tr);
       isProcessing.value = false;
       _stopProcessingWatchdog();
@@ -616,7 +620,7 @@ class AiController extends GetxController {
 
   void _seedQuestion(String title) {
     if (title.isEmpty || textController.text.trim().isNotEmpty) return;
-    final seeded = 'What are the key points in "$title"?';
+    final seeded = AppLocales.ai.seedQuestion.trParams({'title': title});
     textController.text = seeded;
     textController.selection = TextSelection.fromPosition(
       TextPosition(offset: seeded.length),
@@ -764,9 +768,7 @@ class AiController extends GetxController {
       if (_processingPolls > 6) {
         timer.cancel();
         isProcessing.value = false;
-        AppSnackbar.warning(
-          'Still working - pull down to refresh in a moment.',
-        );
+        AppSnackbar.warning(AppLocales.ai.stillWorking.tr);
         return;
       }
       // The reply may have landed without a socket event reaching us.
@@ -1193,7 +1195,7 @@ class AiController extends GetxController {
           ? data['markdown'].toString().trim()
           : (lines.isNotEmpty
                 ? lines.join('\n\n')
-                : 'No structured result was returned for this action yet.');
+                : AppLocales.ai.noStructuredResult.tr);
 
       final nowIso = AppDateTime.toUtcIso(DateTime.now())!;
       final userMsgId =
