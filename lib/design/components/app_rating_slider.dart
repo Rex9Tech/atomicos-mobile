@@ -33,6 +33,8 @@ class AppRatingSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final intRating = value.round();
     final (emoji, sentimentText) = getSentiment(intRating, max: max.round());
+    final span = max - min;
+    final fraction = span > 0 ? ((value - min) / span).clamp(0.0, 1.0) : 0.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,16 +55,14 @@ class AppRatingSlider extends StatelessWidget {
                 ),
               ),
             SizedBox(width: Design.spacing.sm),
-            Container(
+            AppNeumoSurface(
+              depth: ENeumoDepth.raised,
+              soft: true,
+              color: context.colors.neumoTinted,
+              radius: Design.spacing.radiusLarge,
               padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.sm,
-                vertical: Design.spacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: context.colors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(
-                  Design.spacing.radiusMedium,
-                ),
+                horizontal: Design.spacing.sm + Design.spacing.xs,
+                vertical: Design.spacing.xs + 2,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -92,29 +92,61 @@ class AppRatingSlider extends StatelessWidget {
           ],
         ),
         SizedBox(height: Design.spacing.xs),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: context.colors.primary,
-            inactiveTrackColor: context.colors.primary.withValues(alpha: 0.2),
-            thumbColor: context.colors.primary,
-            overlayColor: context.colors.primary.withValues(alpha: 0.2),
-            activeTickMarkColor: Colors.transparent,
-            inactiveTickMarkColor: Colors.transparent,
-            trackHeight: Design.spacing.xs,
-            thumbShape: RoundSliderThumbShape(
-              enabledThumbRadius: Design.spacing.sm,
-              elevation: Design.spacing.xs,
-            ),
-          ),
-          child: Slider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions,
-            activeColor: context.colors.primary,
-            inactiveColor: context.colors.primary.withValues(alpha: 0.2),
-            thumbColor: context.colors.primary,
-            onChanged: onChanged,
+        SizedBox(
+          height: Design.spacing.lg + Design.spacing.xs,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: Design.spacing.sm),
+                child: AppNeumoSurface(
+                  depth: ENeumoDepth.inset,
+                  soft: true,
+                  height: Design.spacing.sm + 2,
+                  width: double.infinity,
+                  radius: Design.spacing.radiusLarge,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: fraction,
+                      heightFactor: 1.0,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: context.colors.neumoPrimaryGradient(),
+                          borderRadius: BorderRadius.circular(
+                            Design.spacing.radiusLarge,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: Colors.transparent,
+                  inactiveTrackColor: Colors.transparent,
+                  activeTickMarkColor: Colors.transparent,
+                  inactiveTickMarkColor: Colors.transparent,
+                  overlayColor: context.colors.primary.withValues(alpha: 0.16),
+                  trackHeight: Design.spacing.sm + 2,
+                  trackShape: const RectangularSliderTrackShape(),
+                  thumbShape: _NeumoSliderThumbShape(
+                    radius: Design.spacing.sm + 3,
+                    gradient: context.colors.neumoPrimaryGradient(),
+                    shadows: context.colors.neumoPrimaryShadowSoft,
+                    rimColor: context.colors.onPrimary.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Slider(
+                  value: value,
+                  min: min,
+                  max: max,
+                  divisions: divisions,
+                  onChanged: onChanged,
+                ),
+              ),
+            ],
           ),
         ),
         Padding(
@@ -148,5 +180,58 @@ class AppRatingSlider extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _NeumoSliderThumbShape extends SliderComponentShape {
+  const _NeumoSliderThumbShape({
+    required this.radius,
+    required this.gradient,
+    required this.shadows,
+    required this.rimColor,
+  });
+
+  final double radius;
+  final Gradient gradient;
+  final List<BoxShadow> shadows;
+  final Color rimColor;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      Size.fromRadius(radius);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+
+    for (final shadow in shadows) {
+      final paint = Paint()
+        ..color = shadow.color
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.blurRadius * 0.6);
+      canvas.drawCircle(center + shadow.offset, radius + shadow.spreadRadius, paint);
+    }
+
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final fillPaint = Paint()..shader = gradient.createShader(rect);
+    canvas.drawCircle(center, radius, fillPaint);
+
+    final rimPaint = Paint()
+      ..color = rimColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    canvas.drawCircle(center, radius - 0.9, rimPaint);
   }
 }
