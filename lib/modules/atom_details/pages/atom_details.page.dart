@@ -1914,7 +1914,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         Design.spacing.screenPadding,
-        Design.spacing.md,
+        Design.spacing.lg + Design.spacing.xs,
         Design.spacing.screenPadding,
         Design.spacing.lg,
       ),
@@ -2169,7 +2169,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  asset.name,
+                  asset.readableTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.typo.labelMedium.copyWith(

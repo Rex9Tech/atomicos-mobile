@@ -365,9 +365,15 @@ class MediaUploadService extends GetxService {
     final base = AppConfig.apiBaseUrl.replaceAll(RegExp(r'/+$'), '');
     final token = _currentToken();
 
+    final cleanTitle = AssetModel.cleanTitle(
+      title: entry.displayName,
+      name: entry.name,
+      type: entry.type,
+    );
     final fields = <String, String>{
       if ((entry.type ?? '').isNotEmpty) AssetKeys.type: entry.type!,
       if (entry.folder.isNotEmpty) AssetKeys.folder: entry.folder,
+      if (cleanTitle.isNotEmpty) AssetKeys.title: cleanTitle,
       if (entry.durationSecs != null)
         AssetKeys.durationSecs: entry.durationSecs!.toString(),
     };

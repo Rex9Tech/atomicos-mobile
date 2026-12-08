@@ -171,16 +171,99 @@ class AssetModel {
     this.subtitles = const [],
   });
 
-  String get displayTitle {
-    final labeled = title?.trim();
-    if (labeled != null && labeled.isNotEmpty) return labeled;
+  static String cleanTitle({
+    String? title,
+    String? name,
+    String? format,
+    String? type,
+  }) {
+    final uuidRegex = RegExp(
+      r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b',
+      caseSensitive: false,
+    );
+    final raw = [title, name]
+        .map((e) => e?.trim() ?? '')
+        .firstWhere((e) => e.isNotEmpty, orElse: () => '');
+    if (raw.isEmpty) {
+      return _fallbackTitle(format: format, type: type);
+    }
 
-    if (name.isEmpty) return '';
-    final segments = name.split('/');
-    final base = segments.isNotEmpty ? segments.last : name;
-    final dot = base.lastIndexOf('.');
-    return dot > 0 ? base.substring(0, dot) : base;
+    final looksLikePathOrGenerated =
+        raw.contains('/') ||
+        uuidRegex.hasMatch(raw) ||
+        RegExp(
+          r'^(general|attachment|audio|video|image|document|avatar|thumbnail|subtitle)_.*_\d{6,}(\.[A-Za-z0-9]{1,8})?$',
+          caseSensitive: false,
+        ).hasMatch(raw);
+
+    if (!looksLikePathOrGenerated) {
+      return raw;
+    }
+
+    final segment = raw.split('/').lastWhere(
+      (s) => s.isNotEmpty,
+      orElse: () => raw,
+    );
+    var base = segment.replaceFirst(RegExp(r'\.[A-Za-z0-9]{1,8}$'), '');
+    final originalBase = base;
+    base = base.replaceFirst(
+      RegExp(
+        r'^(general|attachment|audio|video|image|document|avatar|thumbnail|subtitle)_',
+        caseSensitive: false,
+      ),
+      '',
+    );
+    if (type != null && type.trim().isNotEmpty) {
+      base = base.replaceFirst(
+        RegExp('^${RegExp.escape(type.trim())}_', caseSensitive: false),
+        '',
+      );
+    }
+    base = base
+        .replaceAll(uuidRegex, '')
+        .replaceFirst(RegExp(r'_\d{6,}$'), '');
+    final strippedGenerated = base != originalBase;
+    final spaced = base.replaceAll(RegExp(r'[_-]+'), ' ').trim();
+    if (spaced.isEmpty) {
+      return _fallbackTitle(format: format, type: type);
+    }
+    if (!strippedGenerated && !originalBase.contains('_')) {
+      return spaced;
+    }
+
+    final words = spaced.split(RegExp(r'\s+'));
+    return words
+        .map((word) {
+          if (RegExp(r'^[A-Z0-9]{2,}$').hasMatch(word)) return word;
+          return word[0].toUpperCase() + word.substring(1).toLowerCase();
+        })
+        .join(' ');
   }
+
+  static String _fallbackTitle({String? format, String? type}) {
+    switch ((format ?? '').trim().toLowerCase()) {
+      case 'audio':
+        return 'Audio Recording';
+      case 'doc':
+        return 'Document';
+      case 'video':
+        return 'Video';
+      case 'image':
+        return 'Image';
+      case 'zip':
+        return 'Archive';
+      default:
+        final cleanType = (type ?? '').replaceAll(RegExp(r'[_-]+'), ' ').trim();
+        if (cleanType.isNotEmpty && cleanType.toLowerCase() != 'general') {
+          return cleanType[0].toUpperCase() +
+              cleanType.substring(1).toLowerCase();
+        }
+        return 'Attachment';
+    }
+  }
+
+  String get displayTitle =>
+      cleanTitle(title: title, name: name, format: format, type: type);
 
   String get displayDuration {
     if (durationSecs == null || durationSecs! <= 0) return '';

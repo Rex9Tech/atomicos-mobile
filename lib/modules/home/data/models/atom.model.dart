@@ -1,8 +1,10 @@
 import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/models/models.dart';
 
 class AtomAssetModel {
   final String id;
   final String name;
+  final String? title;
   final String url;
   final String type;
   final String format;
@@ -13,6 +15,7 @@ class AtomAssetModel {
   const AtomAssetModel({
     required this.id,
     required this.name,
+    this.title,
     required this.url,
     required this.type,
     required this.format,
@@ -20,6 +23,13 @@ class AtomAssetModel {
     this.status = '',
     this.extractedText,
   });
+
+  String get readableTitle => AssetModel.cleanTitle(
+    title: title,
+    name: name,
+    format: format,
+    type: type,
+  );
 
   /// The raw recording this atom was created from - it belongs in the player
   /// card, not the supporting-files list. Audio attached on purpose
@@ -34,6 +44,7 @@ class AtomAssetModel {
     return AtomAssetModel(
       id: json[ApiKeys.id]?.toString() ?? '',
       name: json[AtomKeys.name]?.toString() ?? '',
+      title: json[AssetKeys.title]?.toString(),
       url: json[AtomKeys.url]?.toString() ?? '',
       type: json[AtomKeys.type]?.toString() ?? '',
       format: json[AtomKeys.format]?.toString() ?? '',

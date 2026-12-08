@@ -1642,7 +1642,7 @@ class _AiPageState extends State<AiPage> {
 
           final asset = assets[index];
           return _SectionCard(
-            title: asset.name,
+            title: asset.displayTitle,
             child: Row(
               children: [
                 Icon(Design.icons.folder, color: context.colors.primary),

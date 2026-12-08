@@ -193,10 +193,7 @@ class AtomDetailsController extends GetxController {
 
   bool _isAudioBacked(AtomModel current) {
     final source = current.source.toLowerCase();
-    if (source == 'asset' ||
-        source == 'recording' ||
-        source == 'meeting' ||
-        source == 'upload') {
+    if (source == 'recording' || source == 'meeting') {
       return true;
     }
     return sourceAudio != null || (audioUrl.value?.isNotEmpty ?? false);

@@ -85,7 +85,6 @@ import UIKit
     }
 
     // ===== Google Calendar integration - same channel contract as Android =====
-    CalendarBridge.shared.attach(messenger: messenger)
     CalendarBackgroundSync.shared.attach(mainMessenger: messenger)
 
     FlutterMethodChannel(name: "atomicos/calendar", binaryMessenger: messenger)
