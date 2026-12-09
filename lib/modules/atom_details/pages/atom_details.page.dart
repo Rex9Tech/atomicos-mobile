@@ -134,7 +134,11 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 _copyAtom(atom);
               },
             ),
-            SizedBox(height: Design.spacing.sm),
+            Divider(
+              height: Design.spacing.lg,
+              thickness: 1,
+              color: context.colors.border.withValues(alpha: 0.5),
+            ),
             _SheetAction(
               icon: Design.icons.sparkles,
               label: AppLocales.atom.draftFollowUp.tr,
@@ -166,7 +170,11 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 },
               ),
             ],
-            SizedBox(height: Design.spacing.sm),
+            Divider(
+              height: Design.spacing.lg,
+              thickness: 1,
+              color: context.colors.border.withValues(alpha: 0.5),
+            ),
             _SheetAction(
               icon: Design.icons.delete,
               label: AppLocales.atom.deleteAtom.tr,
@@ -588,7 +596,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                         ? AppLocales.atom.speakersCountOne
                         : AppLocales.atom.speakersCount)
                     .trParams({'count': '$speakers'}),
-                style: context.typo.caption.copyWith(color: colors.textMuted),
+                style: context.typo.caption.copyWith(
+                  color: colors.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ],
@@ -633,6 +644,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                         style: context.typo.caption.copyWith(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -648,6 +660,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                       duration,
                       style: context.typo.caption.copyWith(
                         color: colors.textMuted,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -737,6 +750,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                       style: context.typo.caption.copyWith(
                         color: colors.primary,
                         fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -746,6 +760,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                   '${_timecode(pos)} / ${_timecode(total)}',
                   style: context.typo.caption.copyWith(
                     color: colors.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -849,9 +864,13 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   ) {
     final colors = context.colors;
 
-    return AppCard(
-      borderRadius: Design.spacing.radiusLarge,
+    return Container(
       padding: EdgeInsets.all(Design.spacing.md),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1475,6 +1494,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                                   children: [
                                     if (startsTurn)
                                       GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
                                         onTap: () {
                                           HapticFeedback.selectionClick();
                                           _showRenameSpeakerSheet(
@@ -1485,8 +1505,8 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                                         },
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 9,
-                                            vertical: 3,
+                                            horizontal: 10,
+                                            vertical: 6,
                                           ),
                                           decoration: BoxDecoration(
                                             color: colors.primary.withValues(
@@ -1782,14 +1802,15 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   Widget _timestampPill(BuildContext context, Duration timestamp) {
     final colors = context.colors;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticFeedback.selectionClick();
         controller.seekTo(timestamp);
       },
       child: Container(
         padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.xs,
-          vertical: 2,
+          horizontal: Design.spacing.sm,
+          vertical: Design.spacing.xs,
         ),
         decoration: BoxDecoration(
           color: colors.primary.withValues(alpha: 0.1),
@@ -1800,6 +1821,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           style: context.typo.caption.copyWith(
             color: colors.primary,
             fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ),

@@ -609,13 +609,16 @@ class _MoleculeCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: Row(
                         children: [
-                          AppNeumoSurface(
-                            circle: true,
-                            soft: true,
+                          Container(
                             width: 40,
                             height: 40,
-                            padding: EdgeInsets.zero,
-                            color: colors.neumoTinted,
+                            decoration: BoxDecoration(
+                              color: colors.primary.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: colors.primary.withValues(alpha: 0.18),
+                              ),
+                            ),
                             child: Icon(
                               Design.icons.molecule,
                               size: Design.spacing.iconSmall,
@@ -645,6 +648,9 @@ class _MoleculeCard extends StatelessWidget {
                                   }),
                                   style: context.typo.caption.copyWith(
                                     color: colors.textMuted,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -937,7 +943,10 @@ class _InlineAtomRow extends StatelessWidget {
       'failed' => colors.error,
       _ => colors.textMuted,
     };
-    final metaStyle = context.typo.caption.copyWith(color: colors.textMuted);
+    final metaStyle = context.typo.caption.copyWith(
+      color: colors.textMuted,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     return InkWell(
       onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
@@ -1125,7 +1134,10 @@ class _RecentAtomCard extends StatelessWidget {
                 .join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.typo.caption.copyWith(color: colors.textMuted),
+            style: context.typo.caption.copyWith(
+              color: colors.textMuted,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),

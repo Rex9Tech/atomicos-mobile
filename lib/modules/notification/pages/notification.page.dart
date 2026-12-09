@@ -152,6 +152,7 @@ class _NotificationPageState extends State<NotificationPage> {
                   _formatTimeAgo(item.createdAt),
                   style: typo.caption.copyWith(
                     color: colors.textSecondary.withValues(alpha: 0.7),
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -177,16 +178,16 @@ class _NotificationPageState extends State<NotificationPage> {
               ),
             ),
             SizedBox(height: Design.spacing.xl),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    text: AppLocales.common.cancel.tr,
-                    type: EButtonType.secondary,
-                    onPressed: () => Navigator.pop(sheetContext),
+            if (item.link != null && item.link!.isNotEmpty)
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      text: AppLocales.common.cancel.tr,
+                      type: EButtonType.secondary,
+                      onPressed: () => Navigator.pop(sheetContext),
+                    ),
                   ),
-                ),
-                if (item.link != null && item.link!.isNotEmpty) ...[
                   SizedBox(width: Design.spacing.md),
                   Expanded(
                     child: AppButton(
@@ -200,8 +201,14 @@ class _NotificationPageState extends State<NotificationPage> {
                     ),
                   ),
                 ],
-              ],
-            ),
+              )
+            else
+              AppButton(
+                text: AppLocales.common.ok.tr,
+                type: EButtonType.primary,
+                isExpanded: true,
+                onPressed: () => Navigator.pop(sheetContext),
+              ),
           ],
         ),
       ),
@@ -478,12 +485,15 @@ class _NotificationPageState extends State<NotificationPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Unread Dot or Icon
+            // Fixed-width indicator rail so unread dots and read bells align on one axis.
             Container(
+              width: 20,
+              height: 20,
               margin: EdgeInsets.only(
-                top: Design.spacing.xs,
+                top: 2,
                 right: Design.spacing.md,
               ),
+              alignment: Alignment.center,
               child: item.read
                   ? Icon(
                       Design.icons.bell,
@@ -496,7 +506,10 @@ class _NotificationPageState extends State<NotificationPage> {
                       decoration: BoxDecoration(
                         color: colors.primary,
                         shape: BoxShape.circle,
-                        boxShadow: Design.colors.shadows.neon,
+                        border: Border.all(
+                          color: colors.primary.withValues(alpha: 0.22),
+                          width: 2,
+                        ),
                       ),
                     ),
             ),
@@ -539,6 +552,7 @@ class _NotificationPageState extends State<NotificationPage> {
                         formatTimeAgo(item.createdAt),
                         style: typo.caption.copyWith(
                           color: colors.textSecondary.withValues(alpha: 0.7),
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],

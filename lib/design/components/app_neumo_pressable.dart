@@ -12,6 +12,7 @@ class AppNeumoPressable extends StatefulWidget {
     super.key,
     required this.child,
     required this.onTap,
+    this.onLongPress,
     this.depth = ENeumoDepth.raised,
     this.radius,
     this.circle = false,
@@ -27,6 +28,7 @@ class AppNeumoPressable extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final ENeumoDepth depth;
   final double? radius;
   final bool circle;
@@ -85,6 +87,12 @@ class _AppNeumoPressableState extends State<AppNeumoPressable> {
       label: widget.semanticLabel,
       child: GestureDetector(
         onTap: enabled ? _handleTap : null,
+        onLongPress: widget.onLongPress == null
+            ? null
+            : () {
+                _setPressed(false);
+                widget.onLongPress!();
+              },
         onTapDown: enabled ? (_) => _setPressed(true) : null,
         onTapUp: enabled ? (_) => _setPressed(false) : null,
         onTapCancel: enabled ? () => _setPressed(false) : null,

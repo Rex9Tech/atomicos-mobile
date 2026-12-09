@@ -31,14 +31,12 @@ class AtomCard extends StatelessWidget {
     // worth of text (first paragraph, collapsed, word-safe ellipsis).
     final summary = _cardSummary(atom);
 
-    return GestureDetector(
+    return AppNeumoPressable(
       onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
       onLongPress: () => _showQuickActions(context),
-      behavior: HitTestBehavior.opaque,
-      child: AppNeumoSurface(
-        radius: Design.spacing.radiusXLarge,
-        padding: EdgeInsets.all(Design.spacing.lg),
-        child: Column(
+      radius: Design.spacing.radiusXLarge,
+      padding: EdgeInsets.all(Design.spacing.lg),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -92,45 +90,54 @@ class AtomCard extends StatelessWidget {
             ],
             if (date.isNotEmpty || duration.isNotEmpty) ...[
               SizedBox(height: Design.spacing.sm),
-              Row(
+              Wrap(
+                spacing: Design.spacing.sm,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (date.isNotEmpty) ...[
-                    Icon(
-                      Design.icons.calendar,
-                      size: 13,
-                      color: colors.textMuted,
+                  if (date.isNotEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Design.icons.calendar,
+                          size: 13,
+                          color: colors.textMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          date,
+                          style: context.typo.caption.copyWith(
+                            color: colors.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      date,
-                      style: context.typo.caption.copyWith(
-                        color: colors.textMuted,
-                      ),
+                  if (duration.isNotEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Design.icons.clock,
+                          size: 13,
+                          color: colors.textMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          duration,
+                          style: context.typo.caption.copyWith(
+                            color: colors.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                  if (date.isNotEmpty && duration.isNotEmpty)
-                    Text(
-                      ' · ',
-                      style: context.typo.caption.copyWith(
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  if (duration.isNotEmpty) ...[
-                    Icon(Design.icons.clock, size: 13, color: colors.textMuted),
-                    const SizedBox(width: 4),
-                    Text(
-                      duration,
-                      style: context.typo.caption.copyWith(
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ],
           ],
         ),
-      ),
     );
   }
 
@@ -173,7 +180,11 @@ class AtomCard extends StatelessWidget {
                 await _promptRename(context);
               },
             ),
-            SizedBox(height: Design.spacing.sm),
+            Divider(
+              height: Design.spacing.lg,
+              thickness: 1,
+              color: colors.border.withValues(alpha: 0.5),
+            ),
             _QuickActionTile(
               icon: Design.icons.delete,
               label: AppLocales.atom.deleteAtom.tr,
@@ -309,12 +320,12 @@ class _SourceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppNeumoSurface(
-      soft: true,
-      radius: 999,
-      padding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.sm + 2,
-        vertical: Design.spacing.xs,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -346,9 +357,8 @@ Widget _statusBadge(String status) {
     'failed' => EBadgeVariant.error,
     _ => EBadgeVariant.info,
   };
-  final label = status.isEmpty ? 'draft' : status;
   return AppBadge(
-    text: label[0].toUpperCase() + label.substring(1).toLowerCase(),
+    text: atomStatusLabel(status),
     type: variant,
   );
 }

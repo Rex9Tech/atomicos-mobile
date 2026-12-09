@@ -126,7 +126,9 @@ class SearchPage extends GetView<AtomSearchController> {
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 160),
                   transitionBuilder: (child, anim) => ScaleTransition(
-                    scale: anim,
+                    scale: Tween<double>(begin: 0.95, end: 1.0).animate(
+                      CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+                    ),
                     child: FadeTransition(opacity: anim, child: child),
                   ),
                   child: hasQuery

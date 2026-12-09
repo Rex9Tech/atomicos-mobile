@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
@@ -131,11 +132,13 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                 ? Design.icons.captionsActive
                 : Design.icons.captions,
             iconColor: controller.captionsVisible.value ? colors.primary : null,
+            semanticLabel: AppLocales.recording.captionsTurnOn.tr,
             onTap: () => controller.toggleCaptions(),
           ),
           SizedBox(width: Design.spacing.xs),
           _GlassRoundButton(
             icon: Design.icons.close,
+            semanticLabel: AppLocales.recording.discardConfirm.tr,
             onTap: () => _confirmDiscard(context),
           ),
         ],
@@ -198,8 +201,8 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                     soft: true,
                     radius: 999,
                     padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.sm,
-                      vertical: Design.spacing.xs / 2,
+                      horizontal: Design.spacing.sm + 2,
+                      vertical: Design.spacing.xs,
                     ),
                     child: Text(
                       controller.activeLanguageLabel,
@@ -290,7 +293,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                         Container(
                           padding: EdgeInsets.symmetric(
                             horizontal: Design.spacing.xs,
-                            vertical: 1,
+                            vertical: 2,
                           ),
                           decoration: BoxDecoration(
                             color: colors.primary.withValues(alpha: 0.14),
@@ -301,6 +304,7 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                             style: context.typo.caption.copyWith(
                               color: colors.primary,
                               fontWeight: FontWeight.w700,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                             ),
                           ),
                         ),
@@ -329,8 +333,8 @@ class LiveActivityPage extends GetView<LiveActivityController> {
               },
               circle: true,
               soft: true,
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               padding: EdgeInsets.zero,
               semanticLabel: AppLocales.ai.attachments.tr,
               child: Icon(
@@ -403,7 +407,11 @@ class LiveActivityPage extends GetView<LiveActivityController> {
             SizedBox(width: Design.spacing.xs),
             Text(
               controller.formattedElapsed,
-              style: context.typo.caption.copyWith(color: colors.textSecondary),
+              style: context.typo.caption.copyWith(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
             SizedBox(width: Design.spacing.md),
             Expanded(child: _WaveformBar(active: controller.isRecording.value)),
@@ -412,6 +420,9 @@ class LiveActivityPage extends GetView<LiveActivityController> {
               icon: controller.isRecording.value
                   ? Design.icons.pause
                   : Design.icons.play,
+              semanticLabel: controller.isRecording.value
+                  ? AppLocales.audio.pause.tr
+                  : AppLocales.audio.play.tr,
               onTap: controller.toggleRecording,
             ),
             SizedBox(width: Design.spacing.sm),
@@ -440,30 +451,46 @@ class _LiveTranscriptPanel extends StatefulWidget {
 class _LiveTranscriptPanelState extends State<_LiveTranscriptPanel> {
   final ScrollController _scroll = ScrollController();
   Worker? _transcriptWorker;
+  bool _isNearBottom = true;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScrollChanged);
     _transcriptWorker = ever<String>(
       widget.controller.liveTranscript,
       (_) => _scrollToLatest(),
     );
   }
 
-  void _scrollToLatest() {
+  void _onScrollChanged() {
+    if (!_scroll.hasClients) return;
+    final atBottom =
+        (_scroll.position.maxScrollExtent - _scroll.position.pixels) <= 48;
+    if (atBottom != _isNearBottom && mounted) {
+      setState(() => _isNearBottom = atBottom);
+    }
+  }
+
+  void _scrollToLatest({bool force = false}) {
+    if (!force && !_isNearBottom) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(
           _scroll.position.maxScrollExtent,
           duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
+          curve: Curves.easeOutCubic,
         );
+        if (force && !_isNearBottom && mounted) {
+          setState(() => _isNearBottom = true);
+        }
       }
     });
   }
 
   @override
   void dispose() {
+    _scroll.removeListener(_onScrollChanged);
     _transcriptWorker?.dispose();
     _scroll.dispose();
     super.dispose();
@@ -481,25 +508,107 @@ class _LiveTranscriptPanelState extends State<_LiveTranscriptPanel> {
       padding: EdgeInsets.all(Design.spacing.md),
       child: Obx(() {
         final text = widget.controller.liveTranscript.value.trim();
-        final notice = widget.controller.transcriptNotice.value;
+        final notice = widget.controller.transcriptNotice.value?.trim();
+        final showJumpToLive = !_isNearBottom && text.isNotEmpty;
 
-        return SingleChildScrollView(
-          controller: _scroll,
-          child: text.isEmpty
-              ? Text(
-                  notice ?? AppLocales.recording.transcriptPlaceholder.tr,
-                  style: context.typo.bodyMedium.copyWith(
-                    color: colors.textMuted,
-                    height: 1.5,
-                  ),
-                )
-              : Text(
-                  text,
-                  style: context.typo.bodyMedium.copyWith(
-                    color: colors.textPrimary,
-                    height: 1.5,
+        return Stack(
+          children: [
+            SingleChildScrollView(
+              controller: _scroll,
+              padding: EdgeInsets.only(bottom: Design.spacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (notice != null && notice.isNotEmpty && text.isNotEmpty) ...[
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.sm,
+                        vertical: Design.spacing.xs + 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.warning.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(
+                          Design.spacing.radiusMedium,
+                        ),
+                        border: Border.all(
+                          color: colors.warning.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Design.icons.warning,
+                            size: 14,
+                            color: colors.warning,
+                          ),
+                          SizedBox(width: Design.spacing.xs),
+                          Expanded(
+                            child: Text(
+                              notice,
+                              style: context.typo.caption.copyWith(
+                                color: colors.textSecondary,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: Design.spacing.sm),
+                  ],
+                  if (text.isEmpty)
+                    Text(
+                      notice?.isNotEmpty == true
+                          ? notice!
+                          : AppLocales.recording.transcriptPlaceholder.tr,
+                      style: context.typo.bodyMedium.copyWith(
+                        color: colors.textMuted,
+                        height: 1.5,
+                      ),
+                    )
+                  else
+                    Text(
+                      text,
+                      style: context.typo.bodyMedium.copyWith(
+                        color: colors.textPrimary,
+                        height: 1.5,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                ignoring: !showJumpToLive,
+                child: AnimatedOpacity(
+                  opacity: showJumpToLive ? 1.0 : 0.0,
+                  duration: Design.timers.short,
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedScale(
+                    scale: showJumpToLive ? 1.0 : 0.95,
+                    duration: Design.timers.short,
+                    curve: Curves.easeOutCubic,
+                    child: AppNeumoPressable(
+                      onTap: () => _scrollToLatest(force: true),
+                      circle: true,
+                      soft: true,
+                      width: 44,
+                      height: 44,
+                      padding: EdgeInsets.zero,
+                      child: Icon(
+                        Design.icons.chevronDown,
+                        size: 20,
+                        color: colors.primary,
+                      ),
+                    ),
                   ),
                 ),
+              ),
+            ),
+          ],
         );
       }),
     );
@@ -539,26 +648,20 @@ class _CaptionsOffPanel extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppNeumoSurface(
-                      circle: true,
-                      soft: true,
+                    Container(
                       width: 56,
                       height: 56,
-                      padding: EdgeInsets.zero,
-                      child: Center(
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: colors.neumoTinted,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Design.icons.captions,
-                            size: 22,
-                            color: colors.primary,
-                          ),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: colors.primary.withValues(alpha: 0.22),
                         ),
+                      ),
+                      child: Icon(
+                        Design.icons.captions,
+                        size: 22,
+                        color: colors.primary,
                       ),
                     ),
                     SizedBox(height: Design.spacing.md),
@@ -635,11 +738,13 @@ class _GlassRoundButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.iconColor,
+    this.semanticLabel,
   });
 
   final IconData icon;
   final VoidCallback onTap;
   final Color? iconColor;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -649,9 +754,10 @@ class _GlassRoundButton extends StatelessWidget {
       onTap: onTap,
       circle: true,
       soft: true,
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       padding: EdgeInsets.zero,
+      semanticLabel: semanticLabel,
       child: Icon(
         icon,
         size: Design.spacing.iconSmall,
@@ -661,41 +767,62 @@ class _GlassRoundButton extends StatelessWidget {
   }
 }
 
-class _EndPill extends StatelessWidget {
+class _EndPill extends StatefulWidget {
   const _EndPill({required this.onTap, this.loading = false});
 
   final VoidCallback onTap;
   final bool loading;
 
   @override
+  State<_EndPill> createState() => _EndPillState();
+}
+
+class _EndPillState extends State<_EndPill> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return GestureDetector(
-      onTap: loading ? null : onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 36),
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.md,
-          vertical: Design.spacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: colors.error,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        alignment: Alignment.center,
-        child: loading
-            ? AppLoading(
-                size: LoadingSize.small,
-                color: colors.onError,
-                strokeWidth: 2,
-              )
-            : Text(
-                AppLocales.recording.end.tr,
-                style: context.typo.labelMedium.copyWith(
+      onTap: widget.loading
+          ? null
+          : () {
+              HapticFeedback.mediumImpact();
+              widget.onTap();
+            },
+      onTapDown: widget.loading ? null : (_) => setState(() => _pressed = true),
+      onTapUp: widget.loading ? null : (_) => setState(() => _pressed = false),
+      onTapCancel: widget.loading ? null : () => setState(() => _pressed = false),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: Design.timers.short,
+        curve: Curves.easeOutCubic,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md,
+            vertical: Design.spacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: colors.error,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          alignment: Alignment.center,
+          child: widget.loading
+              ? AppLoading(
+                  size: LoadingSize.small,
                   color: colors.onError,
-                  fontWeight: FontWeight.w700,
+                  strokeWidth: 2,
+                )
+              : Text(
+                  AppLocales.recording.end.tr,
+                  style: context.typo.labelMedium.copyWith(
+                    color: colors.onError,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
