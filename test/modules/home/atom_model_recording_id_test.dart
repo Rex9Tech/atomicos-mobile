@@ -30,4 +30,26 @@ void main() {
 
     expect(atom.recordingId, isNull);
   });
+
+  test('tracks diarization queued vs completed states', () {
+    final queued = AtomModel.fromJson({
+      'id': 'atom_1',
+      'title': 'Team sync',
+      'source': 'meeting',
+      'status': 'completed',
+      'metadata': {'diarization_queued': true, 'diarized': false},
+    });
+    expect(queued.isDiarizing, isTrue);
+    expect(queued.isDiarized, isFalse);
+
+    final done = AtomModel.fromJson({
+      'id': 'atom_1',
+      'title': 'Team sync',
+      'source': 'meeting',
+      'status': 'completed',
+      'metadata': {'diarization_queued': false, 'diarized': true},
+    });
+    expect(done.isDiarizing, isFalse);
+    expect(done.isDiarized, isTrue);
+  });
 }

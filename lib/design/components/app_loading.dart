@@ -118,48 +118,109 @@ class AppLoading extends StatelessWidget {
     }
   }
 
-  /// Mounts the global blocking overlay and top inline indicator at the app root.
+  /// Mounts a transparent gesture barrier during blocking calls and a subtle
+  /// top progress indicator at the app root without flashing a full-screen scrim.
   /// Use as `GetMaterialApp(builder: AppLoading.builder)`.
   static Widget builder(BuildContext context, Widget? child) {
     return Stack(
       children: [
         ?child,
-        // Global non-blocking top linear progress indicator
+        // Subtle top progress bar for both inline and blocking requests.
         Obx(() {
-          if (isGlobalInlineLoading.value) {
+          if (isGlobalInlineLoading.value || isGlobalLoading.value) {
             return Positioned(
               top: 0,
               left: 0,
               right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: LinearProgressIndicator(
-                  minHeight: 2.5,
-                  backgroundColor: Colors.transparent,
-                  color: Design.colors.primary,
-                ),
-              ),
-            );
-          }
-          return const SizedBox.shrink();
-        }),
-        // Global blocking overlay
-        Obx(() {
-          if (isGlobalLoading.value) {
-            return Positioned.fill(
-              child: PopScope(
-                canPop: false,
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  alignment: Alignment.center,
-                  child: AppLoadingOverlay(
-                    message: globalLoadingMessage.value,
+              child: IgnorePointer(
+                child: SafeArea(
+                  bottom: false,
+                  child: LinearProgressIndicator(
+                    minHeight: 2.5,
+                    backgroundColor: Colors.transparent,
+                    color: context.colors.primary,
                   ),
                 ),
               ),
             );
           }
           return const SizedBox.shrink();
+        }),
+        // Transparent gesture barrier to prevent duplicate/race taps while a
+        // blocking call is in flight, without blinding the screen.
+        Obx(() {
+          if (!isGlobalLoading.value) {
+            return const SizedBox.shrink();
+          }
+          final message = globalLoadingMessage.value?.trim() ?? '';
+          return Positioned.fill(
+            child: PopScope(
+              canPop: false,
+              child: Stack(
+                children: [
+                  const ModalBarrier(
+                    dismissible: false,
+                    color: Colors.transparent,
+                  ),
+                  if (message.isNotEmpty)
+                    Positioned(
+                      left: Design.spacing.lg,
+                      right: Design.spacing.lg,
+                      bottom: Design.spacing.xl,
+                      child: IgnorePointer(
+                        child: SafeArea(
+                          top: false,
+                          child: Center(
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Design.spacing.md,
+                                vertical: Design.spacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: context.colors.surface,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: context.colors.border,
+                                  width: 1,
+                                ),
+                                boxShadow: context.colors.neumoShadowSoft,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        context.colors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: Design.spacing.sm),
+                                  Flexible(
+                                    child: Text(
+                                      message,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.typo.labelMedium.copyWith(
+                                        color: context.colors.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
         }),
       ],
     );

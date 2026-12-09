@@ -799,7 +799,13 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         value: _effectiveTab(atom),
         onChanged: controller.selectTab,
         items: visible
-            .map((index) => AppTabItem<int>(value: index, label: _tabs[index]))
+            .map(
+              (index) => AppTabItem<int>(
+                value: index,
+                label: _tabs[index],
+                showDot: index == 1 && atom.isDiarizing,
+              ),
+            )
             .toList(),
       ),
     );
@@ -1431,15 +1437,79 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     final colors = context.colors;
     final segments = atom.transcriptSegments;
     final diarized = _hasDiarization(segments);
+    final showDiarizingBanner = atom.isDiarizing && !diarized;
 
     return Obx(() {
       final hasAudio = controller.audioUrl.value != null;
 
       return _scrollableCard(
         context,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: segments.asMap().entries.map((entry) {
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeOutCubic,
+          child: Column(
+            key: ValueKey<String>('${diarized}_$showDiarizingBanner'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showDiarizingBanner)
+                Padding(
+                  padding: EdgeInsets.only(bottom: Design.spacing.md),
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
+                      vertical: Design.spacing.sm + 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: colors.primary.withValues(alpha: 0.22),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              colors.primary,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: Design.spacing.sm + 2),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppLocales.atom.identifyingSpeakers.tr,
+                                style: context.typo.labelMedium.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                AppLocales.atom.identifyingSpeakersSub.tr,
+                                style: context.typo.caption.copyWith(
+                                  color: colors.textSecondary,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ...segments.asMap().entries.map((entry) {
             final index = entry.key;
             final segment = entry.value;
             final timestamp = _segmentTimestamp(segment);
@@ -1556,7 +1626,9 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                             ],
                           ),
                         );
-                      }).toList(),
+                      }),
+            ],
+          ),
         ),
       );
     });

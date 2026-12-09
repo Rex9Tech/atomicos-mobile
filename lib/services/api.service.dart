@@ -285,7 +285,7 @@ class ApiService extends GetConnect {
     // unwrapped these at call sites; merged upstream callers rely on this
     // parser instead.
     var recordData = data is Map ? flattenRecord(data) : null;
-    if (recordData != null && recordData.length <= 4) {
+    if (recordData != null && recordData[ApiKeys.id] == null) {
       final flat = recordData;
       for (final key in _recordWrapperKeys) {
         final inner = flat[key];

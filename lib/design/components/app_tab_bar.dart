@@ -9,11 +9,13 @@ class AppTabItem<T> {
     required this.value,
     required this.label,
     this.badgeCount,
+    this.showDot = false,
   });
 
   final T value;
   final String label;
   final int? badgeCount;
+  final bool showDot;
 }
 
 /// Reusable neumorphic segmented tab bar with a recessed track and raised active tab.
@@ -145,6 +147,16 @@ class _AppTabSegment<T> extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     height: 1.15,
                   ),
+                ),
+              ),
+            ] else if (item.showDot) ...[
+              SizedBox(width: Design.spacing.xs),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.primary,
                 ),
               ),
             ],

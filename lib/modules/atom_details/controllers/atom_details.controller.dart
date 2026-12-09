@@ -110,6 +110,12 @@ class AtomDetailsController extends GetxController {
 
   final RxInt etaTick = 0.obs;
   Timer? _etaTimer;
+  Timer? _diarizationPollTimer;
+  int _diarizationPollAttempts = 0;
+  static const int _maxDiarizationPollAttempts = 45;
+
+  /// True while post-finish multi-speaker diarization is still completing.
+  bool get isDiarizing => atom.value?.isDiarizing ?? false;
 
   /// Client-computed total processing estimate (minutes) scaled by audio
   /// length (~15s per meeting minute, clamped 1..30 min) so long meetings show
@@ -258,6 +264,7 @@ class AtomDetailsController extends GetxController {
   @override
   void onClose() {
     _etaTimer?.cancel();
+    _stopDiarizationPolling();
     if (active == this) active = null;
     _player.dispose();
     noteController.dispose();
@@ -286,6 +293,7 @@ class AtomDetailsController extends GetxController {
         _syncAudioSource();
         resolveMeetingDate();
         unawaited(_handleNextMeeting(next));
+        _syncDiarizationPolling();
         if (wasProcessing) {
           _selectContentTabWhenReady(next);
         }
@@ -302,6 +310,33 @@ class AtomDetailsController extends GetxController {
         isLoading.value = false;
       }
     }
+  }
+
+  void _syncDiarizationPolling() {
+    if (!isDiarizing || isAiProcessing) {
+      _stopDiarizationPolling();
+      return;
+    }
+    if (_diarizationPollTimer != null) return;
+    _diarizationPollAttempts = 0;
+    _diarizationPollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (isClosed || !isDiarizing) {
+        _stopDiarizationPolling();
+        return;
+      }
+      _diarizationPollAttempts++;
+      if (_diarizationPollAttempts > _maxDiarizationPollAttempts) {
+        _stopDiarizationPolling();
+        return;
+      }
+      unawaited(loadAtom());
+    });
+  }
+
+  void _stopDiarizationPolling() {
+    _diarizationPollTimer?.cancel();
+    _diarizationPollTimer = null;
+    _diarizationPollAttempts = 0;
   }
 
   /// After AI finishes, land on Summary (or Transcript) instead of empty Note.

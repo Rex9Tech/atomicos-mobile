@@ -327,7 +327,12 @@ class AiController extends GetxController {
       // A newer load superseded this one - drop the stale response.
       if (seq != _historyLoadSeq) return;
       if (result.success) {
+        if (_isSubmitting) return;
         if (result.records.isEmpty) {
+          final hasOptimistic = messages.any(
+            (m) => m.id.startsWith('optimistic_'),
+          );
+          if (isProcessing.value && hasOptimistic) return;
           resetAskFlow();
           messages.assignAll([
             AiMessageModel(
@@ -414,12 +419,18 @@ class AiController extends GetxController {
                   AiMessageModel.fromJson(Map<String, dynamic>.from(m)))
               .toList();
           if (idx != -1) {
-            messages.removeAt(idx);
-            messages.insertAll(idx, parsed);
+            if (parsed.length == 1) {
+              messages[idx] = parsed.first;
+            } else {
+              final updated = List<AiMessageModel>.from(messages)
+                ..removeAt(idx)
+                ..insertAll(idx, parsed);
+              messages.assignAll(updated);
+            }
           } else {
             messages.addAll(parsed);
           }
-        } else {
+        } else if (message.content.trim().isNotEmpty) {
           if (message.role == EChatRole.user.name) {
             if (idx != -1) {
               messages[idx] = message;

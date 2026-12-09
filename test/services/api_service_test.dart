@@ -115,6 +115,32 @@ void main() {
       expect(result.error, 'Entity unprocessable');
       expect(result.data, isNull);
     });
+
+    test('unwraps nested wrapper map even with 5+ sibling metadata keys', () {
+      final response = Response(
+        statusCode: 200,
+        body: {
+          'status': {'code': 200, 'success': true, 'message': 'Queued'},
+          'data': {
+            'message': {'id': 'msg_1', 'title': 'Hello'},
+            'room_id': 'room_1',
+            'status': 'queued',
+            'job_id': 'job_1',
+            'operation_id': 'op_1',
+          },
+        },
+      );
+
+      final result = apiService.parseRecord<SampleItem>(
+        response,
+        SampleItem.fromJson,
+      );
+
+      expect(result.success, isTrue);
+      expect(result.data?.id, 'msg_1');
+      expect(result.data?.title, 'Hello');
+      expect(result.meta?['room_id'], 'room_1');
+    });
   });
 
   group('ApiService.parsePagyList', () {

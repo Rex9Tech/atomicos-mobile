@@ -728,6 +728,8 @@ class _AtomLocales {
   final attachFailed = 'atom.attach_failed';
   final speakersCount = 'atom.speakers_count';
   final speakersCountOne = 'atom.speakers_count_one';
+  final identifyingSpeakers = 'atom.identifying_speakers';
+  final identifyingSpeakersSub = 'atom.identifying_speakers_sub';
   final retrySummary = 'atom.retry_summary';
   final actionItemsTitle = 'atom.action_items_title';
   final proposedRemindersTitle = 'atom.proposed_reminders_title';

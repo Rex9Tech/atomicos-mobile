@@ -440,6 +440,9 @@ class AppTranslations extends Translations {
       AppLocales.atom.failedCreditsSub:
           'Your audio is safe. Add credits and tap Retry to generate your AI summary.',
       AppLocales.atom.getCredits: 'Plans & Credits',
+      AppLocales.atom.identifyingSpeakers: 'Identifying speakers...',
+      AppLocales.atom.identifyingSpeakersSub:
+          'Speaker labels will update automatically once ready.',
 
       // Calendar
       AppLocales.calendar.title: 'Planner',
@@ -1633,6 +1636,9 @@ class AppTranslations extends Translations {
       AppLocales.atom.failedCreditsSub:
           'သင့်အသံဖိုင် ရှိနေသေးပါသည်။ ခရက်ဒစ်ဖြည့်ပြီး Retry ကို နှိပ်ပါ။',
       AppLocales.atom.getCredits: 'ပက်ကေ့ချ်များ',
+      AppLocales.atom.identifyingSpeakers: 'စကားပြောသူများကို ခွဲခြားနေပါသည်...',
+      AppLocales.atom.identifyingSpeakersSub:
+          'အဆင်သင့်ဖြစ်သည်နှင့် စကားပြောသူအမည်များ အလိုအလျောက် ပြောင်းလဲပေးပါမည်။',
 
       // Calendar
       AppLocales.calendar.title: 'ပြက္ခဒိန်',

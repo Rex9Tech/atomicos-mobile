@@ -45,6 +45,8 @@ class AtomKeys {
   static const confirmIds = 'confirm_ids';
   static const dismissIds = 'dismiss_ids';
   static const failureReason = 'failure_reason';
+  static const diarized = 'diarized';
+  static const diarizationQueued = 'diarization_queued';
   static const dueAt = 'due_at';
   static const openActions = 'open_actions';
   static const relatedAtoms = 'related_atoms';

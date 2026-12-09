@@ -118,7 +118,10 @@ class AuthService extends GetxService {
 
   // 9. Get current user
   Future<ApiResponse<UserModel>> getCurrentUser() async {
-    final response = await _api.get(ServerRoutes.currentUser);
+    final response = await _api.get(
+      ServerRoutes.currentUser,
+      showLoading: false,
+    );
     return _api.parseRecord<UserModel>(
       response,
       UserModel.fromJson,

@@ -115,6 +115,15 @@ class AtomModel {
       })
       .toList(growable: false);
 
+  /// True once full-audio speaker diarization has been applied to this atom.
+  bool get isDiarized => metadata[AtomKeys.diarized] == true;
+
+  /// True while post-finish multi-speaker diarization is queued or running.
+  bool get isDiarizing =>
+      source == 'meeting' &&
+      metadata[AtomKeys.diarizationQueued] == true &&
+      !isDiarized;
+
   const AtomModel({
     required this.id,
     required this.title,

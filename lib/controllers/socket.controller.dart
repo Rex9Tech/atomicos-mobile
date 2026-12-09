@@ -118,15 +118,27 @@ class SocketController extends GetxController {
   // SNACKBAR - single source of truth for all socket toasts
   // ============================================================
 
+  bool _isIntermediateAiEvent(SocketMessage event, EWsEventType eventType) {
+    if (eventType != EWsEventType.aiResponseReady) return false;
+    final opStatus = event.operationStatus?.toLowerCase();
+    return opStatus == NotificationConstants.statusQueued ||
+        opStatus == NotificationConstants.statusProcessing;
+  }
+
   void _showSnackbar(
     SocketMessage event,
     EWsEventType eventType,
     String message,
   ) {
-    if (event.data?['silent'] == true || message.trim().isEmpty) return;
+    if (event.data?[NotificationKeys.silent] == true ||
+        message.trim().isEmpty) {
+      return;
+    }
 
     final customTitle = event.title?.trim();
-    final isFailed = event.operationStatus?.toLowerCase() == 'failed';
+    final opStatus = event.operationStatus?.toLowerCase();
+    final isFailed = opStatus == NotificationConstants.statusFailed;
+    if (_isIntermediateAiEvent(event, eventType)) return;
 
     switch (eventType) {
       case EWsEventType.paymentSuccess:
@@ -230,8 +242,9 @@ class SocketController extends GetxController {
     }
 
     // --- AI (owned by the ai page instance, not a route registration) ---
+    final isIntermediateAi = _isIntermediateAiEvent(event, eventType);
     final ai = AiController.active;
-    if (ai != null) {
+    if (ai != null && !isIntermediateAi) {
       final roomId = event.data?[AiKeys.roomId]?.toString();
       final messageId = event.data?[AiKeys.messageId]?.toString();
       await ai.onSocketEvent(
@@ -278,7 +291,7 @@ class SocketController extends GetxController {
     if ((eventType == EWsEventType.atomUpdated ||
             eventType == EWsEventType.recordingCompleted ||
             eventType == EWsEventType.assetProcessed ||
-            eventType == EWsEventType.aiResponseReady) &&
+            (eventType == EWsEventType.aiResponseReady && !isIntermediateAi)) &&
         Get.isRegistered<AuthController>()) {
       unawaited(Get.find<AuthController>().getCurrentUser());
     }
