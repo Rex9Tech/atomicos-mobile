@@ -79,12 +79,7 @@ class _AiPageState extends State<AiPage> {
               // scrolls (tester report: it vanished at the end of long
               // threads because it lived inside the scroll view).
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  Design.spacing.screenPadding,
-                  Design.spacing.md,
-                  Design.spacing.screenPadding,
-                  0,
-                ),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
                 child: _buildAskTopBar(context),
               ),
               Expanded(
@@ -99,17 +94,12 @@ class _AiPageState extends State<AiPage> {
                             ),
                             keyboardDismissBehavior:
                                 ScrollViewKeyboardDismissBehavior.onDrag,
-                            padding: EdgeInsets.fromLTRB(
-                              Design.spacing.screenPadding,
-                              Design.spacing.md,
-                              Design.spacing.screenPadding,
-                              Design.spacing.xl,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                             child: _buildAskFlow(context),
                           ),
                           Positioned(
-                            right: Design.spacing.screenPadding,
-                            bottom: Design.spacing.md,
+                            right: 14,
+                            bottom: 10,
                             child: Obx(() {
                               final visible =
                                   controller.showAskResultPreview &&
@@ -127,12 +117,12 @@ class _AiPageState extends State<AiPage> {
                                       onTap: () =>
                                           controller.scrollToBottom(force: true),
                                       circle: true,
-                                      width: 44,
-                                      height: 44,
+                                      width: 38,
+                                      height: 38,
                                       padding: EdgeInsets.zero,
                                       child: Icon(
                                         Design.icons.chevronDown,
-                                        size: 24,
+                                        size: 20,
                                         color: context.colors.primary,
                                       ),
                                     ),
@@ -1073,12 +1063,7 @@ class _AiPageState extends State<AiPage> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          Design.spacing.screenPadding,
-          Design.spacing.xs,
-          Design.spacing.screenPadding,
-          Design.spacing.sm + 2,
-        ),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         child: Obx(() {
           final hasContent =
               controller.askDraft.value.trim().isNotEmpty ||
@@ -1088,7 +1073,7 @@ class _AiPageState extends State<AiPage> {
             duration: const Duration(milliseconds: 180),
             decoration: BoxDecoration(
               color: colors.neumo,
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(
                 color: hasContent
                     ? colors.primary.withValues(alpha: 0.32)
@@ -1114,7 +1099,7 @@ class _AiPageState extends State<AiPage> {
 
                   return SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                     child: Row(
                       children: [
                         if (molecule != null) ...[
@@ -1125,7 +1110,7 @@ class _AiPageState extends State<AiPage> {
                           ),
                           if (atom != null ||
                               (attachment != null && attachment.isNotEmpty))
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                         ],
                         if (atom != null) ...[
                           _ComposerChip(
@@ -1134,7 +1119,7 @@ class _AiPageState extends State<AiPage> {
                             onRemove: controller.clearContextAtom,
                           ),
                           if (attachment != null && attachment.isNotEmpty)
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                         ],
                         if (attachment != null && attachment.isNotEmpty)
                           _ComposerChip(
@@ -1146,66 +1131,59 @@ class _AiPageState extends State<AiPage> {
                     ),
                   );
                 }),
-                Obx(() {
-                  final hasContext =
-                      controller.contextMolecule.value != null ||
-                      controller.contextAtom.value != null ||
-                      (controller.attachmentName.value?.isNotEmpty ?? false);
-
-                  return Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      18,
-                      hasContext ? 8 : 14,
-                      18,
-                      6,
-                    ),
-                    child: TextField(
-                      controller: controller.textController,
-                      onChanged: controller.updateAskDraft,
-                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                      textCapitalization: TextCapitalization.sentences,
-                      cursorColor: colors.primary,
-                      minLines: 1,
-                      maxLines: 5,
-                      style: context.typo.bodyMedium.copyWith(
-                        color: colors.textPrimary,
-                        height: 1.45,
-                      ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        isCollapsed: true,
-                        filled: true,
-                        fillColor: Colors.transparent,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        hintText: AppLocales.ai.composerHint.tr,
-                        hintStyle: context.typo.bodyMedium.copyWith(
-                          color: colors.textMuted,
-                          height: 1.45,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       AppNeumoPressable(
                         onTap: _showAttachSheet,
                         circle: true,
                         soft: true,
-                        width: 44,
-                        height: 44,
+                        width: 38,
+                        height: 38,
                         padding: EdgeInsets.zero,
                         child: Icon(
                           Design.icons.add,
-                          size: 20,
+                          size: 18,
                           color: colors.textSecondary,
                         ),
                       ),
-                      const Spacer(),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                          child: TextField(
+                            controller: controller.textController,
+                            onChanged: controller.updateAskDraft,
+                            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                            textCapitalization: TextCapitalization.sentences,
+                            cursorColor: colors.primary,
+                            minLines: 1,
+                            maxLines: 5,
+                            style: context.typo.bodyMedium.copyWith(
+                              color: colors.textPrimary,
+                              height: 1.4,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              isCollapsed: true,
+                              filled: true,
+                              fillColor: Colors.transparent,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              hintText: AppLocales.ai.composerHint.tr,
+                              hintStyle: context.typo.bodyMedium.copyWith(
+                                color: colors.textMuted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       Obx(() {
                         final busy = controller.isProcessing.value;
                         final ready =
@@ -1218,9 +1196,9 @@ class _AiPageState extends State<AiPage> {
                             onTap: controller.stopProcessing,
                             circle: true,
                             soft: true,
-                            width: 44,
-                            height: 44,
-                            padding: const EdgeInsets.all(4),
+                            width: 38,
+                            height: 38,
+                            padding: const EdgeInsets.all(3),
                             child: Container(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
@@ -1231,7 +1209,7 @@ class _AiPageState extends State<AiPage> {
                               ),
                               child: Icon(
                                 Design.icons.stop,
-                                size: 16,
+                                size: 15,
                                 color: colors.error,
                               ),
                             ),
@@ -1242,12 +1220,12 @@ class _AiPageState extends State<AiPage> {
                           return AppNeumoSurface(
                             circle: true,
                             soft: true,
-                            width: 44,
-                            height: 44,
+                            width: 38,
+                            height: 38,
                             padding: EdgeInsets.zero,
                             child: Icon(
                               Design.icons.arrowUp,
-                              size: 18,
+                              size: 16,
                               color: colors.textMuted,
                             ),
                           );
@@ -1259,8 +1237,8 @@ class _AiPageState extends State<AiPage> {
                             controller.handleSend();
                           },
                           child: Container(
-                            height: 44,
-                            width: 44,
+                            height: 38,
+                            width: 38,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: colors.neumoPrimaryGradient(),
@@ -1268,7 +1246,7 @@ class _AiPageState extends State<AiPage> {
                             ),
                             child: Icon(
                               Design.icons.arrowUp,
-                              size: 19,
+                              size: 17,
                               color: colors.onPrimary,
                             ),
                           ),
@@ -2302,20 +2280,26 @@ class _ChatMarkdown extends StatelessWidget {
       shrinkWrap: true,
       styleSheet: MarkdownStyleSheet(
         p: base,
+        pPadding: const EdgeInsets.only(bottom: 6),
         strong: base.copyWith(fontWeight: FontWeight.w700),
         em: base.copyWith(fontStyle: FontStyle.italic),
         h1: context.typo.headline3.copyWith(
           color: colors.textPrimary,
           fontWeight: FontWeight.w700,
         ),
+        h1Padding: const EdgeInsets.only(top: 6, bottom: 4),
         h2: context.typo.headline4.copyWith(
           color: colors.textPrimary,
           fontWeight: FontWeight.w700,
         ),
+        h2Padding: const EdgeInsets.only(top: 6, bottom: 4),
         h3: context.typo.labelLarge.copyWith(
           color: colors.textPrimary,
           fontWeight: FontWeight.w700,
         ),
+        h3Padding: const EdgeInsets.only(top: 4, bottom: 2),
+        listIndent: 14.0,
+        listBulletPadding: const EdgeInsets.only(right: 6),
         listBullet: base,
         blockquote: base.copyWith(color: colors.textSecondary),
         blockquoteDecoration: BoxDecoration(
@@ -2691,25 +2675,7 @@ class _AskActionItem {
 }
 
 /// Small soft-UI avatar marking assistant messages.
-class _AssistantAvatar extends StatelessWidget {
-  const _AssistantAvatar();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return AppNeumoSurface(
-      circle: true,
-      soft: true,
-      width: 28,
-      height: 28,
-      padding: EdgeInsets.zero,
-      child: Icon(Design.icons.sparkles, size: 14, color: colors.primary),
-    );
-  }
-}
-
-/// Compact circular icon action shown under a bubble (speak / copy).
+/// Compact circular icon action shown in a bubble header (copy).
 class _BubbleAction extends StatelessWidget {
   const _BubbleAction({required this.icon, required this.color, this.onTap});
 
@@ -2723,10 +2689,10 @@ class _BubbleAction extends StatelessWidget {
       onTap: onTap,
       circle: true,
       soft: true,
-      width: 32,
-      height: 32,
+      width: 28,
+      height: 28,
       padding: EdgeInsets.zero,
-      child: Icon(icon, size: 15, color: color),
+      child: Icon(icon, size: 14, color: color),
     );
   }
 }
@@ -2797,72 +2763,99 @@ class _ChatBubble extends StatelessWidget {
     final isUser = message.isUser;
     final pending = message.isProcessing;
     final failed = message.isFailed;
+    final formattedTime = _time(context, message.createdAt);
 
-    final bubble = Container(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.of(context).size.width * (isUser ? 0.80 : 0.74),
-      ),
-      padding: EdgeInsets.all(Design.spacing.md),
+    if (isUser) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Container(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.84,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Color.lerp(colors.neumo, colors.primary, 0.10),
+                border: Border.all(
+                  color: colors.primary.withValues(alpha: 0.25),
+                  width: 1,
+                ),
+                boxShadow: colors.neumoShadow,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(Design.spacing.radiusLarge),
+                  topRight: Radius.circular(Design.spacing.radiusLarge),
+                  bottomLeft: Radius.circular(Design.spacing.radiusLarge),
+                  bottomRight: const Radius.circular(6),
+                ),
+              ),
+              child: _ChatMarkdown(data: message.content),
+            ),
+            if (formattedTime.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                formattedTime,
+                style: context.typo.caption.copyWith(color: colors.textMuted),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: BoxDecoration(
-        color: isUser
-            ? Color.lerp(colors.neumo, colors.primary, 0.10)
-            : colors.neumo,
-        border: isUser
-            ? Border.all(
-                color: colors.primary.withValues(alpha: 0.25),
-                width: 1,
-              )
-            : null,
+        color: colors.neumo,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.border.withValues(alpha: 0.45),
+          width: 1,
+        ),
         boxShadow: colors.neumoShadow,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(Design.spacing.radiusLarge),
-          topRight: Radius.circular(Design.spacing.radiusLarge),
-          bottomLeft: Radius.circular(isUser ? Design.spacing.radiusLarge : 6),
-          bottomRight: Radius.circular(isUser ? 6 : Design.spacing.radiusLarge),
-        ),
       ),
-      child: !isUser && pending && message.content.trim().isEmpty
-          ? const AppLoading(type: LoadingType.dots, size: LoadingSize.small)
-          : _ChatMarkdown(data: message.content),
-    );
-
-    final meta = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          _time(context, message.createdAt),
-          style: context.typo.caption.copyWith(color: colors.textMuted),
-        ),
-        if (failed) ...[
-          SizedBox(width: Design.spacing.sm),
-          _RetryChip(onTap: onRetry),
-        ] else if (!isUser && !pending) ...[
-          SizedBox(width: Design.spacing.sm),
-          _BubbleAction(
-            icon: Design.icons.clipboard,
-            color: colors.textMuted,
-            onTap: onCopy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Design.icons.sparkles, size: 15, color: colors.primary),
+              const SizedBox(width: 6),
+              Text(
+                AppConfig.appName,
+                style: context.typo.caption.copyWith(
+                  color: colors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
+              if (formattedTime.isNotEmpty)
+                Text(
+                  formattedTime,
+                  style: context.typo.caption.copyWith(color: colors.textMuted),
+                ),
+              if (failed) ...[
+                const SizedBox(width: 8),
+                _RetryChip(onTap: onRetry),
+              ] else if (!pending) ...[
+                const SizedBox(width: 8),
+                _BubbleAction(
+                  icon: Design.icons.clipboard,
+                  color: colors.textMuted,
+                  onTap: onCopy,
+                ),
+              ],
+            ],
           ),
+          const SizedBox(height: 8),
+          if (pending && message.content.trim().isEmpty)
+            const AppLoading(type: LoadingType.dots, size: LoadingSize.small)
+          else
+            _ChatMarkdown(data: message.content),
         ],
-      ],
-    );
-
-    final body = Column(
-      crossAxisAlignment: isUser
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [bubble, const SizedBox(height: 6), meta],
-    );
-
-    if (isUser) return body;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _AssistantAvatar(),
-        SizedBox(width: Design.spacing.sm),
-        Flexible(child: body),
-      ],
+      ),
     );
   }
 }
@@ -2874,33 +2867,33 @@ class _ThinkingBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _AssistantAvatar(),
-        SizedBox(width: Design.spacing.sm),
-        AppNeumoSurface(
-          soft: true,
-          radius: Design.spacing.radiusLarge,
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.md,
-            vertical: Design.spacing.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const AppLoading(type: LoadingType.dots, size: LoadingSize.small),
-              SizedBox(width: Design.spacing.sm),
-              Text(
-                AppLocales.ai.thinking.tr,
-                style: context.typo.bodySmall.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.neumo,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.border.withValues(alpha: 0.45),
+          width: 1,
         ),
-      ],
+        boxShadow: colors.neumoShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Design.icons.sparkles, size: 15, color: colors.primary),
+          const SizedBox(width: 8),
+          const AppLoading(type: LoadingType.dots, size: LoadingSize.small),
+          const SizedBox(width: 8),
+          Text(
+            AppLocales.ai.thinking.tr,
+            style: context.typo.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -3128,47 +3121,43 @@ class _ComposerChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 220),
-      padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: colors.primary),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.typo.caption.copyWith(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 2),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onRemove,
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                child: Icon(
-                  Design.icons.close,
-                  size: 14,
-                  color: colors.textSecondary,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onRemove,
+      child: Container(
+        height: 28,
+        constraints: const BoxConstraints(maxWidth: 210),
+        padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: colors.primary),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.typo.caption.copyWith(
+                  fontSize: 12,
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 4),
+            Icon(
+              Design.icons.close,
+              size: 14,
+              color: colors.textSecondary,
+            ),
+          ],
+        ),
       ),
     );
   }
