@@ -262,7 +262,7 @@ class AppDialog {
           actions: [
             CupertinoDialogAction(
               onPressed: () {
-                Get.closeAllSnackbars();
+                AppSnackbar.dismiss();
                 Get.back(result: false);
               },
               isDefaultAction: true,
@@ -275,7 +275,7 @@ class AppDialog {
             ),
             CupertinoDialogAction(
               onPressed: () {
-                Get.closeAllSnackbars();
+                AppSnackbar.dismiss();
                 Get.back(result: true);
               },
               isDestructiveAction: destructive,
@@ -313,7 +313,7 @@ class AppDialog {
           AppButton(
             type: EButtonType.text,
             onPressed: () {
-              Get.closeAllSnackbars();
+              AppSnackbar.dismiss();
               Get.back(result: false);
             },
             text: cancelText,
@@ -322,7 +322,7 @@ class AppDialog {
           AppButton(
             type: EButtonType.text,
             onPressed: () {
-              Get.closeAllSnackbars();
+              AppSnackbar.dismiss();
               Get.back(result: true);
             },
             text: label,
@@ -355,7 +355,7 @@ class AppDialog {
           actions: [
             CupertinoDialogAction(
               onPressed: () {
-                Get.closeAllSnackbars();
+                AppSnackbar.dismiss();
                 Get.back(result: false);
               },
               isDefaultAction: true,
@@ -363,7 +363,7 @@ class AppDialog {
             ),
             CupertinoDialogAction(
               onPressed: () {
-                Get.closeAllSnackbars();
+                AppSnackbar.dismiss();
                 Get.back(result: true);
               },
               isDestructiveAction: true,
@@ -396,7 +396,7 @@ class AppDialog {
           AppButton(
             type: EButtonType.text,
             onPressed: () {
-              Get.closeAllSnackbars();
+              AppSnackbar.dismiss();
               Get.back(result: false);
             },
             text: AppLocales.common.cancel.tr,
@@ -405,7 +405,7 @@ class AppDialog {
           AppButton(
             type: EButtonType.text,
             onPressed: () {
-              Get.closeAllSnackbars();
+              AppSnackbar.dismiss();
               Get.back(result: true);
             },
             text: AppLocales.common.exit.tr,
@@ -484,7 +484,7 @@ class _PromptDialogState extends State<_PromptDialog> {
   }
 
   void _submit([String? override]) {
-    Get.closeAllSnackbars();
+    AppSnackbar.dismiss();
     Get.back(result: (override ?? _controller.text).trim());
   }
 
@@ -514,7 +514,7 @@ class _PromptDialogState extends State<_PromptDialog> {
         actions: [
           CupertinoDialogAction(
             onPressed: () {
-              Get.closeAllSnackbars();
+              AppSnackbar.dismiss();
               Get.back();
             },
             child: Text(cancelLabel),
@@ -552,7 +552,7 @@ class _PromptDialogState extends State<_PromptDialog> {
         AppButton(
           type: EButtonType.text,
           onPressed: () {
-            Get.closeAllSnackbars();
+            AppSnackbar.dismiss();
             Get.back();
           },
           text: cancelLabel,

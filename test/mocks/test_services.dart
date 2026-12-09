@@ -1429,6 +1429,9 @@ class FakeSpeechService extends GetxService
   bool get isListenSessionActive => isListening.value;
 
   @override
+  bool get shouldAutoRecoverSpeechError => false;
+
+  @override
   bool get isBusy => isListenSessionActive || isPlaying.value;
 
   @override

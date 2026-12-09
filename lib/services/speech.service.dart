@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
@@ -76,7 +77,10 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   bool _isStartingListen = false;
   bool _isTearingDown = false;
   bool _speechSubscribed = false;
+  bool _isReattaching = false;
   int _listenEpoch = 0;
+  int _speechRetryCount = 0;
+  static const int _maxSpeechRetries = 4;
   String _committedText = '';
   String _partialText = '';
   StreamSubscription<Amplitude>? _amplitudeSub;
@@ -279,6 +283,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     await stopPlayback();
 
     _isStartingListen = true;
+    _isReattaching = false;
+    _speechRetryCount = 0;
     final epoch = ++_listenEpoch;
     try {
       _committedText = seed;
@@ -306,12 +312,30 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         await _openCapture(capturePath);
       }
 
+      await _configureFarFieldAudioSession();
+
       final stream = await _recorder.startStream(
         const RecordConfig(
           encoder: AudioEncoder.pcm16bits,
           sampleRate: AppConstants.speechSampleRate,
           numChannels: AppConstants.speechNumChannels,
           streamBufferSize: AppConstants.speechChunkBytes,
+          // Far-field classroom/room capture: amplify distant speakers with
+          // auto-gain and suppress steady background noise, while keeping
+          // near-field echo cancellation off so distant voices aren't gated.
+          autoGain: true,
+          noiseSuppress: true,
+          echoCancel: false,
+          androidConfig: AndroidRecordConfig(
+            audioSource: AndroidAudioSource.voiceRecognition,
+          ),
+          iosConfig: IosRecordConfig(
+            categoryOptions: [
+              IosAudioCategoryOption.defaultToSpeaker,
+              IosAudioCategoryOption.allowBluetooth,
+              IosAudioCategoryOption.allowBluetoothA2DP,
+            ],
+          ),
           // The default (pause) stops the mic whenever another app takes audio
           // focus - joining the meeting in Zoom, media playback, a call. A
           // recorder must keep capturing through that.
@@ -444,6 +468,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         // ~10× before the final arrived.
         final nextPartial = (event.message ?? '').trim();
         if (nextPartial.isEmpty) return;
+        _speechRetryCount = 0;
         if (_sameSpeechHypothesis(_partialText, nextPartial)) {
           // Spacing-only / growing-prefix churn - keep the longer form and
           // skip a liveText rewrite when nothing visible changed.
@@ -459,6 +484,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         }
       case ESpeechEventType.finalPhrase:
         final nextFinal = (event.message ?? '').trim();
+        _speechRetryCount = 0;
         // Final supersedes the in-flight partial. Prefer the final text; if
         // the server sent an empty final, promote whatever partial we have.
         final phrase = nextFinal.isNotEmpty ? nextFinal : _partialText;
@@ -469,7 +495,11 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       case ESpeechEventType.diarized:
         _ingestDiarized(event);
       case ESpeechEventType.error:
-        unawaited(stopListening());
+        if (shouldAutoRecoverSpeechError) {
+          unawaited(_recoverFromSpeechError());
+        } else {
+          unawaited(stopListening());
+        }
       case ESpeechEventType.unknown:
         break;
     }
@@ -645,29 +675,60 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     return true;
   }
 
-  /// Re-attaches the live STT channel after a reconnect, leaving the mic (and
-  /// the WAV capture) untouched. The backend opens a fresh recognition session
-  /// for the new subscription; the text accumulated so far is kept client-side.
+  /// True when an active recording should auto-recover from a transient
+  /// speech channel error without dropping the microphone or WAV capture.
+  bool get shouldAutoRecoverSpeechError =>
+      allowBackgroundListening &&
+      _liveSttDesired &&
+      isListening.value &&
+      _speechRetryCount < _maxSpeechRetries;
+
+  /// Re-attaches the live STT channel after a reconnect or recoverable error,
+  /// leaving the mic (and the WAV capture) untouched.
   Future<void> _reattachSpeechChannel() async {
-    if (!isListening.value || _speechSubscribed) return;
+    if (!isListening.value || _speechSubscribed || _isReattaching) return;
     if (!_liveSttDesired) return;
     if (!_socket.isConnected.value) return;
 
+    _isReattaching = true;
     final epoch = _listenEpoch;
-    final subscribed = await _socket.subscribe(SpeechKeys.channel, params: {SpeechKeys.language: activeRecordingLanguage});
-    if (epoch != _listenEpoch) {
-      if (subscribed) {
-        _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
-        _socket.unsubscribe(SpeechKeys.channel);
+    try {
+      final subscribed = await _socket.subscribe(
+        SpeechKeys.channel,
+        params: {SpeechKeys.language: activeRecordingLanguage},
+      );
+      if (epoch != _listenEpoch) {
+        if (subscribed) {
+          _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
+          _socket.unsubscribe(SpeechKeys.channel);
+        }
+        return;
       }
-      return;
+
+      if (subscribed) {
+        _speechSubscribed = true;
+        _captureOnly = false;
+        debugPrint('🎤 [SpeechService] live STT re-attached after reconnect');
+      }
+    } finally {
+      _isReattaching = false;
+    }
+  }
+
+  Future<void> _recoverFromSpeechError() async {
+    if (!isListening.value || _isReattaching) return;
+    final epoch = _listenEpoch;
+    _speechRetryCount++;
+
+    if (_speechSubscribed) {
+      _speechSubscribed = false;
+      _socket.unsubscribe(SpeechKeys.channel);
     }
 
-    if (subscribed) {
-      _speechSubscribed = true;
-      _captureOnly = false;
-      debugPrint('🎤 [SpeechService] live STT re-attached after reconnect');
-    }
+    await Future<void>.delayed(Duration(milliseconds: 500 * _speechRetryCount));
+    if (epoch != _listenEpoch || !isListening.value || !_liveSttDesired) return;
+
+    await _reattachSpeechChannel();
   }
 
   void _flushPcm() {
@@ -714,6 +775,24 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     return left == right ||
         left.startsWith(right) ||
         right.startsWith(left);
+  }
+
+  Future<void> _configureFarFieldAudioSession() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(
+        AudioSessionConfiguration(
+          avAudioSessionCategory: AVAudioSessionCategory.playAndRecord,
+          avAudioSessionCategoryOptions:
+              AVAudioSessionCategoryOptions.defaultToSpeaker |
+              AVAudioSessionCategoryOptions.allowBluetooth |
+              AVAudioSessionCategoryOptions.allowBluetoothA2dp,
+          avAudioSessionMode: AVAudioSessionMode.videoRecording,
+        ),
+      );
+    } catch (error) {
+      debugPrint('🎤 [SpeechService] AudioSession configure skipped: $error');
+    }
   }
 
   double _normalizeAmplitude(double db) {

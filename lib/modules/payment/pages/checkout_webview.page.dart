@@ -1,4 +1,6 @@
 // lib/modules/payment/pages/checkout_webview_page.dart
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
@@ -35,13 +37,24 @@ class CheckoutWebViewPage extends GetView<CheckoutController> {
                 onPressed: Get.back,
               ),
             ],
-            child: Obx(
-              () => Stack(
-                children: [
-                  WebViewWidget(controller: controller.webController),
-                  if (controller.isLoading.value)
-                    const Center(child: AppLoading()),
-                ],
+            child: SafeArea(
+              top: false,
+              bottom: true,
+              child: Obx(
+                () => Stack(
+                  children: [
+                    WebViewWidget(
+                      controller: controller.webController,
+                      gestureRecognizers: {
+                        Factory<VerticalDragGestureRecognizer>(
+                          VerticalDragGestureRecognizer.new,
+                        ),
+                      },
+                    ),
+                    if (controller.isLoading.value)
+                      const Center(child: AppLoading()),
+                  ],
+                ),
               ),
             ),
           );

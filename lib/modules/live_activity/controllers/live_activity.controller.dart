@@ -357,7 +357,7 @@ class LiveActivityController extends GetxController {
       debugPrint('🎙️ [LiveActivity] discard teardown error: $error');
     } finally {
       isFinishing.value = false;
-      Get.closeAllSnackbars();
+      AppSnackbar.dismiss();
       Get.back();
     }
   }
@@ -391,7 +391,7 @@ class LiveActivityController extends GetxController {
       final id = recordingId.value;
       if (id == null || id.isEmpty) {
         isFinishing.value = false;
-        Get.closeAllSnackbars();
+        AppSnackbar.dismiss();
         Get.back();
         return;
       }
@@ -443,7 +443,7 @@ class LiveActivityController extends GetxController {
           AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
           return;
         }
-        Get.closeAllSnackbars();
+        AppSnackbar.dismiss();
         AppRoutes.toHome();
       } else {
         AppSnackbar.error(result.error ?? result.message);

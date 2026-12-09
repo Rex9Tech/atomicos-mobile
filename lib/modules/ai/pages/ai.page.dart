@@ -2997,7 +2997,7 @@ class _AskAttachSheet extends StatelessWidget {
               // GetX quirk: Get.back() closes an OPEN SNACKBAR instead of the
               // route (get 4.7.3 back() returns early while a snackbar shows).
               // Clear any lingering snackbar so the sheet always dismisses.
-              Get.closeAllSnackbars();
+              AppSnackbar.dismiss();
               Get.back();
               controller.selectAskAttachment('Photo');
             },
@@ -3008,7 +3008,7 @@ class _AskAttachSheet extends StatelessWidget {
             title: AppLocales.ai.askSourceFiles.tr,
             subtitle: AppLocales.ai.sourceFilesSub.tr,
             onTap: () {
-              Get.closeAllSnackbars();
+              AppSnackbar.dismiss();
               Get.back();
               controller.selectAskAttachment('Files');
             },

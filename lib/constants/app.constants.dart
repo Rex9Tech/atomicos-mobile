@@ -9,6 +9,7 @@ class AppConstants {
   static String get nameKey => 'APP_NAME';
   static String get versionKey => 'APP_VERSION';
   static String get apiBaseUrlKey => 'API_BASE_URL';
+  static String get webBaseUrlKey => 'WEB_BASE_URL';
   static String get googleServerClientIdKey => 'GOOGLE_SERVER_CLIENT_ID';
   static String get oneSignalAppIdKey => 'ONE_SIGNAL_APP_ID';
   static String get androidAppIdKey => 'ANDROID_APP_ID';

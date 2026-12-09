@@ -1,9 +1,11 @@
 // lib/services/recording_session.service.dart
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/services/push_notification.service.dart';
 
 /// Keeps a recording alive while the app is in the background.
 ///
@@ -12,12 +14,16 @@ import 'package:get/get.dart';
 /// of a recording. Its notification mirrors the recording state and carries
 /// Pause/Resume/Stop buttons - those taps happen in the service isolate and are
 /// forwarded to the main isolate through [onAction].
+///
+/// On iOS, ActivityKit Live Activities display a real-time counting timer in the
+/// Lock Screen and Dynamic Island via [PushNotificationService].
 class RecordingSessionService extends GetxService {
   static const String actionPause = 'recording_pause';
   static const String actionResume = 'recording_resume';
   static const String actionStop = 'recording_stop';
 
   static const int _serviceId = 4201;
+  static const String _liveActivityId = 'atomicos_live_recording';
 
   /// Bounds each plugin call of the service teardown - on some OEM builds
   /// (MIUI) these can stall for minutes while the service is long gone.
@@ -25,6 +31,10 @@ class RecordingSessionService extends GetxService {
 
   bool _initialized = false;
   bool _active = false;
+  bool _liveActivityActive = false;
+  bool _isPaused = false;
+  String _currentTitle = 'Live meeting';
+  String _latestElapsed = '00:00';
 
   /// Bumped on every start/stop so a slow start cannot resurrect a session
   /// that has already been stopped.
@@ -35,20 +45,70 @@ class RecordingSessionService extends GetxService {
 
   bool get isActive => _active;
 
-  /// Starts the foreground service so the mic (and the live transcript stream)
-  /// keep working when the user leaves the app.
+  PushNotificationService? get _pushNotification =>
+      Get.isRegistered<PushNotificationService>()
+          ? Get.find<PushNotificationService>()
+          : null;
+
+  /// Starts the foreground service (and iOS Live Activity) so the mic and live
+  /// transcript keep working when the user leaves the app.
   Future<void> start({required String title}) async {
     final generation = ++_generation;
+    _currentTitle = title;
+    _latestElapsed = '00:00';
+    _isPaused = false;
 
     _initialize();
     await FlutterForegroundTask.requestNotificationPermission();
 
     FlutterForegroundTask.addTaskDataCallback(_onTaskData);
 
+    // Start the real-time ActivityKit Live Activity immediately on iOS.
+    if (Platform.isIOS) {
+      unawaited(_startIosLiveActivity(title));
+    }
+
     // Deliberately not awaited: on some OEM builds (MIUI) the plugin's own
     // start check waits out a long timeout even though the service is already
     // up, and the recording must not sit idle waiting for that verdict.
     unawaited(_startService(title, generation));
+  }
+
+  Future<void> _startIosLiveActivity(String title) async {
+    final push = _pushNotification;
+    if (push == null) return;
+    _liveActivityActive = true;
+    await push.createLiveActivity(_liveActivityId, {
+      'kind': 'recording',
+      'title': title,
+      'paused': false,
+      'startedAtMs': DateTime.now().millisecondsSinceEpoch,
+      'elapsedSeconds': 0,
+    });
+  }
+
+  Future<void> _updateIosLiveActivity({
+    required bool paused,
+    required int elapsedSeconds,
+  }) async {
+    if (!Platform.isIOS || !_liveActivityActive) return;
+    final push = _pushNotification;
+    if (push == null) return;
+    final startedAtMs =
+        DateTime.now().millisecondsSinceEpoch - (elapsedSeconds * 1000);
+    await push.updateLiveActivity(_liveActivityId, {
+      'kind': 'recording',
+      'title': _currentTitle,
+      'paused': paused,
+      'startedAtMs': startedAtMs,
+      'elapsedSeconds': elapsedSeconds,
+    });
+  }
+
+  Future<void> _endIosLiveActivity() async {
+    if (!Platform.isIOS || !_liveActivityActive) return;
+    _liveActivityActive = false;
+    await _pushNotification?.endLiveActivity(_liveActivityId);
   }
 
   Future<void> _startService(String title, int generation) async {
@@ -82,7 +142,11 @@ class RecordingSessionService extends GetxService {
 
     _active = running;
     if (running) {
-      unawaited(markRunning('00:00'));
+      if (_isPaused) {
+        unawaited(markPaused(_latestElapsed));
+      } else {
+        unawaited(markRunning(_latestElapsed));
+      }
     } else {
       FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
       debugPrint('🎙️ [RecordingSession] service did not come up');
@@ -122,22 +186,42 @@ class RecordingSessionService extends GetxService {
   }
 
   /// Updates the notification to the running state (Pause / Stop).
-  Future<void> markRunning(String elapsed) => updateStatus(
-    text: '$elapsed · recording',
-    buttons: const [
-      NotificationButton(id: actionPause, text: 'Pause'),
-      NotificationButton(id: actionStop, text: 'Stop'),
-    ],
-  );
+  Future<void> markRunning(String elapsed) async {
+    _latestElapsed = elapsed;
+    _isPaused = false;
+    unawaited(
+      _updateIosLiveActivity(
+        paused: false,
+        elapsedSeconds: _parseElapsedSeconds(elapsed),
+      ),
+    );
+    await updateStatus(
+      text: '$elapsed · recording',
+      buttons: const [
+        NotificationButton(id: actionPause, text: 'Pause'),
+        NotificationButton(id: actionStop, text: 'Stop'),
+      ],
+    );
+  }
 
   /// Updates the notification to the paused state (Resume / Stop).
-  Future<void> markPaused(String elapsed) => updateStatus(
-    text: '$elapsed · paused',
-    buttons: const [
-      NotificationButton(id: actionResume, text: 'Resume'),
-      NotificationButton(id: actionStop, text: 'Stop'),
-    ],
-  );
+  Future<void> markPaused(String elapsed) async {
+    _latestElapsed = elapsed;
+    _isPaused = true;
+    unawaited(
+      _updateIosLiveActivity(
+        paused: true,
+        elapsedSeconds: _parseElapsedSeconds(elapsed),
+      ),
+    );
+    await updateStatus(
+      text: '$elapsed · paused',
+      buttons: const [
+        NotificationButton(id: actionResume, text: 'Resume'),
+        NotificationButton(id: actionStop, text: 'Stop'),
+      ],
+    );
+  }
 
   /// Stops the service - the recording UI is gone or the session ended.
   ///
@@ -151,7 +235,19 @@ class RecordingSessionService extends GetxService {
     FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
     _active = false;
 
+    unawaited(_endIosLiveActivity());
     unawaited(_stopService());
+  }
+
+  int _parseElapsedSeconds(String elapsed) {
+    final parts = elapsed.split(':').map((p) => int.tryParse(p) ?? 0).toList();
+    if (parts.length == 3) {
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+    if (parts.length == 2) {
+      return parts[0] * 60 + parts[1];
+    }
+    return 0;
   }
 
   /// Bounded teardown for [stop]: every plugin call gets a timeout, and the
@@ -190,8 +286,10 @@ class RecordingSessionService extends GetxService {
         priority: NotificationPriority.LOW,
         onlyAlertOnce: true,
       ),
+      // iOS Lock Screen timer is rendered by ActivityKit (MediaDownloadWidget)
+      // rather than a static local notification banner that stays at 00:00.
       iosNotificationOptions: const IOSNotificationOptions(
-        showNotification: true,
+        showNotification: false,
         playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(

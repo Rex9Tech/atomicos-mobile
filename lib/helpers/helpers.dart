@@ -12,3 +12,4 @@ export 'url.helper.dart';
 export 'file_size.helper.dart';
 export 'app_info.helper.dart';
 export 'money.helper.dart';
+export 'credits.helper.dart';

@@ -91,11 +91,14 @@ class SocketController extends GetxController {
       '🎤 [SocketController] speech=$eventType | message="${event.message}"',
     );
 
-    if (Get.isRegistered<SpeechService>()) {
-      Get.find<SpeechService>().onSpeechEvent(event, eventType);
-    }
+    final speech = Get.isRegistered<SpeechService>() ? Get.find<SpeechService>() : null;
+    final willAutoRecover =
+        eventType == ESpeechEventType.error &&
+        (speech?.shouldAutoRecoverSpeechError ?? false);
 
-    if (eventType == ESpeechEventType.error) {
+    speech?.onSpeechEvent(event, eventType);
+
+    if (eventType == ESpeechEventType.error && !willAutoRecover) {
       final message = event.message ?? '';
       if (message.isNotEmpty) {
         AppSnackbar.error(message);
@@ -120,7 +123,10 @@ class SocketController extends GetxController {
     EWsEventType eventType,
     String message,
   ) {
-    if (message.isEmpty) return;
+    if (event.data?['silent'] == true || message.trim().isEmpty) return;
+
+    final customTitle = event.title?.trim();
+    final isFailed = event.operationStatus?.toLowerCase() == 'failed';
 
     switch (eventType) {
       case EWsEventType.paymentSuccess:
@@ -133,18 +139,21 @@ class SocketController extends GetxController {
       case EWsEventType.atomUpdated:
       case EWsEventType.assetProcessed:
         final atomId = event.data?[AtomKeys.atomId]?.toString();
-        AppSnackbar.success(
-          message,
-          onTap: (atomId != null && atomId.isNotEmpty)
-              ? () => AppRoutes.toAtomDetail(atomId: atomId)
-              : null,
-        );
+        final onTap = (atomId != null && atomId.isNotEmpty)
+            ? () => AppRoutes.toAtomDetail(atomId: atomId)
+            : null;
+        if (isFailed) {
+          AppSnackbar.error(message, title: customTitle, onTap: onTap);
+        } else {
+          AppSnackbar.success(message, title: customTitle, onTap: onTap);
+        }
         break;
 
       case EWsEventType.aiResponseReady:
         // Tap was a no-op before - openNotificationRoom exists for this toast.
         AppSnackbar.success(
           message,
+          title: customTitle,
           onTap: () => _openAiFromReadySnackbar(event),
         );
         break;
@@ -154,22 +163,22 @@ class SocketController extends GetxController {
       case EWsEventType.aiResponseFailed:
       case EWsEventType.assetCompressionFailed:
       case EWsEventType.ttsFailed:
-        AppSnackbar.error(message);
+        AppSnackbar.error(message, title: customTitle);
         break;
 
       case EWsEventType.assetCompressing:
       case EWsEventType.signInAlert:
-        AppSnackbar.info(message);
+        AppSnackbar.info(message, title: customTitle);
         break;
 
       case EWsEventType.iamUpdated:
       case EWsEventType.accessRevoked:
       case EWsEventType.sessionExpired:
-        AppSnackbar.warning(message);
+        AppSnackbar.warning(message, title: customTitle);
         break;
 
       default:
-        AppSnackbar.info(message);
+        AppSnackbar.info(message, title: customTitle);
         break;
     }
   }

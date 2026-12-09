@@ -75,9 +75,12 @@ class _NotificationPageState extends State<NotificationPage> {
   Widget? _resolveBadge(NotificationModel item) {
     final typeStr =
         (item.metadata.type ?? item.operationType ?? '').toLowerCase();
-    if (typeStr.isEmpty) return null;
+    final statusStr = (item.operationStatus ?? '').toLowerCase();
+    if (typeStr.isEmpty && statusStr.isEmpty) return null;
 
-    if (typeStr.contains('error') || typeStr.contains('fail')) {
+    if (typeStr.contains('error') ||
+        typeStr.contains('fail') ||
+        statusStr == 'failed') {
       return AppBadge(
         text: AppLocales.common.error.tr,
         type: EBadgeVariant.error,
@@ -91,7 +94,11 @@ class _NotificationPageState extends State<NotificationPage> {
     }
     if (typeStr.contains('success') ||
         typeStr.contains('complete') ||
-        typeStr.contains('paid')) {
+        typeStr.contains('paid') ||
+        typeStr == 'atom_updated' ||
+        typeStr == 'asset_processed' ||
+        typeStr == 'ai_response_ready' ||
+        statusStr == 'completed') {
       return AppBadge(
         text: AppLocales.common.success.tr,
         type: EBadgeVariant.success,
@@ -105,7 +112,8 @@ class _NotificationPageState extends State<NotificationPage> {
     }
     if (typeStr.contains('system') ||
         typeStr.contains('iam') ||
-        typeStr.contains('broadcast')) {
+        typeStr.contains('broadcast') ||
+        typeStr.contains('reminder')) {
       return AppBadge(
         text: AppLocales.common.info.tr,
         type: EBadgeVariant.info,

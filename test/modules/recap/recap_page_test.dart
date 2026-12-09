@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/locales/app_translations.dart';
 import 'package:atomicos_mobile/modules/home/data/models/models.dart';
@@ -190,6 +191,33 @@ void main() {
     expect(find.text('0 meetings'), findsNothing);
     expect(find.text('0 minutes'), findsNothing);
     expect(find.textContaining('busiest day'), findsNothing);
+    expect(
+      find.text('People appear as you capture meetings'),
+      findsNothing,
+    );
+    expect(find.text('Turn every meeting into clarity'), findsOneWidget);
+  });
+
+  test('AppConfig.resolveWebsiteUrl derives URL dynamically without hardcoding', () {
+    expect(
+      AppConfig.resolveWebsiteUrl(webBaseUrl: 'https://brand.example.org/'),
+      'https://brand.example.org',
+    );
+    expect(
+      AppConfig.resolveWebsiteUrl(
+        fromEmail: 'support@brand.example.org',
+        apiBaseUrl: 'https://api.brand.example.org',
+      ),
+      'https://brand.example.org',
+    );
+    expect(
+      AppConfig.resolveWebsiteUrl(apiBaseUrl: 'https://api.brand.example.org'),
+      'https://brand.example.org',
+    );
+    expect(
+      AppConfig.resolveWebsiteUrl(apiBaseUrl: 'http://localhost:3000'),
+      '',
+    );
   });
 }
 

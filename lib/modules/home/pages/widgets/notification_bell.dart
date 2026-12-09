@@ -231,7 +231,7 @@ class _NotificationsSheet extends StatelessWidget {
         isExpanded: true,
         text: AppLocales.notification.viewAll.tr,
         onPressed: () {
-          Get.closeAllSnackbars();
+          AppSnackbar.dismiss();
           Get.back();
           AppRoutes.toNotifications();
         },
@@ -256,7 +256,7 @@ class _NotificationRow extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         controller.markAsRead(item);
-        Get.closeAllSnackbars();
+        AppSnackbar.dismiss();
         Get.back();
 
         // Sign-in alerts are informational - mark read is the whole action.

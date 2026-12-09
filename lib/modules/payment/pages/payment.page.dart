@@ -93,6 +93,7 @@ class PaymentPage extends GetView<PaymentController> {
                           style: context.typo.labelLarge.copyWith(
                             color: colors.primary,
                             fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -271,6 +272,7 @@ class PaymentPage extends GetView<PaymentController> {
                         style: context.typo.headline2.copyWith(
                           color: colors.primary,
                           fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       if (product.recurring)
@@ -344,6 +346,10 @@ class PaymentPage extends GetView<PaymentController> {
                       ],
                     ),
                   ],
+                  if (product.hasCredits) ...[
+                    SizedBox(height: Design.spacing.md),
+                    _buildAllowanceSummary(context, product),
+                  ],
                 ],
               );
             },
@@ -398,6 +404,83 @@ class PaymentPage extends GetView<PaymentController> {
     return (
       savingsUsd: formatPaymentAmount(savings, product.currency),
       savingsPercent: savingsPercent,
+    );
+  }
+
+  Widget _buildAllowanceSummary(BuildContext context, ProductModel product) {
+    final colors = context.colors;
+    final creditsText = product.recurring && product.periodLabel.isNotEmpty
+        ? AppLocales.payment.creditsIncludedRecurring.trParams({
+            'count': product.formattedCredits,
+            'period': product.periodLabel,
+          })
+        : AppLocales.payment.creditsIncluded.trParams({
+            'count': product.formattedCredits,
+          });
+    final meetingsText = AppLocales.payment.estimatedMeetings.trParams({
+      'duration': product.formattedMeetingDuration,
+    });
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.sm + 2,
+      ),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(Design.spacing.radiusLarge),
+        border: Border.all(
+          color: colors.primary.withValues(alpha: 0.18),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Design.icons.bolt,
+                size: 16,
+                color: colors.primary,
+              ),
+              SizedBox(width: Design.spacing.xs + 2),
+              Expanded(
+                child: Text(
+                  creditsText,
+                  style: context.typo.labelLarge.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: Design.spacing.xs),
+          Row(
+            children: [
+              Icon(
+                Design.icons.clock,
+                size: 16,
+                color: colors.textSecondary,
+              ),
+              SizedBox(width: Design.spacing.xs + 2),
+              Expanded(
+                child: Text(
+                  meetingsText,
+                  style: context.typo.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

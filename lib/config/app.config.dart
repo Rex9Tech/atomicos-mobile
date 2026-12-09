@@ -90,4 +90,65 @@ class AppConfig {
 
   static String get fromEmail =>
       _env(AppConstants.fromEmailKey, '');
+
+  /// Public website URL derived dynamically from runtime config (`WEB_BASE_URL`,
+  /// `FROM_EMAIL` domain, or non-local `API_BASE_URL` host stripped of `api.`).
+  static String get websiteUrl => resolveWebsiteUrl(
+    webBaseUrl: _env(AppConstants.webBaseUrlKey, ''),
+    fromEmail: fromEmail,
+    apiBaseUrl: apiBaseUrl,
+  );
+
+  /// Clean display host for marketing pills (e.g. `example.com`).
+  static String get websiteDomain {
+    final raw = websiteUrl;
+    if (raw.isEmpty) return '';
+    final host = Uri.tryParse(raw)?.host ?? '';
+    return host.replaceFirst(RegExp(r'^www\.'), '');
+  }
+
+  static String resolveWebsiteUrl({
+    String webBaseUrl = '',
+    String fromEmail = '',
+    String apiBaseUrl = '',
+  }) {
+    final explicit = webBaseUrl.trim();
+    if (explicit.isNotEmpty) {
+      final normalized = explicit.contains('://')
+          ? explicit
+          : 'https://$explicit';
+      return normalized.replaceFirst(RegExp(r'/+$'), '');
+    }
+
+    final email = fromEmail.trim();
+    final atIndex = email.indexOf('@');
+    if (atIndex >= 0 && atIndex < email.length - 1) {
+      final domain = email.substring(atIndex + 1).trim();
+      if (_isPublicHost(domain)) {
+        return 'https://$domain';
+      }
+    }
+
+    final apiUri = Uri.tryParse(apiBaseUrl.trim());
+    final apiHost = apiUri?.host ?? '';
+    if (_isPublicHost(apiHost)) {
+      final rootHost = apiHost.replaceFirst(RegExp(r'^api\.'), '');
+      if (rootHost.isNotEmpty) {
+        return 'https://$rootHost';
+      }
+    }
+
+    return '';
+  }
+
+  static bool _isPublicHost(String host) {
+    final clean = host.trim().toLowerCase();
+    if (clean.isEmpty || clean == 'localhost' || clean == '127.0.0.1') {
+      return false;
+    }
+    if (RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(clean)) {
+      return false;
+    }
+    return clean.contains('.');
+  }
 }

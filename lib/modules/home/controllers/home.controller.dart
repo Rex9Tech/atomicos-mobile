@@ -10,6 +10,7 @@ import 'package:atomicos_mobile/services/services.dart';
 
 import '../data/models/models.dart';
 import '../services/home.service.dart';
+import '../../notification/controllers/notification.controller.dart';
 
 /// Home-page lifecycle only: version reporting/update checks, the one-time
 /// notification permission prompt and the user's molecules refresh.
@@ -36,6 +37,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       _categories.refresh();
       loadRecentAtoms();
       loadMeetings();
+      if (Get.isRegistered<NotificationController>()) {
+        Get.find<NotificationController>().fetchUnreadCount();
+      }
     });
     // Best-effort telemetry - staggered so it doesn't compete for the first
     // socket while the workspace request is still in flight.
@@ -260,9 +264,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
   // ===== MEETINGS BLOCK (top of Home) =====
 
-  /// Block mode: 'upcoming' (Device Calendar) or 'previous' (recorded meetings).
-  final RxString meetingsMode = 'upcoming'.obs;
-
   /// Upcoming events from the device calendar (payload items:
   /// {id, title, start, end, all_day}).
   final RxList<Map<String, dynamic>> upcomingMeetings =
@@ -276,8 +277,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
   /// True when native device calendar permission is granted.
   final RxBool calendarConnected = false.obs;
-
-  void setMeetingsMode(String mode) => meetingsMode.value = mode;
 
   /// Loads the meetings block: previous from meeting atoms; upcoming from the
   /// native device calendar when permissions are granted.

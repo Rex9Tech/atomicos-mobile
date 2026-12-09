@@ -866,6 +866,9 @@ class AppTranslations extends Translations {
           'USD payments are coming soon. Please pay in MMK for now.',
       AppLocales.payment.supportedApps: 'Supported payment apps',
       AppLocales.payment.creditsLeft: 'You have @count credits left',
+      AppLocales.payment.creditsIncluded: '@count credits included',
+      AppLocales.payment.creditsIncludedRecurring: '@count credits / @period',
+      AppLocales.payment.estimatedMeetings: '~@duration of meetings',
       AppLocales.payment.savePercent: 'Save @amount (@percent% off)',
       AppLocales.payment.manageAppStoreRenewal:
           'Manage renewal in App Store settings.',
@@ -910,6 +913,11 @@ class AppTranslations extends Translations {
       AppLocales.home.writeNoteCta: 'Write a Note',
       AppLocales.home.summaryReady: 'Summary',
       AppLocales.home.processingShort: 'Processing',
+      AppLocales.home.summaryFailed: 'Failed',
+      AppLocales.home.failedRetryHint: 'Summary failed. Tap to retry.',
+      AppLocales.home.speakersCount: '@count speakers',
+      AppLocales.home.filesCount: '@count files',
+      AppLocales.home.fileCountOne: '1 file',
       AppLocales.home.recordMeeting: 'Record',
       AppLocales.home.openEvent: 'Open',
       AppLocales.home.missedStartTitle:
@@ -1180,6 +1188,11 @@ class AppTranslations extends Translations {
       AppLocales.recap.personaDeepFocus: 'Deep Diver',
       AppLocales.recap.personaSparkWriter: 'ThoughtSpark',
       AppLocales.recap.personaSteadyBuilder: 'Steady Builder',
+      AppLocales.recap.promoTagline: 'Turn every meeting into clarity',
+      AppLocales.recap.promoCta: 'Try @app free',
+      AppLocales.recap.shareCaptionWithUrl:
+          'My @period recap on @app: @metric. Try it at @url',
+      AppLocales.recap.shareCaption: 'My @period recap on @app: @metric',
     },
     'my_MM': {
       // Common
@@ -2050,6 +2063,9 @@ class AppTranslations extends Translations {
           'USD ဖြင့် ငွေပေးချေမှုကို မကြာမီ ရရှိနိုင်ပါမည်။ ကျေးဇူးပြု၍ ယခုအချိန်တွင် MMK ဖြင့် ပေးချေပါ။',
       AppLocales.payment.supportedApps: 'ပံ့ပိုးထားသော ငွေပေးချေမှု အက်ပ်များ',
       AppLocales.payment.creditsLeft: 'သင့်တွင် ခရက်ဒစ် @count ကျန်ရှိပါသည်',
+      AppLocales.payment.creditsIncluded: 'ခရက်ဒစ် @count ပါဝင်သည်',
+      AppLocales.payment.creditsIncludedRecurring: '@period လျှင် ခရက်ဒစ် @count',
+      AppLocales.payment.estimatedMeetings: 'အစည်းအဝေး ခန့်မှန်း @duration',
       AppLocales.payment.savePercent: '@amount သက်သာမည် (@percent% လျှော့ဈေး)',
       AppLocales.payment.manageAppStoreRenewal:
           'သက်တမ်းတိုးခြင်းကို App Store ဆက်တင်များတွင် စီမံပါ။',
@@ -2094,6 +2110,12 @@ class AppTranslations extends Translations {
       AppLocales.home.writeNoteCta: 'မှတ်စု ရေးမည်',
       AppLocales.home.summaryReady: 'အနှစ်ချုပ်',
       AppLocales.home.processingShort: 'လုပ်ဆောင်နေသည်',
+      AppLocales.home.summaryFailed: 'မအောင်မြင်ပါ',
+      AppLocales.home.failedRetryHint:
+          'အနှစ်ချုပ် မအောင်မြင်ပါ။ ထပ်မံကြိုးစားရန် နှိပ်ပါ။',
+      AppLocales.home.speakersCount: 'ပြောကြားသူ @count ဦး',
+      AppLocales.home.filesCount: 'ဖိုင် @count ခု',
+      AppLocales.home.fileCountOne: 'ဖိုင် ၁ ခု',
       AppLocales.home.recordMeeting: 'မှတ်တမ်းတင်မည်',
       AppLocales.home.openEvent: 'ဖွင့်မည်',
       AppLocales.home.missedStartTitle:
@@ -2368,6 +2390,13 @@ class AppTranslations extends Translations {
       AppLocales.recap.personaDeepFocus: 'နက်ရှိုင်းလေ့လာသူ',
       AppLocales.recap.personaSparkWriter: 'အတွေးဖန်တီးသူ',
       AppLocales.recap.personaSteadyBuilder: 'တည်ငြိမ်တည်ဆောက်သူ',
+      AppLocales.recap.promoTagline:
+          'အစည်းအဝေးတိုင်းကို ရှင်းလင်းသော မှတ်စုဖြစ်စေပါ',
+      AppLocales.recap.promoCta: '@app ကို အခမဲ့ စမ်းသုံးပါ',
+      AppLocales.recap.shareCaptionWithUrl:
+          '@app တွင် ကျွန်ုပ်၏ @period အနှစ်ချုပ် - @metric။ @url တွင် စမ်းသုံးကြည့်ပါ',
+      AppLocales.recap.shareCaption:
+          '@app တွင် ကျွန်ုပ်၏ @period အနှစ်ချုပ် - @metric',
     },
   };
 }

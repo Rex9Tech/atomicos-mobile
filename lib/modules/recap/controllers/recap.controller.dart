@@ -1,11 +1,32 @@
 // lib/modules/recap/controllers/recap.controller.dart
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/modules/home/home.dart';
 
 import '../data/models/atom_recap.model.dart';
+
+/// Shared primary headline metric across the recap poster and share text.
+String formatRecapPrimaryMetric(AtomRecapModel model) {
+  if (model.meetingsCount > 0) {
+    return (model.meetingsCount == 1
+            ? AppLocales.recap.meetingsLabelOne
+            : AppLocales.recap.meetingsLabel)
+        .trParams({'count': '${model.meetingsCount}'});
+  }
+  if (model.notesCount > 0) {
+    return (model.notesCount == 1
+            ? AppLocales.recap.notesLabelOne
+            : AppLocales.recap.notesLabel)
+        .trParams({'count': '${model.notesCount}'});
+  }
+  return (model.atomsCount == 1
+          ? AppLocales.recap.atomsLabelOne
+          : AppLocales.recap.atomsLabel)
+      .trParams({'count': '${model.atomsCount}'});
+}
 
 class RecapController extends GetxController {
   final HomeService _home = Get.find<HomeService>();
@@ -66,21 +87,7 @@ class RecapController extends GetxController {
 
     final lines = <String>[
       '${AppLocales.recap.title.tr} (${model.periodLabel})',
-      if (model.meetingsCount > 0)
-        (model.meetingsCount == 1
-                ? AppLocales.recap.meetingsLabelOne
-                : AppLocales.recap.meetingsLabel)
-            .trParams({'count': '${model.meetingsCount}'})
-      else if (model.notesCount > 0)
-        (model.notesCount == 1
-                ? AppLocales.recap.notesLabelOne
-                : AppLocales.recap.notesLabel)
-            .trParams({'count': '${model.notesCount}'})
-      else
-        (model.atomsCount == 1
-                ? AppLocales.recap.atomsLabelOne
-                : AppLocales.recap.atomsLabel)
-            .trParams({'count': '${model.atomsCount}'}),
+      formatRecapPrimaryMetric(model),
       if (model.totalMinutes > 0)
         (model.totalMinutes == 1
                 ? AppLocales.recap.minutesLabelOne
@@ -99,6 +106,10 @@ class RecapController extends GetxController {
           'name': model.topNeuron!.name,
           'count': '${model.topNeuron!.atomsCount}',
         }),
+      if (AppConfig.websiteUrl.isNotEmpty) ...[
+        '',
+        '${AppLocales.recap.promoCta.trParams({'app': AppConfig.appName})} -> ${AppConfig.websiteUrl}',
+      ],
     ];
 
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));

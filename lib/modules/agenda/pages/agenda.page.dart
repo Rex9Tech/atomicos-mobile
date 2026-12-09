@@ -9,6 +9,7 @@ import 'package:atomicos_mobile/services/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../ai/helpers/ask_with_neuron.helper.dart';
+import '../../home/data/models/models.dart';
 import '../../home/widgets/meetings_block.dart';
 import '../controllers/agenda.controller.dart';
 
@@ -111,55 +112,77 @@ class AgendaPage extends GetView<AgendaController> {
 
   void _groupUpcoming(BuildContext context, List<Widget> rows) {
     final canPrep = controller.previous.isNotEmpty || hasWorkspaceAtoms();
-    String? last;
-    for (final event in controller.upcoming) {
-      final start = parseMeetingTime(event['start']);
-      final label = start == null
-          ? '--'
-          : meetingDateLabel(start, DateTime.now());
-      if (label != last) {
-        _addHeader(context, rows, label);
-        last = label;
-      }
-      final link = event['link']?.toString();
-      rows.add(
-        Padding(
-          padding: EdgeInsets.only(bottom: Design.spacing.sm),
-          child: MeetingRow(
-            title: event['title']?.toString() ?? '',
-            timeLabel: start == null ? '--:--' : meetingTimeLabel(start),
-            trailing: canPrep
-                ? AppNeumoPressable(
-                    onTap: () => showPrepBriefSheet(context, event),
-                    height: 44,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.md,
-                    ),
-                    radius: Design.spacing.radiusMedium,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Design.icons.sparkles,
-                          size: Design.spacing.iconSmall,
-                          color: context.colors.primary,
-                        ),
-                        SizedBox(width: Design.spacing.xs),
-                        Text(
-                          AppLocales.home.prep.tr,
-                          style: context.typo.labelMedium.copyWith(
-                            color: context.colors.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : null,
-            onTap: () => _openEventLink(link),
-          ),
-        ),
+    final now = DateTime.now();
+    final groups = _groupByDay<Map<String, dynamic>>(
+      controller.upcoming,
+      (event) => parseMeetingTime(event['start']),
+      now,
+    );
+
+    for (final group in groups) {
+      _addHeader(
+        context,
+        rows,
+        group.label,
+        count: group.items.length,
+        isFirst: rows.isEmpty,
       );
+      for (final event in group.items) {
+        final start = parseMeetingTime(event['start']);
+        final end = parseMeetingTime(event['end']);
+        final timeLabel = start == null
+            ? '--:--'
+            : meetingTimeRangeLabel(start, end);
+        final countdown = start != null && start.isAfter(now)
+            ? meetingCountdown(start, now)
+            : null;
+        final isSameDay =
+            start != null &&
+            start.year == now.year &&
+            start.month == now.month &&
+            start.day == now.day;
+        final link = event['link']?.toString();
+
+        rows.add(
+          Padding(
+            padding: EdgeInsets.only(bottom: Design.spacing.sm),
+            child: UpcomingMeetingCard(
+              title: event['title']?.toString() ?? '',
+              timeLabel: timeLabel,
+              countdown: isSameDay ? countdown : null,
+              trailing: canPrep
+                  ? AppNeumoPressable(
+                      onTap: () => showPrepBriefSheet(context, event),
+                      height: 44,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.md,
+                      ),
+                      radius: Design.spacing.radiusMedium,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Design.icons.sparkles,
+                            size: Design.spacing.iconSmall,
+                            color: context.colors.primary,
+                          ),
+                          SizedBox(width: Design.spacing.xs),
+                          Text(
+                            AppLocales.home.prep.tr,
+                            style: context.typo.labelMedium.copyWith(
+                              color: context.colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : null,
+              onTap: () => _openEventLink(link),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -177,50 +200,105 @@ class AgendaPage extends GetView<AgendaController> {
   }
 
   void _groupPrevious(BuildContext context, List<Widget> rows) {
-    String? last;
-    for (final atom in controller.previous) {
-      final time =
+    final now = DateTime.now();
+    final groups = _groupByDay<AtomModel>(
+      controller.previous,
+      (atom) =>
           parseMeetingTime(atom.meetingStartedAt) ??
-          DateTime.tryParse(atom.createdAt)?.toLocal();
-      final label = time == null
-          ? '--'
-          : meetingDateLabel(time, DateTime.now());
-      if (label != last) {
-        _addHeader(context, rows, label);
-        last = label;
-      }
-      rows.add(
-        Padding(
-          padding: EdgeInsets.only(bottom: Design.spacing.sm),
-          child: MeetingRow(
-            title: atom.title,
-            timeLabel: time == null ? '--:--' : meetingTimeLabel(time),
-            trailing: MeetingStateChip(
-              label: atom.summaryBlocks.isNotEmpty
-                  ? AppLocales.home.summaryReady.tr
-                  : AppLocales.home.processingShort.tr,
-              ready: atom.summaryBlocks.isNotEmpty,
-            ),
-            onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
-          ),
-        ),
+          DateTime.tryParse(atom.createdAt)?.toLocal(),
+      now,
+    );
+
+    for (final group in groups) {
+      _addHeader(
+        context,
+        rows,
+        group.label,
+        count: group.items.length,
+        isFirst: rows.isEmpty,
       );
+      for (final atom in group.items) {
+        final time =
+            parseMeetingTime(atom.meetingStartedAt) ??
+            DateTime.tryParse(atom.createdAt)?.toLocal();
+        rows.add(
+          Padding(
+            padding: EdgeInsets.only(bottom: Design.spacing.sm),
+            child: PreviousMeetingCard(
+              atom: atom,
+              timeLabel: time == null ? '--:--' : meetingTimeLabel(time),
+              onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
+            ),
+          ),
+        );
+      }
     }
   }
 
-  void _addHeader(BuildContext context, List<Widget> rows, String label) {
+  List<({String label, List<T> items})> _groupByDay<T>(
+    List<T> items,
+    DateTime? Function(T) dateOf,
+    DateTime now,
+  ) {
+    final groups = <({String label, List<T> items})>[];
+    for (final item in items) {
+      final dt = dateOf(item);
+      final label = dt == null ? '--' : meetingDateLabel(dt, now);
+      if (groups.isEmpty || groups.last.label != label) {
+        groups.add((label: label, items: [item]));
+      } else {
+        groups.last.items.add(item);
+      }
+    }
+    return groups;
+  }
+
+  void _addHeader(
+    BuildContext context,
+    List<Widget> rows,
+    String label, {
+    required int count,
+    required bool isFirst,
+  }) {
+    final colors = context.colors;
     rows.add(
       Padding(
         padding: EdgeInsets.only(
-          top: rows.isEmpty ? Design.spacing.xs : Design.spacing.lg,
+          top: isFirst ? Design.spacing.xs : Design.spacing.lg,
           bottom: Design.spacing.sm,
         ),
-        child: Text(
-          label,
-          style: context.typo.labelLarge.copyWith(
-            color: context.colors.textSecondary,
-            fontWeight: FontWeight.w700,
-          ),
+        child: Row(
+          children: [
+            Text(
+              label,
+              style: context.typo.labelLarge.copyWith(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(width: Design.spacing.xs + 2),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: Design.spacing.sm,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: colors.neumo,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: colors.border.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Text(
+                '$count',
+                style: context.typo.caption.copyWith(
+                  color: colors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

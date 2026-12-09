@@ -412,14 +412,13 @@ class HomePage extends GetView<AuthController> {
     child: child,
   );
 
-  /// The meetings block at the top of Home: Next-up hero + Upcoming | Previous.
+  /// The meetings block at the top of Home: Next-up upcoming hero or latest
+  /// recorded meetings.
   Widget _buildMeetingsSection(BuildContext context) {
     final home = Get.find<HomeController>();
 
     return Obx(
       () => MeetingsBlock(
-        mode: home.meetingsMode.value,
-        onModeChanged: home.setMeetingsMode,
         calendarConnected: home.calendarConnected.value,
         upcoming: home.upcomingMeetings,
         previous: home.previousMeetings,

@@ -14,17 +14,26 @@ Widget _wrap(Widget child) {
   );
 }
 
-AtomModel _atom(String id, String title, {bool summarised = true}) {
+AtomModel _atom(
+  String id,
+  String title, {
+  bool summarised = true,
+  String status = 'ready',
+  int? durationSecs,
+  int? participantsCount,
+}) {
   return AtomModel(
     id: id,
     title: title,
     source: 'meeting',
-    status: 'ready',
+    status: status,
+    durationSecs: durationSecs,
+    participantsCount: participantsCount,
     createdAt: DateTime.now().toIso8601String(),
     updatedAt: DateTime.now().toIso8601String(),
     summaryBlocks: summarised
         ? [
-            {'type': 'summary', 'content': 'ok'},
+            {'type': 'summary', 'text': '## Key takeaways\nAgreed on launch date.'},
           ]
         : const [],
   );
@@ -70,19 +79,27 @@ void main() {
     },
   );
 
-  testWidgets('previous mode renders meeting rows with state chips', (
+  testWidgets('recent recorded meetings fallback renders informative cards when no upcoming events exist', (
     tester,
   ) async {
     await tester.pumpWidget(
       _wrap(
         MeetingsBlock(
-          mode: 'previous',
-          onModeChanged: (_) {},
           calendarConnected: false,
           upcoming: const [],
           previous: [
-            _atom('a1', 'Weekly sync'),
-            _atom('a2', 'Client call', summarised: false),
+            _atom(
+              'a1',
+              'Weekly sync',
+              durationSecs: 900,
+              participantsCount: 3,
+            ),
+            _atom(
+              'a2',
+              'Client call',
+              summarised: false,
+              status: 'failed',
+            ),
           ],
           onSeeAll: () {},
           onConnect: () {},
@@ -92,20 +109,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Weekly sync'), findsOneWidget);
-    expect(find.text('Client call'), findsOneWidget);
+    expect(find.text('15m'), findsOneWidget);
+    expect(find.text('3 speakers'), findsOneWidget);
+    expect(find.text('Key takeaways Agreed on launch date.'), findsOneWidget);
     expect(find.text('Summary'), findsOneWidget);
-    expect(find.text('Processing'), findsOneWidget);
+
+    expect(find.text('Client call'), findsOneWidget);
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.text('Summary failed. Tap to retry.'), findsOneWidget);
   });
 
-  testWidgets('upcoming without a connection shows the connect CTA', (
+  testWidgets('without connection and without previous meetings shows the connect CTA', (
     tester,
   ) async {
     var connected = false;
     await tester.pumpWidget(
       _wrap(
         MeetingsBlock(
-          mode: 'upcoming',
-          onModeChanged: (_) {},
           calendarConnected: false,
           upcoming: const [],
           previous: const [],
@@ -123,16 +143,13 @@ void main() {
     expect(connected, isTrue);
   });
 
-  testWidgets('upcoming with events shows the next-up hero and toggle fires', (
+  testWidgets('upcoming with events shows the next-up hero and compact rows without redundant toggle', (
     tester,
   ) async {
-    String? switched;
     final start = DateTime.now().add(const Duration(hours: 3));
     await tester.pumpWidget(
       _wrap(
         MeetingsBlock(
-          mode: 'upcoming',
-          onModeChanged: (value) => switched = value,
           calendarConnected: true,
           upcoming: [
             {
@@ -158,9 +175,7 @@ void main() {
     expect(find.text('Design review'), findsOneWidget);
     expect(find.text('1:1 with Aung'), findsOneWidget);
     expect(find.text('NEXT UP'), findsOneWidget);
-
-    await tester.tap(find.text('Previous'));
-    expect(switched, 'previous');
+    expect(find.text('Previous'), findsNothing);
   });
 
   testWidgets('upcoming hides Prep when no previous meeting history and shows it when history exists', (
@@ -178,8 +193,6 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         MeetingsBlock(
-          mode: 'upcoming',
-          onModeChanged: (_) {},
           calendarConnected: true,
           upcoming: upcoming,
           previous: const [],
@@ -195,8 +208,6 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         MeetingsBlock(
-          mode: 'upcoming',
-          onModeChanged: (_) {},
           calendarConnected: true,
           upcoming: upcoming,
           previous: const [],

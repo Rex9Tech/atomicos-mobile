@@ -1,5 +1,6 @@
 // lib/models/user.model.dart
 import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/modules/payment/payment.dart';
 import 'iam.model.dart';
 
@@ -31,12 +32,8 @@ class UserModel {
   /// Unified credit balance exposed directly from the server.
   double get displayCredits => credits;
 
-  /// Clean string representation for UI badges (`100`, `98.5`, `99.9612`).
-  String get formattedCredits {
-    final value = displayCredits;
-    if (value == value.roundToDouble()) return '${value.round()}';
-    return value.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
+  /// Clean string representation for UI badges (`480`, `9.5`, `100.46`).
+  String get formattedCredits => formatCredits(displayCredits);
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final rawCredits = json[AuthKeys.credits];

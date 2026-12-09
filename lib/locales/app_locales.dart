@@ -557,6 +557,9 @@ class _PaymentLocales {
   final usdComingSoon = 'payment.usd_coming_soon';
   final supportedApps = 'payment.supported_apps';
   final creditsLeft = 'payment.credits_left';
+  final creditsIncluded = 'payment.credits_included';
+  final creditsIncludedRecurring = 'payment.credits_included_recurring';
+  final estimatedMeetings = 'payment.estimated_meetings';
   final savePercent = 'payment.save_percent';
   final manageAppStoreRenewal = 'payment.manage_app_store_renewal';
   final manageGooglePlayRenewal = 'payment.manage_google_play_renewal';
@@ -977,6 +980,11 @@ class _HomeLocales {
   final noPreviousMeetings = 'home.noPreviousMeetings';
   final summaryReady = 'home.summaryReady';
   final processingShort = 'home.processingShort';
+  final summaryFailed = 'home.summaryFailed';
+  final failedRetryHint = 'home.failedRetryHint';
+  final speakersCount = 'home.speakersCount';
+  final filesCount = 'home.filesCount';
+  final fileCountOne = 'home.fileCountOne';
   final recordMeeting = 'home.recordMeeting';
   final openEvent = 'home.openEvent';
   final missedStartTitle = 'home.missedStartTitle';
@@ -1143,4 +1151,8 @@ class _RecapLocales {
   final personaDeepFocus = 'recap.persona_deep_focus';
   final personaSparkWriter = 'recap.persona_spark_writer';
   final personaSteadyBuilder = 'recap.persona_steady_builder';
+  final promoTagline = 'recap.promo_tagline';
+  final promoCta = 'recap.promo_cta';
+  final shareCaptionWithUrl = 'recap.share_caption_with_url';
+  final shareCaption = 'recap.share_caption';
 }

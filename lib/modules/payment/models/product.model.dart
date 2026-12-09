@@ -2,6 +2,7 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:atomicos_mobile/constants/constants.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 
 class ProductModel {
   final String id;
@@ -84,6 +85,29 @@ class ProductModel {
 
   /// Whether this product is available for native in-app purchase on the current running device.
   bool get isInApp => storeId != null && storeId!.isNotEmpty;
+
+  /// Whether this product grants credit allowance on purchase/renewal.
+  bool get hasCredits => (credits ?? 0) > 0;
+
+  /// Canonical decimal formatting for credit allowance on pricing cards.
+  String get formattedCredits => hasCredits ? formatCredits(credits!) : '0';
+
+  /// Estimated meeting transcription capacity (`10 min` per credit, matching
+  /// Core's `CreditsService` pricing scale: 480 credits = ~4,800 mins / 80 hrs).
+  int get estimatedMeetingMinutes => hasCredits ? (credits! * 10).round() : 0;
+
+  /// Human-readable meeting duration estimate (`~4,800 min (80 hrs)`).
+  String get formattedMeetingDuration {
+    final mins = estimatedMeetingMinutes;
+    if (mins <= 0) return '0 min';
+    final minsText = '${withThousandsSeparator(mins)} min';
+    if (mins < 120) return minsText;
+    final hours = mins / 60;
+    final hoursText = hours == hours.roundToDouble()
+        ? '${withThousandsSeparator(hours.round())} hrs'
+        : '${hours.toStringAsFixed(1)} hrs';
+    return '$minsText ($hoursText)';
+  }
 
   /// Whether this product supports web / card checkout via Stripe.
   bool get supportsStripe => stripePriceId != null && stripePriceId!.isNotEmpty;
