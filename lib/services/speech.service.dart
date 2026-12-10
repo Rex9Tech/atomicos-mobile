@@ -30,6 +30,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   AudioPlayer? _player;
 
   final RxBool isListening = false.obs;
+  final RxBool isReconnectingCaptions = false.obs;
   final RxDouble voiceLevel = 0.0.obs;
   final RxBool isPlaying = false.obs;
   final RxString liveText = ''.obs;
@@ -80,7 +81,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   bool _isReattaching = false;
   int _listenEpoch = 0;
   int _speechRetryCount = 0;
-  static const int _maxSpeechRetries = 4;
+  Timer? _retryTimer;
+  static const List<int> _retryBackoffSeconds = [2, 4, 8, 15, 30];
   String _committedText = '';
   String _partialText = '';
   StreamSubscription<Amplitude>? _amplitudeSub;
@@ -137,6 +139,10 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       }
       if (isPlaying.value) {
         unawaited(stopPlayback());
+      }
+    } else if (state == AppLifecycleState.resumed) {
+      if (allowBackgroundListening && isListening.value) {
+        unawaited(ensureLiveStreamHealthy());
       }
     }
   }
@@ -282,10 +288,13 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
 
     await stopPlayback();
 
-    _isStartingListen = true;
-    _isReattaching = false;
-    _speechRetryCount = 0;
-    final epoch = ++_listenEpoch;
+      _isStartingListen = true;
+      _isReattaching = false;
+      _speechRetryCount = 0;
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      isReconnectingCaptions.value = false;
+      final epoch = ++_listenEpoch;
     try {
       _committedText = seed;
       _partialText = '';
@@ -294,7 +303,10 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       _captureOnly = !canStream;
 
       if (canStream) {
-        final subscribed = await _socket.subscribe(SpeechKeys.channel, params: {SpeechKeys.language: activeRecordingLanguage});
+        final subscribed = await _socket.subscribe(
+          SpeechKeys.channel,
+          params: {SpeechKeys.language: activeRecordingLanguage},
+        );
         if (epoch != _listenEpoch) {
           if (subscribed) {
             _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
@@ -302,10 +314,15 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
           }
           return ESpeechListenResult.failed;
         }
-        if (!subscribed) {
+        if (subscribed) {
+          _speechSubscribed = true;
+        } else if (wantsCapture && allowOfflineCapture) {
+          _captureOnly = true;
+          isReconnectingCaptions.value = true;
+          unawaited(_recoverFromSpeechError());
+        } else {
           return ESpeechListenResult.disconnected;
         }
-        _speechSubscribed = true;
       }
 
       if (wantsCapture) {
@@ -372,31 +389,32 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
           });
 
       await _connSub?.cancel();
-      if (canStream) {
-        _connSub = _socket.isConnected.listen((connected) {
-          if (connected) {
-            // Socket is back - re-attach the live STT session without touching
-            // the mic, so the transcript resumes where it left off.
-            unawaited(_reattachSpeechChannel());
-            return;
+      _connSub = _socket.isConnected.listen((connected) {
+        if (connected) {
+          // Socket is back - re-attach the live STT session without touching
+          // the mic, so the transcript resumes where it left off.
+          unawaited(_reattachSpeechChannel());
+          return;
+        }
+
+        if (!(isListening.value || _speechSubscribed)) return;
+
+        if (allowBackgroundListening) {
+          // Recording: keep the mic (and the audio capture) running and let
+          // the channel re-attach on reconnect instead of tearing the whole
+          // session down.
+          _speechSubscribed = false;
+          if (_liveSttDesired) {
+            isReconnectingCaptions.value = true;
           }
+          debugPrint(
+            '🎤 [SpeechService] socket dropped - mic kept, STT will re-attach',
+          );
+          return;
+        }
 
-          if (!(isListening.value || _speechSubscribed)) return;
-
-          if (allowBackgroundListening) {
-            // Recording: keep the mic (and the audio capture) running and let
-            // the channel re-attach on reconnect instead of tearing the whole
-            // session down.
-            _speechSubscribed = false;
-            debugPrint(
-              '🎤 [SpeechService] socket dropped - mic kept, STT will re-attach',
-            );
-            return;
-          }
-
-          unawaited(stopListening());
-        });
-      }
+        unawaited(stopListening());
+      });
 
       return _captureOnly
           ? ESpeechListenResult.capturedOffline
@@ -418,6 +436,9 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     _isTearingDown = true;
     _listenEpoch++;
     try {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      isReconnectingCaptions.value = false;
       await _pcmSub?.cancel();
       _pcmSub = null;
       await _amplitudeSub?.cancel();
@@ -665,6 +686,9 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       return false;
     }
 
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    isReconnectingCaptions.value = false;
     if (_speechSubscribed) {
       _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
       await Future<void>.delayed(_finalPhraseGrace);
@@ -681,14 +705,39 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       allowBackgroundListening &&
       _liveSttDesired &&
       isListening.value &&
-      _speechRetryCount < _maxSpeechRetries;
+      _speechRetryCount >= 0;
+
+  /// Verifies live STT health (e.g. when returning to foreground during a
+  /// long recording) and re-attaches automatically if needed.
+  Future<void> ensureLiveStreamHealthy() async {
+    if (!isListening.value || !_liveSttDesired || !allowBackgroundListening) {
+      return;
+    }
+    if (_socket.isConnected.value) {
+      if (_speechSubscribed) {
+        isReconnectingCaptions.value = false;
+        return;
+      }
+      await _reattachSpeechChannel();
+      if (!_speechSubscribed) {
+        unawaited(_recoverFromSpeechError());
+      }
+    } else {
+      isReconnectingCaptions.value = true;
+    }
+  }
 
   /// Re-attaches the live STT channel after a reconnect or recoverable error,
   /// leaving the mic (and the WAV capture) untouched.
   Future<void> _reattachSpeechChannel() async {
     if (!isListening.value || _speechSubscribed || _isReattaching) return;
     if (!_liveSttDesired) return;
-    if (!_socket.isConnected.value) return;
+    if (!_socket.isConnected.value) {
+      if (allowBackgroundListening) {
+        isReconnectingCaptions.value = true;
+      }
+      return;
+    }
 
     _isReattaching = true;
     final epoch = _listenEpoch;
@@ -708,7 +757,14 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       if (subscribed) {
         _speechSubscribed = true;
         _captureOnly = false;
+        _speechRetryCount = 0;
+        _retryTimer?.cancel();
+        _retryTimer = null;
+        isReconnectingCaptions.value = false;
         debugPrint('🎤 [SpeechService] live STT re-attached after reconnect');
+      } else if (allowBackgroundListening && _liveSttDesired && isListening.value) {
+        isReconnectingCaptions.value = true;
+        unawaited(_recoverFromSpeechError());
       }
     } finally {
       _isReattaching = false;
@@ -716,19 +772,38 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> _recoverFromSpeechError() async {
-    if (!isListening.value || _isReattaching) return;
+    if (!isListening.value || !_liveSttDesired) return;
+    if (_retryTimer?.isActive == true) return;
+
     final epoch = _listenEpoch;
     _speechRetryCount++;
+    isReconnectingCaptions.value = true;
 
     if (_speechSubscribed) {
       _speechSubscribed = false;
       _socket.unsubscribe(SpeechKeys.channel);
     }
 
-    await Future<void>.delayed(Duration(milliseconds: 500 * _speechRetryCount));
-    if (epoch != _listenEpoch || !isListening.value || !_liveSttDesired) return;
+    final backoffIndex = (_speechRetryCount - 1).clamp(
+      0,
+      _retryBackoffSeconds.length - 1,
+    );
+    final delay = Duration(seconds: _retryBackoffSeconds[backoffIndex]);
 
-    await _reattachSpeechChannel();
+    _retryTimer = Timer(delay, () async {
+      _retryTimer = null;
+      if (epoch != _listenEpoch || !isListening.value || !_liveSttDesired) {
+        return;
+      }
+      await _reattachSpeechChannel();
+      if (!_speechSubscribed &&
+          epoch == _listenEpoch &&
+          isListening.value &&
+          _liveSttDesired &&
+          allowBackgroundListening) {
+        unawaited(_recoverFromSpeechError());
+      }
+    });
   }
 
   void _flushPcm() {

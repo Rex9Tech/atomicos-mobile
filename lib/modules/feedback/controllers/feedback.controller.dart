@@ -8,6 +8,7 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
 import '../../auth/auth.dart';
+import '../models/feedback.model.dart';
 import '../services/feedback.service.dart';
 
 class FeedbackController extends GetxController {
@@ -63,10 +64,10 @@ class FeedbackController extends GetxController {
         FeedbackKeys.page: Get.currentRoute,
         FeedbackKeys.os: os,
         FeedbackKeys.appVersion: appVersion,
-        FeedbackKeys.metadata: {
-          FeedbackKeys.locale: Get.locale?.toLanguageTag() ?? 'en-US',
-          FeedbackKeys.appVersion: appVersion,
-        },
+        FeedbackKeys.metadata: FeedbackMetadata(
+          locale: Get.locale?.toLanguageTag() ?? 'en-US',
+          appVersion: appVersion,
+        ).toJson(),
       };
 
       final response = await _service.submitFeedback(payload);

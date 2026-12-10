@@ -29,6 +29,7 @@ class AppTranslations extends Translations {
       AppLocales.common.submit: 'Submit',
       AppLocales.common.save: 'Save',
       AppLocales.common.cancel: 'Cancel',
+      AppLocales.common.close: 'Close',
       AppLocales.common.rename: 'Rename',
       AppLocales.common.delete: 'Delete',
       AppLocales.common.confirm: 'Confirm',
@@ -1046,6 +1047,10 @@ class AppTranslations extends Translations {
       AppLocales.recording.languageUploadTitle: 'Transcription language',
       AppLocales.recording.languageUploadSub:
           'Used to transcribe this audio file.',
+      AppLocales.recording.captionsReconnecting:
+          'Reconnecting live captions - your audio is still recording.',
+      AppLocales.recording.backgroundTip:
+          'Audio saves locally even offline. Lock your screen or switch apps freely - keep AtomicOS open in the background.',
       AppLocales.recording.end: 'End',
       // Media
       AppLocales.media.playlistTitle: 'Playlist',
@@ -1217,6 +1222,7 @@ class AppTranslations extends Translations {
       AppLocales.common.submit: 'တင်မည်',
       AppLocales.common.save: 'သိမ်းမည်',
       AppLocales.common.cancel: 'ပယ်ဖျက်',
+      AppLocales.common.close: 'ပိတ်မည်',
       AppLocales.common.rename: 'အမည်ပြောင်းရန်',
       AppLocales.common.delete: 'ဖျက်မည်',
       AppLocales.common.confirm: 'အတည်ပြု',
@@ -2248,6 +2254,10 @@ class AppTranslations extends Translations {
       AppLocales.recording.languageUploadTitle: 'စာသားပြောင်းမည့် ဘာသာစကား',
       AppLocales.recording.languageUploadSub:
           'ဤအသံဖိုင် စာသားပြောင်းရန် အသုံးပြုသည်။',
+      AppLocales.recording.captionsReconnecting:
+          'တိုက်ရိုက်စာသား ပြန်လည်ချိတ်ဆက်နေသည် - အသံဖမ်းယူမှု ဆက်လက်လုပ်ဆောင်နေပါသည်။',
+      AppLocales.recording.backgroundTip:
+          'အော့ဖ်လိုင်းဖြစ်နေချိန်တွင်ပင် အသံကို စက်ထဲတွင် သိမ်းဆည်းထားပါသည်။ ဖန်သားပြင်ပိတ်ခြင်း သို့မဟုတ် အခြားအက်ပ်သို့ ပြောင်းသုံးနိုင်သော်လည်း AtomicOS ကို နောက်ခံတွင် ဖွင့်ထားပါ။',
       AppLocales.recording.end: 'ရပ်မည်',
       // Media
       AppLocales.media.playlistTitle: 'စာရင်း',

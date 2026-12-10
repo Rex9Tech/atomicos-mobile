@@ -1417,6 +1417,8 @@ class FakeSpeechService extends GetxService
   @override
   final RxBool isListening = false.obs;
   @override
+  final RxBool isReconnectingCaptions = false.obs;
+  @override
   final RxDouble voiceLevel = 0.0.obs;
   @override
   final RxBool isPlaying = false.obs;
@@ -1474,6 +1476,9 @@ class FakeSpeechService extends GetxService
 
   @override
   Future<bool> setLiveSttEnabled(bool enabled) async => enabled;
+
+  @override
+  Future<void> ensureLiveStreamHealthy() async {}
 
   /// Path returned by [finishCapture] - tests set it to a real temp WAV file
   /// so the captured-length logic can be exercised.

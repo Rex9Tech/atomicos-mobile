@@ -68,7 +68,11 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   final RxBool isConnected = false.obs;
   int _reconnectAttempts = 0;
   static const int _maxReconnectAttempts = 5;
+  static const Duration _livenessCheckInterval = Duration(seconds: 5);
+  static const Duration _livenessTimeout = Duration(seconds: 15);
   Timer? _reconnectTimer;
+  Timer? _livenessTimer;
+  DateTime? _lastFrameAt;
   bool _isInBackground = false;
 
   /// While true, a dropped socket is reconnected even in the background and
@@ -172,6 +176,8 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       _isConnecting = false;
       isConnected.value = true;
       _reconnectAttempts = 0;
+      _lastFrameAt = DateTime.now();
+      _startLivenessWatchdog();
       debugPrint('🔌 [SocketService] WebSocket connected successfully');
 
       _ws!.listen(
@@ -202,6 +208,9 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   void _cleanup() {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
+    _livenessTimer?.cancel();
+    _livenessTimer = null;
+    _lastFrameAt = null;
     _failPendingSubs();
 
     if (_ws != null) {
@@ -314,6 +323,12 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         _ws!.add(jsonEncode(data));
       } catch (e) {
         debugPrint('📨 [SocketService] Failed to send message: $e');
+        final deadSocket = _ws;
+        _ws = null;
+        try {
+          deadSocket?.close();
+        } catch (_) {}
+        _handleDone();
       }
     } else {
       debugPrint('📨 [SocketService] Cannot send, socket is not connected');
@@ -338,6 +353,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   // ============================================================
 
   void _handleMessage(dynamic raw) {
+    _lastFrameAt = DateTime.now();
     try {
       final Map<String, dynamic> data = jsonDecode(raw.toString());
       final frameType = data[SocketKeys.type]?.toString();
@@ -403,12 +419,34 @@ class SocketService extends GetxService with WidgetsBindingObserver {
 
   void _handleDone() {
     debugPrint('🔌 [SocketService] WebSocket connection closed');
+    _livenessTimer?.cancel();
+    _livenessTimer = null;
+    _lastFrameAt = null;
     isConnected.value = false;
     _isConnecting = false;
     _failPendingSubs();
     if (_token != null) {
       _scheduleReconnect();
     }
+  }
+
+  void _startLivenessWatchdog() {
+    _livenessTimer?.cancel();
+    _livenessTimer = Timer.periodic(_livenessCheckInterval, (_) {
+      if (!isConnected.value || _ws == null || _lastFrameAt == null) return;
+      final silentFor = DateTime.now().difference(_lastFrameAt!);
+      if (silentFor <= _livenessTimeout) return;
+
+      debugPrint(
+        '🔌 [SocketService] No ActionCable frame for ${silentFor.inSeconds}s - recycling stale socket',
+      );
+      final stale = _ws;
+      _ws = null;
+      try {
+        stale?.close();
+      } catch (_) {}
+      _handleDone();
+    });
   }
 
   void _handleError(dynamic error) {

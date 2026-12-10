@@ -217,6 +217,15 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                 _LiveBadge(active: controller.isTranscriptLive.value),
               ],
             ),
+            if (controller.isReconnectingCaptions.value ||
+                (!controller.recordingTipDismissed.value &&
+                    controller.isRecording.value)) ...[
+              SizedBox(height: Design.spacing.sm),
+              _RecordingStatusStrip(
+                reconnecting: controller.isReconnectingCaptions.value,
+                onDismiss: controller.dismissRecordingTip,
+              ),
+            ],
             SizedBox(height: Design.spacing.md),
             Expanded(
               child: controller.captionsVisible.value
@@ -1037,6 +1046,80 @@ class _AttachmentChip extends StatelessWidget {
             onTap: onRemove,
             child: Icon(Design.icons.close, size: 14, color: colors.textMuted),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact hairline status banner inside the live recording sheet: surfaces
+/// transparent live-caption recovery or background recording guidance without
+/// crowding the transcript area.
+class _RecordingStatusStrip extends StatelessWidget {
+  const _RecordingStatusStrip({
+    required this.reconnecting,
+    required this.onDismiss,
+  });
+
+  final bool reconnecting;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final accent = reconnecting ? colors.warning : colors.primary;
+    final message = reconnecting
+        ? AppLocales.recording.captionsReconnecting.tr
+        : AppLocales.recording.backgroundTip.tr;
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.sm + 2,
+        vertical: Design.spacing.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+        border: Border.all(color: accent.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            Design.icons.info,
+            size: Design.spacing.iconSmall,
+            color: accent,
+          ),
+          SizedBox(width: Design.spacing.xs),
+          Expanded(
+            child: Text(
+              message,
+              style: context.typo.caption.copyWith(
+                color: colors.textSecondary,
+                height: 1.35,
+              ),
+            ),
+          ),
+          if (!reconnecting)
+            Semantics(
+              button: true,
+              label: AppLocales.common.close.tr,
+              child: GestureDetector(
+                onTap: onDismiss,
+                behavior: HitTestBehavior.opaque,
+                child: SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Center(
+                    child: Icon(
+                      Design.icons.close,
+                      size: 16,
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

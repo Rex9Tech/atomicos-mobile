@@ -65,8 +65,16 @@ class LiveActivityController extends GetxController {
   /// Set when the live transcript cannot start (offline, no permission…).
   final RxnString transcriptNotice = RxnString();
 
+  /// User-dismissed state for the inline recording transparency tip.
+  final RxBool recordingTipDismissed = false.obs;
+
+  RxBool get isReconnectingCaptions => _speech.isReconnectingCaptions;
+
+  void dismissRecordingTip() => recordingTipDismissed.value = true;
+
   Timer? _ticker;
   Worker? _transcriptWorker;
+  Worker? _reconnectingWorker;
   bool _started = false;
 
   /// Bounds how long every teardown step of [finishRecording] may wait - a
@@ -108,6 +116,11 @@ class LiveActivityController extends GetxController {
       _speech.liveText,
       (text) => liveTranscript.value = text,
     );
+    _reconnectingWorker = ever<bool>(_speech.isReconnectingCaptions, (reconnecting) {
+      if (captionsVisible.value) {
+        isTranscriptLive.value = !reconnecting;
+      }
+    });
     liveTranscript.value = '';
 
     // Never restore a previous "on" - older builds defaulted on and persisted
@@ -168,6 +181,7 @@ class LiveActivityController extends GetxController {
   void onClose() {
     _ticker?.cancel();
     _transcriptWorker?.dispose();
+    _reconnectingWorker?.dispose();
     _background.onAction = null;
     _speech.allowBackgroundListening = false;
     _socket.allowBackgroundReconnect = false;
