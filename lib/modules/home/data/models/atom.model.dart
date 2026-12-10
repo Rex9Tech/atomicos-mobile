@@ -193,6 +193,40 @@ class AtomModel {
   static int? _toInt(dynamic v) =>
       v is int ? v : int.tryParse(v?.toString() ?? '');
 
+  static const Object _unset = Object();
+
+  AtomModel copyWith({
+    String? title,
+    Object? categoryId = _unset,
+  }) {
+    return AtomModel(
+      id: id,
+      title: title ?? this.title,
+      source: source,
+      status: status,
+      durationSecs: durationSecs,
+      participantsCount: participantsCount,
+      summaryBlocks: summaryBlocks,
+      transcriptSegments: transcriptSegments,
+      note: note,
+      roomId: roomId,
+      recordingStatus: recordingStatus,
+      recordingId: recordingId,
+      metadata: metadata,
+      assets: assets,
+      categoryId: identical(categoryId, _unset)
+          ? this.categoryId
+          : categoryId as String?,
+      meetingStartedAt: meetingStartedAt,
+      meetingEndedAt: meetingEndedAt,
+      shareToken: shareToken,
+      sharedAt: sharedAt,
+      shareUrl: shareUrl,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+
   /// Returns a copy with [reminderId]'s completed state updated (optimistic UI).
   AtomModel withReminderCompleted(String reminderId, bool completed) {
     final nextReminders = reminders.map((item) {

@@ -304,7 +304,6 @@ class HomePage extends GetView<AuthController> {
 
     final result = await categoryService.create(clean);
     if (result.success) {
-      await categoryService.refresh();
       AppSnackbar.success(AppLocales.category.created.tr);
     } else {
       AppSnackbar.error(result.error ?? result.message);
@@ -907,7 +906,6 @@ class _MoleculeCard extends StatelessWidget {
                 final categoryService = Get.find<CategoryService>();
                 final res = await categoryService.delete(molecule.id);
                 if (res.success) {
-                  await categoryService.refresh();
                   AppSnackbar.success(AppLocales.category.deleted.tr);
                 } else {
                   AppSnackbar.error(res.error ?? res.message);

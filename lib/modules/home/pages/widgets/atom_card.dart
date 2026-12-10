@@ -8,6 +8,7 @@ import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/modules/molecule/molecule.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../../controllers/home.controller.dart';
 import '../../data/models/atom.model.dart';
@@ -205,13 +206,29 @@ class AtomCard extends StatelessWidget {
   Future<void> _moveToMolecule() async {
     final pickedId = await showMoleculePickerSheet();
     if (pickedId == null) return;
+    final previousCategoryId = atom.categoryId;
     final res = await Get.find<HomeService>().setCategory(
       atomId: atom.id,
       categoryId: pickedId,
     );
     if (res.success) {
       AppSnackbar.success(AppLocales.category.updated.tr);
-      _refreshLists();
+      final updated = (res.data != null && res.data!.id.isNotEmpty)
+          ? res.data!
+          : atom.copyWith(categoryId: pickedId);
+      MoleculeController.active?.updateAtomLocal(updated);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().updateAtomLocal(
+          updated,
+          previousCategoryId: previousCategoryId,
+        );
+      }
+      if (previousCategoryId != pickedId &&
+          Get.isRegistered<CategoryService>()) {
+        final categoryService = Get.find<CategoryService>();
+        categoryService.adjustAtomCount(previousCategoryId, -1);
+        categoryService.adjustAtomCount(pickedId, 1);
+      }
     } else {
       AppSnackbar.error(res.error ?? res.message);
     }
@@ -233,7 +250,13 @@ class AtomCard extends StatelessWidget {
     );
     if (res.success) {
       AppSnackbar.success(AppLocales.atom.renamed.tr);
-      _refreshLists();
+      final updated = (res.data != null && res.data!.id.isNotEmpty)
+          ? res.data!
+          : atom.copyWith(title: clean);
+      MoleculeController.active?.updateAtomLocal(updated);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().updateAtomLocal(updated);
+      }
     } else {
       AppSnackbar.error(res.error ?? res.message);
     }
@@ -252,17 +275,16 @@ class AtomCard extends StatelessWidget {
     final res = await Get.find<HomeService>().deleteAtom(atom.id);
     if (res.success) {
       AppSnackbar.success(AppLocales.atom.deleted.tr);
-      _refreshLists();
+      MoleculeController.active?.removeAtomLocal(atom.id);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().removeAtomLocal(atom.id);
+      }
+      if (Get.isRegistered<CategoryService>()) {
+        Get.find<CategoryService>().adjustAtomCount(atom.categoryId, -1);
+      }
     } else {
       AppSnackbar.error(res.error ?? AppLocales.atom.deleteFailed.tr);
     }
-  }
-
-  void _refreshLists() {
-    if (Get.isRegistered<HomeController>()) {
-      Get.find<HomeController>().refreshAll();
-    }
-    MoleculeController.active?.reload();
   }
 }
 

@@ -13,8 +13,10 @@ import 'package:atomicos_mobile/services/services.dart';
 
 import '../../ai/services/recording.service.dart';
 import '../../auth/auth.dart';
+import '../../home/controllers/home.controller.dart';
 import '../../home/data/models/models.dart';
 import '../../home/services/home.service.dart';
+import '../../molecule/controllers/molecule.controller.dart';
 
 class AtomDetailsController extends GetxController {
   final HomeService _home = Get.find<HomeService>();
@@ -360,6 +362,12 @@ class AtomDetailsController extends GetxController {
       if (result.success && result.data != null) {
         atom.value = result.data;
         _syncAudioSource();
+        if (result.data!.id.isNotEmpty) {
+          MoleculeController.active?.updateAtomLocal(result.data!);
+          if (Get.isRegistered<HomeController>()) {
+            Get.find<HomeController>().updateAtomLocal(result.data!);
+          }
+        }
         AppSnackbar.success(AppLocales.atom.renamed.tr);
         return true;
       }
@@ -376,6 +384,7 @@ class AtomDetailsController extends GetxController {
   Future<bool> updateCategory(String? categoryId) async {
     final id = atomId.value;
     if (id == null || id.isEmpty) return false;
+    final previousCategoryId = atom.value?.categoryId;
     try {
       final result = await _home.setCategory(
         atomId: id,
@@ -383,6 +392,19 @@ class AtomDetailsController extends GetxController {
       );
       if (result.success && result.data != null) {
         atom.value = result.data;
+        if (result.data!.id.isNotEmpty) {
+          MoleculeController.active?.updateAtomLocal(result.data!);
+          if (Get.isRegistered<HomeController>()) {
+            Get.find<HomeController>().updateAtomLocal(
+              result.data!,
+              previousCategoryId: previousCategoryId,
+            );
+          }
+        }
+        if (previousCategoryId != categoryId) {
+          _categories.adjustAtomCount(previousCategoryId, -1);
+          _categories.adjustAtomCount(categoryId, 1);
+        }
         AppSnackbar.success(AppLocales.category.updated.tr);
         return true;
       }

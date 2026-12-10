@@ -451,10 +451,10 @@ class FakePushNotificationService extends GetxService
   }
 
   @override
-  Future<void> createLiveActivity(
+  Future<bool> createLiveActivity(
     String activityId,
     Map<String, dynamic> data,
-  ) async {}
+  ) async => true;
 
   @override
   Future<void> updateLiveActivity(
@@ -1383,6 +1383,7 @@ class FakeRecordingService extends GetxService implements RecordingService {
   Future<ApiResponse<RecordingModel>> finish(
     String id, {
     int? durationSecs,
+    bool? hasAudio,
     String? transcript,
     String? note,
     List<Map<String, dynamic>>? segments,

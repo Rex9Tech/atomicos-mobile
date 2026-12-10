@@ -111,6 +111,30 @@ class CategoryService extends GetxService {
     }
   }
 
+  /// Adds [category] to the local list if not already present (Law M11).
+  void addLocal(CategoryModel category) {
+    if (category.id.isEmpty) return;
+    if (categories.any((c) => c.id == category.id)) return;
+    categories.add(category);
+    hasLoaded.value = true;
+  }
+
+  /// Removes the category with [id] from the local list (Law M11).
+  void removeLocal(String id) {
+    if (id.isEmpty) return;
+    categories.removeWhere((c) => c.id == id);
+  }
+
+  /// Adjusts [atomsCount] in-place for [categoryId] by [delta] (clamped >= 0).
+  void adjustAtomCount(String? categoryId, int delta) {
+    if (categoryId == null || categoryId.isEmpty || delta == 0) return;
+    final index = categories.indexWhere((c) => c.id == categoryId);
+    if (index == -1) return;
+    final current = categories[index];
+    final nextCount = (current.atomsCount + delta).clamp(0, 1 << 30);
+    categories[index] = current.copyWith(atomsCount: nextCount);
+  }
+
   /// POST /v1/categories - the CURRENT USER's own list (every user manages
   /// their own; no admin gate).
   Future<ApiResponse<CategoryModel>> create(String name) async {
@@ -121,7 +145,7 @@ class CategoryService extends GetxService {
       },
       showLoading: false,
     );
-    return _api.parseResponse<CategoryModel>(response, (data) {
+    final parsed = _api.parseResponse<CategoryModel>(response, (data) {
       final record = data is Map && data[CategoryKeys.category] is Map
           ? data[CategoryKeys.category]
           : data;
@@ -131,6 +155,10 @@ class CategoryService extends GetxService {
           ) ??
           const CategoryModel(id: '', name: '');
     });
+    if (parsed.success && parsed.data != null && parsed.data!.id.isNotEmpty) {
+      addLocal(parsed.data!);
+    }
+    return parsed;
   }
 
   /// DELETE /v1/categories/:id (soft discard server-side).
@@ -139,9 +167,13 @@ class CategoryService extends GetxService {
       ServerRoutes.category(id),
       showLoading: false,
     );
-    return _api.parseResponse<CategoryModel>(
+    final parsed = _api.parseResponse<CategoryModel>(
       response,
       (_) => CategoryModel(id: id, name: ''),
     );
+    if (parsed.success) {
+      removeLocal(id);
+    }
+    return parsed;
   }
 }

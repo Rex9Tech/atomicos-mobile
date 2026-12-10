@@ -881,20 +881,36 @@ class _TopicsStoryCard extends StatelessWidget {
                 for (final topic in model.topKeywords)
                   Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.sm,
-                      vertical: Design.spacing.xs,
+                      horizontal: Design.spacing.sm + 2,
+                      vertical: Design.spacing.xs + 1,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.neumoTinted,
+                      color: colors.card,
                       borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '${topic.name} · ${topic.count}',
-                      style: context.typo.caption.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                      border: Border.all(
+                        color: colors.border.withValues(alpha: 0.4),
                       ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          topic.name,
+                          style: context.typo.caption.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          '${topic.count}',
+                          style: context.typo.caption.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],
@@ -909,33 +925,30 @@ class _TopicsStoryCard extends StatelessWidget {
               ),
             ),
             SizedBox(height: Design.spacing.sm),
-            for (final person in model.topPeople)
-              Padding(
-                padding: EdgeInsets.only(bottom: Design.spacing.xs),
-                child: Row(
-                  children: [
-                    Icon(
-                      Design.icons.person,
-                      size: Design.spacing.iconSmall,
-                      color: colors.primary,
-                    ),
-                    SizedBox(width: Design.spacing.xs),
-                    Expanded(
-                      child: Text(
-                        person.name,
-                        style: context.typo.bodyMedium,
-                      ),
-                    ),
-                    Text(
-                      '${person.count}',
-                      style: context.typo.labelMedium.copyWith(
-                        color: colors.textSecondary,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+            Container(
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(
+                  Design.spacing.radiusMedium,
+                ),
+                border: Border.all(
+                  color: colors.border.withValues(alpha: 0.4),
                 ),
               ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < model.topPeople.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colors.border.withValues(alpha: 0.25),
+                      ),
+                    _RecapPersonRow(person: model.topPeople[i]),
+                  ],
+                ],
+              ),
+            ),
           ],
         ],
       ),
@@ -966,6 +979,81 @@ class _TagPill extends StatelessWidget {
           color: colors.primary,
           fontWeight: FontWeight.w700,
         ),
+      ),
+    );
+  }
+}
+
+class _RecapPersonRow extends StatelessWidget {
+  const _RecapPersonRow({required this.person});
+
+  final RecapCountEntry person;
+
+  String get _initial {
+    final trimmed = person.name.trim();
+    if (trimmed.isEmpty) return '?';
+    return String.fromCharCode(trimmed.runes.first).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.sm + 1,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              _initial,
+              style: context.typo.caption.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          SizedBox(width: Design.spacing.sm),
+          Expanded(
+            child: Text(
+              person.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.typo.bodyMedium.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          SizedBox(width: Design.spacing.xs),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: Design.spacing.sm,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: colors.neumoTinted,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '${person.count}',
+              style: context.typo.caption.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

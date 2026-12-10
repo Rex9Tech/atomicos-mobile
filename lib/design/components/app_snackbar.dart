@@ -27,9 +27,12 @@ class AppSnackbar {
     } catch (_) {}
   }
 
-  static String _resolveTitle(String? title, String fallback) {
+  static String _resolveTitle(String? title, String message, String fallback) {
     final clean = title?.trim() ?? '';
-    return clean.isNotEmpty ? clean : fallback;
+    if (clean.isEmpty || clean.toLowerCase() == message.trim().toLowerCase()) {
+      return fallback;
+    }
+    return clean;
   }
 
   static void error(
@@ -41,7 +44,7 @@ class AppSnackbar {
   }) {
     _logError(message, e, stk);
     _show(
-      title: _resolveTitle(title, AppLocales.common.error.tr),
+      title: _resolveTitle(title, message, AppLocales.common.error.tr),
       message: message,
       accent: Design.colors.error,
       icon: Design.icons.error,
@@ -51,7 +54,7 @@ class AppSnackbar {
 
   static void success(String message, {String? title, VoidCallback? onTap}) {
     _show(
-      title: _resolveTitle(title, AppLocales.common.success.tr),
+      title: _resolveTitle(title, message, AppLocales.common.success.tr),
       message: message,
       accent: Design.colors.success,
       icon: Design.icons.check,
@@ -61,7 +64,7 @@ class AppSnackbar {
 
   static void warning(String message, {String? title, VoidCallback? onTap}) {
     _show(
-      title: _resolveTitle(title, AppLocales.common.warning.tr),
+      title: _resolveTitle(title, message, AppLocales.common.warning.tr),
       message: message,
       accent: Design.colors.warning,
       icon: Design.icons.warning,
@@ -71,7 +74,7 @@ class AppSnackbar {
 
   static void info(String message, {String? title, VoidCallback? onTap}) {
     _show(
-      title: _resolveTitle(title, AppLocales.common.info.tr),
+      title: _resolveTitle(title, message, AppLocales.common.info.tr),
       message: message,
       accent: Design.colors.primary,
       icon: Design.icons.info,

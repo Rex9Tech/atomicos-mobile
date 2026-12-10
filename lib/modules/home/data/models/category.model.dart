@@ -32,4 +32,21 @@ class CategoryModel {
       atomsCount: json[CategoryKeys.atomsCount] as int? ?? 0,
     );
   }
+
+  CategoryModel copyWith({
+    String? name,
+    String? slug,
+    String? description,
+    int? position,
+    int? atomsCount,
+  }) {
+    return CategoryModel(
+      id: id,
+      name: name ?? this.name,
+      slug: slug ?? this.slug,
+      description: description ?? this.description,
+      position: position ?? this.position,
+      atomsCount: atomsCount ?? this.atomsCount,
+    );
+  }
 }

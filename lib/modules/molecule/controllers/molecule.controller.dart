@@ -61,14 +61,18 @@ class MoleculeController extends GetxController {
 
   /// Loads the molecule's first page of atoms, retrying transient cold-start
   /// failures quietly - the same tolerance the old home list had.
-  Future<void> reload() async {
+  /// When [silent] is true and items are already displayed, skips flashing
+  /// the skeleton loader.
+  Future<void> reload({bool silent = false}) async {
     if (moleculeId.isEmpty) {
       isLoading.value = false;
       hasError.value = true;
       return;
     }
 
-    isLoading.value = true;
+    if (!silent || atoms.isEmpty) {
+      isLoading.value = true;
+    }
     hasError.value = false;
 
     for (var attempt = 1; attempt <= _loadAttempts; attempt++) {
@@ -100,6 +104,35 @@ class MoleculeController extends GetxController {
     }
 
     isLoading.value = false;
+  }
+
+  /// Removes a deleted atom in-place without flashing skeletons or calling the
+  /// list endpoint again (Law M11).
+  void removeAtomLocal(String atomId) {
+    final before = atoms.length;
+    atoms.removeWhere((a) => a.id == atomId);
+    if (atoms.length < before && totalCount.value > 0) {
+      totalCount.value = totalCount.value - 1;
+    }
+  }
+
+  /// Updates an edited/renamed/moved atom in-place (or removes it when moved
+  /// to another molecule) without reloading the list (Law M11).
+  void updateAtomLocal(AtomModel updated) {
+    final index = atoms.indexWhere((a) => a.id == updated.id);
+    if (updated.categoryId == moleculeId) {
+      if (index != -1) {
+        atoms[index] = updated;
+      } else {
+        atoms.insert(0, updated);
+        totalCount.value = totalCount.value + 1;
+      }
+    } else if (index != -1) {
+      atoms.removeAt(index);
+      if (totalCount.value > 0) {
+        totalCount.value = totalCount.value - 1;
+      }
+    }
   }
 
   /// Appends the next page - driven by infinite scroll. A failed page leaves

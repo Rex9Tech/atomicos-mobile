@@ -75,6 +75,7 @@ class RecordingService extends GetxService {
   Future<ApiResponse<RecordingModel>> finish(
     String id, {
     int? durationSecs,
+    bool? hasAudio,
     String? transcript,
     String? note,
     List<Map<String, dynamic>>? segments,
@@ -83,6 +84,7 @@ class RecordingService extends GetxService {
       ServerRoutes.recordingFinish(id),
       {
         RecordingKeys.durationSecs: ?durationSecs,
+        RecordingKeys.hasAudio: ?hasAudio,
         RecordingKeys.transcript: ?transcript,
         RecordingKeys.note: ?note,
         RecordingKeys.segments: ?segments,

@@ -210,9 +210,14 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     final deleted = await controller.deleteAtom();
     if (!deleted) return;
 
-    // Keep the molecule screen fresh if it's open - the deleted atom may be
-    // shown on it.
-    MoleculeController.active?.reload();
+    // Keep active lists in sync in-place without flashing skeleton loaders.
+    MoleculeController.active?.removeAtomLocal(atom.id);
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().removeAtomLocal(atom.id);
+    }
+    if (Get.isRegistered<CategoryService>()) {
+      Get.find<CategoryService>().adjustAtomCount(atom.categoryId, -1);
+    }
     Get.back();
     AppSnackbar.success(AppLocales.atom.deleted.tr);
   }

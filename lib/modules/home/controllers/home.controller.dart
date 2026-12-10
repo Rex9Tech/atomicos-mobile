@@ -364,6 +364,64 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     ]);
   }
 
+  /// Removes a deleted atom from all cached home lists in-place (Law M11).
+  void removeAtomLocal(String atomId) {
+    recentAtoms.removeWhere((a) => a.id == atomId);
+    previousMeetings.removeWhere((a) => a.id == atomId);
+    var changedMap = false;
+    for (final entry in moleculeAtoms.entries.toList()) {
+      final filtered = entry.value.where((a) => a.id != atomId).toList();
+      if (filtered.length != entry.value.length) {
+        moleculeAtoms[entry.key] = filtered;
+        changedMap = true;
+      }
+    }
+    if (changedMap) {
+      moleculeAtoms.refresh();
+    }
+  }
+
+  /// Updates an edited/renamed/moved atom across all cached home lists
+  /// in-place without triggering a full reload (Law M11).
+  void updateAtomLocal(AtomModel updated, {String? previousCategoryId}) {
+    final recentIdx = recentAtoms.indexWhere((a) => a.id == updated.id);
+    if (recentIdx != -1) {
+      recentAtoms[recentIdx] = updated;
+    }
+
+    final meetingIdx = previousMeetings.indexWhere((a) => a.id == updated.id);
+    if (meetingIdx != -1) {
+      previousMeetings[meetingIdx] = updated;
+    }
+
+    var changedMap = false;
+    final nextCategoryId = updated.categoryId;
+
+    for (final entry in moleculeAtoms.entries.toList()) {
+      final list = List<AtomModel>.from(entry.value);
+      final idx = list.indexWhere((a) => a.id == updated.id);
+      if (entry.key == nextCategoryId) {
+        if (idx != -1) {
+          list[idx] = updated;
+        } else {
+          list.insert(0, updated);
+        }
+        moleculeAtoms[entry.key] = list;
+        changedMap = true;
+      } else if (idx != -1 || entry.key == previousCategoryId) {
+        if (idx != -1) {
+          list.removeAt(idx);
+          moleculeAtoms[entry.key] = list;
+          changedMap = true;
+        }
+      }
+    }
+
+    if (changedMap) {
+      moleculeAtoms.refresh();
+    }
+  }
+
   /// Socket atom events: keep every expanded molecule's inline list and the
   /// recent-atoms strip fresh.
   Future<void> refreshExpandedMolecules() async {

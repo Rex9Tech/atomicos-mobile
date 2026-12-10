@@ -108,7 +108,6 @@ class AtomCreateController extends GetxController {
       return false;
     }
 
-    await _categories.refresh();
     final created = result.data;
     if (created != null && created.id.isNotEmpty) {
       selectedCategoryId.value = created.id;

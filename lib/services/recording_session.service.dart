@@ -77,8 +77,7 @@ class RecordingSessionService extends GetxService {
   Future<void> _startIosLiveActivity(String title) async {
     final push = _pushNotification;
     if (push == null) return;
-    _liveActivityActive = true;
-    await push.createLiveActivity(_liveActivityId, {
+    _liveActivityActive = await push.createLiveActivity(_liveActivityId, {
       'kind': 'recording',
       'title': title,
       'paused': false,
@@ -286,10 +285,11 @@ class RecordingSessionService extends GetxService {
         priority: NotificationPriority.LOW,
         onlyAlertOnce: true,
       ),
-      // iOS Lock Screen timer is rendered by ActivityKit (MediaDownloadWidget)
-      // rather than a static local notification banner that stays at 00:00.
+      // Show the iOS recording notification so users have visible Lock Screen /
+      // Notification Center confirmation while the Live Activity widget target is
+      // disabled or unsupported on the current device.
       iosNotificationOptions: const IOSNotificationOptions(
-        showNotification: false,
+        showNotification: true,
         playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(

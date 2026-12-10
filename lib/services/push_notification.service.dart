@@ -222,11 +222,11 @@ class PushNotificationService extends GetxService {
     return AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
-  Future<void> createLiveActivity(
+  Future<bool> createLiveActivity(
     String activityId,
     Map<String, dynamic> data,
   ) async {
-    if (!Platform.isIOS || _liveActivities == null) return;
+    if (!Platform.isIOS || _liveActivities == null) return false;
     try {
       // createOrUpdate keeps a stable custom id (assetId) via uuid5 attributes.
       await _liveActivities!.createOrUpdateActivity(
@@ -234,8 +234,10 @@ class PushNotificationService extends GetxService {
         data,
         iOSEnableRemoteUpdates: false,
       );
+      return true;
     } catch (error) {
       debugPrint('⚠️ Live Activity create skipped: $error');
+      return false;
     }
   }
 

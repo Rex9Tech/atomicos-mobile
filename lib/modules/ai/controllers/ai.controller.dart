@@ -1204,6 +1204,7 @@ class AiController extends GetxController {
     askActionTitle.value = label;
     isRunningAskAction.value = true;
     askStage.value = 'prompt_result';
+    scrollToBottom(force: true);
 
     final roomId = currentRoomId.value;
     final lower = label.trim().toLowerCase();

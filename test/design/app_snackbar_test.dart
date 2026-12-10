@@ -87,4 +87,37 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'AppSnackbar falls back to generic title when custom title duplicates message',
+    (tester) async {
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: Design.theme.light,
+          translations: AppTranslations(),
+          locale: const Locale('en', 'US'),
+          home: Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () {
+                  AppSnackbar.success(
+                    'File compression completed.',
+                    title: 'File compression completed.',
+                  );
+                },
+                child: const Text('DuplicateTitle'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('DuplicateTitle'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Success'), findsOneWidget);
+      expect(find.text('File compression completed.'), findsOneWidget);
+    },
+  );
 }

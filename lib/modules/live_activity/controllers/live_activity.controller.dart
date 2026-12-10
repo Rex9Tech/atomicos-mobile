@@ -414,6 +414,7 @@ class LiveActivityController extends GetxController {
           .finish(
             id,
             durationSecs: capturedSecs ?? elapsedSeconds.value,
+            hasAudio: audioPath != null,
             // Read the shared STT stream directly: the mirrored panel value
             // can lag (or start empty on a page/controller recreation), which
             // silently sent an empty transcript and skipped the summary.
@@ -425,13 +426,15 @@ class LiveActivityController extends GetxController {
         final atomId = result.data?.atomId ?? '';
         if (atomId.isNotEmpty) {
           if (audioPath != null) {
-            // A slow upload must not hold the screen hostage - the atom
-            // already exists, and the attach broadcasts when it lands so
-            // atom details picks the audio up live.
-            await _uploadAudio(
+            // A slow upload must not hold the screen hostage - if upload fails
+            // or times out, fall back immediately so the live transcript still summarizes.
+            final audioQueued = await _uploadAudio(
               atomId,
               audioPath,
-            ).timeout(uploadWaitTimeout, onTimeout: () {});
+            ).timeout(uploadWaitTimeout, onTimeout: () => false);
+            if (!audioQueued) {
+              unawaited(_recording.reprocess(id));
+            }
           }
           if (attachments.isNotEmpty) {
             // Same bounded best-effort as the audio: the atom already
@@ -497,7 +500,7 @@ class LiveActivityController extends GetxController {
 
   /// Uploads the captured audio and attaches it to the finished atom, so the
   /// recording is playable from atom details.
-  Future<void> _uploadAudio(String atomId, String path) async {
+  Future<bool> _uploadAudio(String atomId, String path) async {
     try {
       // The asset keeps the FILE's real length, not the wall-clock timer: the
       // file is what plays back, and the timer runs past it when background
@@ -525,9 +528,12 @@ class LiveActivityController extends GetxController {
         debugPrint(
           '🎙️ [LiveActivity] audio upload not queued: ${entry.errorMessage}',
         );
+        return false;
       }
+      return true;
     } catch (error) {
       debugPrint('🎙️ [LiveActivity] audio upload error: $error');
+      return false;
     }
   }
 

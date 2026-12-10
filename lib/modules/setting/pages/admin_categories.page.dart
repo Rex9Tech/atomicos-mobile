@@ -43,7 +43,6 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
     if (result.success) {
       _nameController.clear();
       AppSnackbar.success(AppLocales.category.created.tr);
-      await _categories.refresh();
     } else {
       AppSnackbar.error(result.error ?? result.message);
     }
@@ -63,7 +62,6 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
     final result = await _categories.delete(category.id);
     if (result.success) {
       AppSnackbar.success(AppLocales.category.deleted.tr);
-      await _categories.refresh();
     } else {
       AppSnackbar.error(result.error ?? result.message);
     }

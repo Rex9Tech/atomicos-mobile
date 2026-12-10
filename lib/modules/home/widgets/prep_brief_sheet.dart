@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/modules/home/home.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
@@ -122,6 +123,11 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
             ),
           ),
           SizedBox(height: Design.spacing.md),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: colors.border.withValues(alpha: 0.35),
+          ),
           if (_loading)
             Padding(
               padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
@@ -162,27 +168,38 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
                     if ((_brief!.summary ?? '').isNotEmpty) ...[
                       Text(
                         _brief!.summary!,
-                        style: context.typo.bodyMedium,
+                        style: context.typo.bodyMedium.copyWith(
+                          color: colors.textPrimary,
+                          height: 1.45,
+                        ),
                       ),
                       SizedBox(height: Design.spacing.md),
                     ],
                     for (final bullet in _brief!.bullets)
                       Padding(
-                        padding: EdgeInsets.only(bottom: Design.spacing.xs),
+                        padding: EdgeInsets.only(bottom: Design.spacing.sm),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '• ',
-                              style: context.typo.bodyMedium.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w700,
+                            Padding(
+                              padding: const EdgeInsets.only(top: 7),
+                              child: Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: colors.primary,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                             ),
+                            SizedBox(width: Design.spacing.sm),
                             Expanded(
                               child: Text(
                                 bullet,
-                                style: context.typo.bodyMedium,
+                                style: context.typo.bodyMedium.copyWith(
+                                  color: colors.textSecondary,
+                                  height: 1.45,
+                                ),
                               ),
                             ),
                           ],
@@ -228,41 +245,35 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(height: Design.spacing.xs),
-                      for (final atom in _brief!.relatedAtoms)
-                        Padding(
-                          padding: EdgeInsets.only(bottom: Design.spacing.xs),
-                          child: AppNeumoPressable(
-                            onTap: () {
-                              Get.back();
-                              AppRoutes.toAtomDetail(atomId: atom.id);
-                            },
-                            padding: EdgeInsets.symmetric(
-                              horizontal: Design.spacing.md,
-                              vertical: Design.spacing.sm,
-                            ),
-                            radius: Design.spacing.radiusMedium,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    atom.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.typo.bodySmall.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  Design.icons.rightArrow,
-                                  size: Design.spacing.iconSmall,
-                                  color: colors.textMuted,
-                                ),
-                              ],
-                            ),
+                      SizedBox(height: Design.spacing.sm),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.card,
+                          borderRadius: BorderRadius.circular(
+                            Design.spacing.radiusMedium,
+                          ),
+                          border: Border.all(
+                            color: colors.border.withValues(alpha: 0.4),
                           ),
                         ),
+                        child: Column(
+                          children: [
+                            for (
+                              var i = 0;
+                              i < _brief!.relatedAtoms.length;
+                              i++
+                            ) ...[
+                              if (i > 0)
+                                Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: colors.border.withValues(alpha: 0.28),
+                                ),
+                              _RelatedNoteRow(atom: _brief!.relatedAtoms[i]),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -278,6 +289,85 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _RelatedNoteRow extends StatelessWidget {
+  const _RelatedNoteRow({required this.atom});
+
+  final PrepBriefRelatedAtom atom;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final formattedDate = AppDateTime.formatLocalDate(atom.date);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Get.back();
+          AppRoutes.toAtomDetail(atomId: atom.id);
+        },
+        borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md,
+            vertical: Design.spacing.sm + 2,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Design.icons.note,
+                  size: 14,
+                  color: colors.primary,
+                ),
+              ),
+              SizedBox(width: Design.spacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      atom.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.typo.bodySmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (formattedDate != '-') ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        formattedDate,
+                        style: context.typo.caption.copyWith(
+                          color: colors.textMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(width: Design.spacing.xs),
+              Icon(
+                Design.icons.rightArrow,
+                size: Design.spacing.iconSmall,
+                color: colors.textMuted,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
