@@ -18,3 +18,4 @@ export 'category.service.dart';
 export 'device_calendar.service.dart';
 export 'meeting_reminder.service.dart';
 export 'deep_link.service.dart';
+export 'offline_cache.service.dart';

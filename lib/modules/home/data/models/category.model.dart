@@ -33,6 +33,17 @@ class CategoryModel {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      ApiKeys.id: id,
+      CategoryKeys.name: name,
+      CategoryKeys.slug: slug,
+      if (description != null) CategoryKeys.description: description,
+      CategoryKeys.position: position,
+      CategoryKeys.atomsCount: atomsCount,
+    };
+  }
+
   CategoryModel copyWith({
     String? name,
     String? slug,

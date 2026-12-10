@@ -35,7 +35,7 @@ class AppNetworkBanner extends StatelessWidget {
             left: 0,
             right: 0,
             child: Align(
-              alignment: Alignment.topCenter,
+              alignment: Alignment.topRight,
               child: IgnorePointer(
                 ignoring: !isVisible,
                 child: AnimatedSlide(
@@ -48,9 +48,10 @@ class AppNetworkBanner extends StatelessWidget {
                     child: SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: Design.spacing.paddingSymmetric(
-                          h: Design.spacing.md,
-                          v: Design.spacing.xs,
+                        padding: EdgeInsets.only(
+                          top: Design.spacing.xs,
+                          left: Design.spacing.md,
+                          right: Design.spacing.screenPadding,
                         ),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
@@ -58,43 +59,43 @@ class AppNetworkBanner extends StatelessWidget {
                           ),
                           child: Material(
                             color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(
-                              Design.spacing.radiusLarge,
-                            ),
+                            borderRadius: BorderRadius.circular(999),
                             elevation: 0,
                             child: AppNeumoSurface(
-                              soft: true,
-                              radius: Design.spacing.radiusLarge,
+                              radius: 999,
                               color: Color.alphaBlend(
-                                statusColor.withValues(alpha: 0.12),
+                                statusColor.withValues(alpha: 0.14),
                                 context.colors.neumo,
                               ),
-                              padding: Design.spacing.paddingSymmetric(
-                                h: Design.spacing.md,
-                                v: Design.spacing.sm,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Design.spacing.sm + 4,
+                                vertical: Design.spacing.xs + 2,
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Container(
-                                    padding: Design.spacing.padding(
-                                      Design.spacing.xs,
+                                  AppNeumoSurface(
+                                    circle: true,
+                                    soft: true,
+                                    depth: ENeumoDepth.inset,
+                                    width: 24,
+                                    height: 24,
+                                    padding: EdgeInsets.zero,
+                                    color: Color.alphaBlend(
+                                      statusColor.withValues(alpha: 0.18),
+                                      context.colors.neumo,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: statusColor.withValues(
-                                        alpha: 0.14,
+                                    child: Center(
+                                      child: Icon(
+                                        isRestored
+                                            ? Design.icons.wifi
+                                            : Design.icons.wifiOff,
+                                        color: statusColor,
+                                        size: 13,
                                       ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      isRestored
-                                          ? Design.icons.wifi
-                                          : Design.icons.wifiOff,
-                                      color: statusColor,
-                                      size: Design.spacing.iconSmall,
                                     ),
                                   ),
-                                  SizedBox(width: Design.spacing.sm),
+                                  SizedBox(width: Design.spacing.xs + 2),
                                   Flexible(
                                     child: Text(
                                       isRestored
@@ -103,9 +104,9 @@ class AppNetworkBanner extends StatelessWidget {
                                                 .connectionRestored
                                                 .tr
                                           : AppLocales.common.connectionLost.tr,
-                                      style: context.typo.labelMedium.copyWith(
+                                      style: context.typo.caption.copyWith(
                                         color: context.colors.textPrimary,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                         decoration: TextDecoration.none,
                                       ),
                                       maxLines: 1,

@@ -61,6 +61,7 @@ class AuthController extends GetxController {
   final confirmPin = PinInputController();
 
   bool _googleInitialized = false;
+  bool _isGoogleSigningIn = false;
 
   @override
   void onInit() {
@@ -90,6 +91,12 @@ class AuthController extends GetxController {
       if (storedUser != null) {
         currentUser.value = storedUser;
         isLoggedIn.value = true;
+      }
+      final isOffline =
+          Get.isRegistered<NetworkService>() &&
+          !Get.find<NetworkService>().isOnline.value;
+      if (storedUser != null && isOffline) {
+        return;
       }
       // Validate session with backend
       await getCurrentUser();
@@ -378,7 +385,11 @@ class AuthController extends GetxController {
       if (response.success && response.data != null) {
         _analytics.logCompleteOnboarding();
         // Sync noti user & Request permission after Email signup
-        await _handleSuccessfulAuth(user: response.data!, token: token);
+        await _handleSuccessfulAuth(
+          user: response.data!,
+          token: token,
+          isNewSignup: true,
+        );
       } else {
         confirmPin.triggerError();
         AppSnackbar.error(response.error ?? response.message);
@@ -436,6 +447,8 @@ class AuthController extends GetxController {
   // Google Sign In (existing account signs straight in; a new account
   // gets a challenge token and must set a password to finish sign up).
   Future<void> signInWithGoogle() async {
+    if (_isGoogleSigningIn) return;
+    _isGoogleSigningIn = true;
     try {
       final signIn = GoogleSignIn.instance;
       if (!_googleInitialized) {
@@ -444,12 +457,15 @@ class AuthController extends GetxController {
       }
 
       final user = await signIn.authenticate();
-      const scopes = <String>['email'];
-      final auth = await user.authorizationClient.authorizeScopes(scopes);
-      final accessToken = auth.accessToken;
+      String? googleToken = user.authentication.idToken;
+      if (googleToken == null || googleToken.isEmpty) {
+        const scopes = <String>['email'];
+        final auth = await user.authorizationClient.authorizeScopes(scopes);
+        googleToken = auth.accessToken;
+      }
 
       final response = await _auth.signInWithGoogle(
-        SignInGoogleRequest(idToken: accessToken),
+        SignInGoogleRequest(idToken: googleToken),
       );
 
       final passwordRequired =
@@ -477,12 +493,21 @@ class AuthController extends GetxController {
       } else {
         AppSnackbar.error(response.error ?? response.message);
       }
+    } on GoogleSignInException catch (e, stk) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return;
+      AppSnackbar.error(
+        AppLocales.auth.initial.googleFailure.tr,
+        e: e,
+        stk: stk,
+      );
     } catch (e, stk) {
       AppSnackbar.error(
         AppLocales.auth.initial.googleFailure.tr,
         e: e,
         stk: stk,
       );
+    } finally {
+      _isGoogleSigningIn = false;
     }
   }
 
@@ -515,7 +540,11 @@ class AuthController extends GetxController {
         googleChallengeToken.value = '';
         _analytics.logSignUp(method: EAuthProvider.google.name);
         _analytics.logCompleteOnboarding();
-        await _handleSuccessfulAuth(user: response.data!, token: token);
+        await _handleSuccessfulAuth(
+          user: response.data!,
+          token: token,
+          isNewSignup: true,
+        );
       } else if (response.statusCode == 429) {
         AppSnackbar.error(AppLocales.auth.initial.googleTooManyAttempts.tr);
       } else {
@@ -653,6 +682,9 @@ class AuthController extends GetxController {
     if (Get.isRegistered<PushNotificationService>()) {
       _pushNotificationService.clearUser();
     }
+    if (Get.isRegistered<OfflineCacheService>()) {
+      Get.find<OfflineCacheService>().clearAll();
+    }
     await _clearOfflineMediaOnLogout();
   }
 
@@ -697,17 +729,28 @@ class AuthController extends GetxController {
   Future<void> _handleSuccessfulAuth({
     required UserModel user,
     required String token,
+    bool isNewSignup = false,
   }) async {
     // 1. Store session + sync user
     _storeSession(user: user, token: token);
 
-    // 2. Request push permission (non-blocking)
+    // 2. Onboarding gate: only show the welcome walkthrough for fresh signups,
+    // never for existing-account logins on a new install or re-login.
+    if (isNewSignup) {
+      _storage.setWelcomeIntroSeen(false);
+      _storage.setPendingWelcomeIntro(true);
+    } else {
+      _storage.setWelcomeIntroSeen(true);
+      _storage.setPendingWelcomeIntro(false);
+    }
+
+    // 3. Request push permission (non-blocking)
     unawaited(_pushNotificationService.requestPermission());
 
-    // 3. Navigate to continue route or fallback to home
+    // 4. Navigate to continue route or fallback to home
     AppRoutes.navigateContinueURL(_storage);
 
-    // 4. Hydrate notification preferences from server
+    // 5. Hydrate notification preferences from server
     if (Get.isRegistered<SettingController>()) {
       unawaited(Get.find<SettingController>().syncPreferencesFromServer());
     }

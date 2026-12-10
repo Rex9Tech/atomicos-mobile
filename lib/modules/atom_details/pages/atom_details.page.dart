@@ -144,6 +144,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               label: AppLocales.atom.draftFollowUp.tr,
               onTap: () {
                 Get.back();
+                if (!requireOnline()) return;
                 _showFollowUpDraftSheet(context);
               },
             ),
@@ -153,6 +154,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               label: AppLocales.atom.shareNotes.tr,
               onTap: () {
                 Get.back();
+                if (!requireOnline()) return;
                 _showShareSheet(context);
               },
             ),

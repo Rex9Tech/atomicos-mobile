@@ -1003,6 +1003,7 @@ class AiController extends GetxController {
 
   void handleSend() {
     if (isRecording.value || activeTtsMessageId.value != null) return;
+    if (!requireOnline()) return;
     final text = textController.text.trim();
     if (text.isEmpty || isProcessing.value) return;
     if (isMeetingWorkspace) {
@@ -1173,6 +1174,7 @@ class AiController extends GetxController {
   }
 
   Future<void> runAskAction(String label, {String? prompt}) async {
+    if (!requireOnline()) return;
     final promptText = prompt?.trim() ?? '';
     final submittedText = askSubmittedPrompt.value?.trim() ?? '';
     final draftText = askDraft.value.trim();

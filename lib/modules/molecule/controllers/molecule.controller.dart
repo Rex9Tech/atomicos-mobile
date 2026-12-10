@@ -19,6 +19,13 @@ class MoleculeController extends GetxController {
   final String moleculeName;
 
   final HomeService _home = Get.find<HomeService>();
+  OfflineCacheService? get _cache =>
+      Get.isRegistered<OfflineCacheService>()
+          ? Get.find<OfflineCacheService>()
+          : null;
+  bool get _isOffline =>
+      Get.isRegistered<NetworkService>() &&
+      !Get.find<NetworkService>().isOnline.value;
 
   final RxList<AtomModel> atoms = <AtomModel>[].obs;
   final RxInt totalCount = 0.obs;
@@ -71,9 +78,24 @@ class MoleculeController extends GetxController {
     }
 
     if (!silent || atoms.isEmpty) {
-      isLoading.value = true;
+      final cached = _cache?.getCachedAtoms(categoryId: moleculeId) ?? const [];
+      if (cached.isNotEmpty) {
+        atoms.assignAll(cached);
+        if (totalCount.value < cached.length) {
+          totalCount.value = cached.length;
+        }
+        isLoading.value = false;
+      } else {
+        isLoading.value = true;
+      }
     }
     hasError.value = false;
+
+    if (_isOffline) {
+      hasMore.value = false;
+      isLoading.value = false;
+      return;
+    }
 
     for (var attempt = 1; attempt <= _loadAttempts; attempt++) {
       try {
@@ -83,6 +105,7 @@ class MoleculeController extends GetxController {
           categoryId: moleculeId,
         );
         atoms.assignAll(result.records);
+        _cache?.cacheAtoms(result.records);
         totalCount.value = result.pagination?.totalCount ?? result.records.length;
         _currentPage = 1;
         hasMore.value =
@@ -95,11 +118,16 @@ class MoleculeController extends GetxController {
         debugPrint(
           '💠 [MoleculeController] reload attempt $attempt/$_loadAttempts: $error',
         );
-        if (attempt < _loadAttempts) {
+        if (attempt < _loadAttempts && !_isOffline) {
           await Future<void>.delayed(_retryBackoff * attempt);
           continue;
         }
-        hasError.value = true;
+        if (atoms.isNotEmpty) {
+          hasMore.value = false;
+          hasError.value = false;
+        } else {
+          hasError.value = true;
+        }
       }
     }
 
@@ -107,8 +135,9 @@ class MoleculeController extends GetxController {
   }
 
   /// Removes a deleted atom in-place without flashing skeletons or calling the
-  /// list endpoint again (Law M11).
+  /// list endpoint again (Law M10).
   void removeAtomLocal(String atomId) {
+    _cache?.removeAtom(atomId);
     final before = atoms.length;
     atoms.removeWhere((a) => a.id == atomId);
     if (atoms.length < before && totalCount.value > 0) {
@@ -117,8 +146,9 @@ class MoleculeController extends GetxController {
   }
 
   /// Updates an edited/renamed/moved atom in-place (or removes it when moved
-  /// to another molecule) without reloading the list (Law M11).
+  /// to another molecule) without reloading the list (Law M10).
   void updateAtomLocal(AtomModel updated) {
+    _cache?.upsertAtom(updated);
     final index = atoms.indexWhere((a) => a.id == updated.id);
     if (updated.categoryId == moleculeId) {
       if (index != -1) {

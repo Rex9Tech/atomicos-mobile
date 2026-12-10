@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/locales/app_locales.dart';
 import 'package:atomicos_mobile/modules/home/home.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
@@ -51,11 +52,13 @@ Future<void> showAskUnlockSheet({String? neuronName}) async {
         primaryIcon: Design.icons.mic,
         onPrimaryTap: () {
           Get.back();
+          if (!requireOnline()) return;
           AppRoutes.toLiveActivity();
         },
         secondaryLabel: AppLocales.create.noteOrUpload.tr,
         onSecondaryTap: () {
           Get.back();
+          if (!requireOnline()) return;
           AppRoutes.toAtomCreate(mode: 'import');
         },
       ),
@@ -70,6 +73,7 @@ Future<void> askWithNeuronPicker({
   String? atomTitle,
   String? initialPrompt,
 }) async {
+  if (!requireOnline()) return;
   final trimmedPrompt = initialPrompt?.trim();
   final hasInlineContext =
       (atomId != null && atomId.isNotEmpty) ||

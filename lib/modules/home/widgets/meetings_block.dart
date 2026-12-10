@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
@@ -733,7 +734,10 @@ class _NextUpHeroState extends State<_NextUpHero> {
                     children: [
                       AppButton(
                         text: AppLocales.home.startRecordingNow.tr,
-                        onPressed: AppRoutes.toLiveActivity,
+                        onPressed: () {
+                          if (!requireOnline()) return;
+                          AppRoutes.toLiveActivity();
+                        },
                       ),
                       SizedBox(width: Design.spacing.sm),
                       AppNeumoPressable(
@@ -764,7 +768,10 @@ class _NextUpHeroState extends State<_NextUpHero> {
                   child: AppButton(
                     text: AppLocales.home.recordMeeting.tr,
                     icon: Design.icons.mic,
-                    onPressed: AppRoutes.toLiveActivity,
+                    onPressed: () {
+                      if (!requireOnline()) return;
+                      AppRoutes.toLiveActivity();
+                    },
                   ),
                 ),
                 if (widget.showPrep) ...[

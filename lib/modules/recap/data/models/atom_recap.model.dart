@@ -13,6 +13,13 @@ class RecapCountEntry {
       count: (json[AtomKeys.count] as num?)?.toInt() ?? 0,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      AtomKeys.name: name,
+      AtomKeys.count: count,
+    };
+  }
 }
 
 class RecapTopNeuron {
@@ -32,6 +39,14 @@ class RecapTopNeuron {
       name: json[AtomKeys.name]?.toString() ?? '',
       atomsCount: (json[AtomKeys.atomsCount] as num?)?.toInt() ?? 0,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      ApiKeys.id: id,
+      AtomKeys.name: name,
+      AtomKeys.atomsCount: atomsCount,
+    };
   }
 }
 
@@ -95,5 +110,25 @@ class AtomRecapModel {
           : null,
       personaKey: json[AtomKeys.personaKey]?.toString() ?? 'fresh_start',
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      AtomKeys.period: period,
+      AtomKeys.periodLabel: periodLabel,
+      AtomKeys.atomsCount: atomsCount,
+      AtomKeys.meetingsCount: meetingsCount,
+      AtomKeys.notesCount: notesCount,
+      AtomKeys.totalMinutes: totalMinutes,
+      if (busiestWeekday != null) AtomKeys.busiestWeekday: busiestWeekday,
+      AtomKeys.uniquePeopleCount: uniquePeopleCount,
+      AtomKeys.topPeople: topPeople.map((e) => e.toJson()).toList(growable: false),
+      AtomKeys.topOrganizations:
+          topOrganizations.map((e) => e.toJson()).toList(growable: false),
+      AtomKeys.topKeywords:
+          topKeywords.map((e) => e.toJson()).toList(growable: false),
+      if (topNeuron != null) AtomKeys.topNeuron: topNeuron!.toJson(),
+      AtomKeys.personaKey: personaKey,
+    };
   }
 }

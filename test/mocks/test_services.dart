@@ -74,6 +74,23 @@ class FakeStorageService extends StorageService {
       memory[StorageKeys.welcomeIntroSeen] = seen;
 
   @override
+  bool getPendingWelcomeIntro() =>
+      (memory[StorageKeys.pendingWelcomeIntro] as bool?) ?? false;
+
+  @override
+  void setPendingWelcomeIntro(bool pending) =>
+      memory[StorageKeys.pendingWelcomeIntro] = pending;
+
+  @override
+  dynamic readRaw(String key) => memory[key];
+
+  @override
+  void writeRaw(String key, dynamic value) => memory[key] = value;
+
+  @override
+  void removeRaw(String key) => memory.remove(key);
+
+  @override
   void setUserEmail(String email) => memory[StorageKeys.userEmail] = email;
 
   @override
@@ -95,6 +112,7 @@ class FakeStorageService extends StorageService {
     memory.remove(StorageKeys.userEmail);
     memory.remove(StorageKeys.user);
     memory.remove(StorageKeys.continueUrl);
+    memory.remove(StorageKeys.pendingWelcomeIntro);
     memory.remove(StorageKeys.meetingAlertsEnabled);
     memory.remove(StorageKeys.meetingAlertLeadMinutes);
   }

@@ -204,6 +204,7 @@ class AtomCard extends StatelessWidget {
   }
 
   Future<void> _moveToMolecule() async {
+    if (!requireOnline()) return;
     final pickedId = await showMoleculePickerSheet();
     if (pickedId == null) return;
     final previousCategoryId = atom.categoryId;
@@ -235,6 +236,7 @@ class AtomCard extends StatelessWidget {
   }
 
   Future<void> _promptRename(BuildContext context) async {
+    if (!requireOnline()) return;
     final next = await AppDialog.prompt(
       context: context,
       title: AppLocales.common.rename.tr,
@@ -263,6 +265,7 @@ class AtomCard extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
+    if (!requireOnline()) return;
     final ok = await AppDialog.confirm(
       context: context,
       title: AppLocales.atom.deleteTitle.tr,

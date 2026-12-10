@@ -53,6 +53,20 @@ class AtomAssetModel {
       extractedText: json['extracted_text']?.toString(),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      ApiKeys.id: id,
+      AtomKeys.name: name,
+      if (title != null) AssetKeys.title: title,
+      AtomKeys.url: url,
+      AtomKeys.type: type,
+      AtomKeys.format: format,
+      if (sizeBytes != null) AtomKeys.sizeBytes: sizeBytes,
+      AtomKeys.status: status,
+      if (extractedText != null) 'extracted_text': extractedText,
+    };
+  }
 }
 
 class AtomModel {
@@ -192,6 +206,34 @@ class AtomModel {
 
   static int? _toInt(dynamic v) =>
       v is int ? v : int.tryParse(v?.toString() ?? '');
+
+  Map<String, dynamic> toJson() {
+    return {
+      ApiKeys.id: id,
+      AtomKeys.title: title,
+      AtomKeys.source: source,
+      AtomKeys.status: status,
+      if (durationSecs != null) AtomKeys.durationSecs: durationSecs,
+      if (participantsCount != null)
+        AtomKeys.participantsCount: participantsCount,
+      AtomKeys.summaryBlocks: summaryBlocks,
+      AtomKeys.transcriptSegments: transcriptSegments,
+      if (note != null) AtomKeys.note: note,
+      if (roomId != null) AtomKeys.roomId: roomId,
+      if (recordingStatus != null) AtomKeys.recordingStatus: recordingStatus,
+      if (recordingId != null) AtomKeys.recordingId: recordingId,
+      AtomKeys.metadata: metadata,
+      AtomKeys.assets: assets.map((a) => a.toJson()).toList(growable: false),
+      if (categoryId != null) CategoryKeys.categoryId: categoryId,
+      if (meetingStartedAt != null) AtomKeys.meetingStartedAt: meetingStartedAt,
+      if (meetingEndedAt != null) AtomKeys.meetingEndedAt: meetingEndedAt,
+      if (shareToken != null) AtomKeys.shareToken: shareToken,
+      if (sharedAt != null) AtomKeys.sharedAt: sharedAt,
+      if (shareUrl != null) AtomKeys.shareUrl: shareUrl,
+      AtomKeys.createdAt: createdAt,
+      AtomKeys.updatedAt: updatedAt,
+    };
+  }
 
   static const Object _unset = Object();
 

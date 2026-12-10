@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 
 import '../controllers/molecule.controller.dart';
@@ -182,9 +183,15 @@ class MoleculePage extends GetView<MoleculeController> {
           subtitle: AppLocales.molecule.emptySub.tr,
           primaryLabel: AppLocales.home.recordMeeting.tr,
           primaryIcon: Design.icons.mic,
-          onPrimaryTap: AppRoutes.toLiveActivity,
+          onPrimaryTap: () {
+            if (!requireOnline()) return;
+            AppRoutes.toLiveActivity();
+          },
           secondaryLabel: AppLocales.home.writeNoteCta.tr,
-          onSecondaryTap: () => AppRoutes.toAtomCreate(mode: 'note'),
+          onSecondaryTap: () {
+            if (!requireOnline()) return;
+            AppRoutes.toAtomCreate(mode: 'note');
+          },
         ),
       ),
     );
@@ -225,11 +232,14 @@ class MoleculePage extends GetView<MoleculeController> {
         ),
         child: AppAskButton(
           label: AppLocales.molecule.ask.tr,
-          onTap: () => AppRoutes.toAi(
-            mode: 'ask',
-            moleculeId: controller.moleculeId,
-            moleculeName: controller.moleculeName,
-          ),
+          onTap: () {
+            if (!requireOnline()) return;
+            AppRoutes.toAi(
+              mode: 'ask',
+              moleculeId: controller.moleculeId,
+              moleculeName: controller.moleculeName,
+            );
+          },
         ),
       );
     });

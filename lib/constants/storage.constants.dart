@@ -32,12 +32,18 @@ class StorageKeys {
   static const calendarTarget = 'calendar_target';
   static const calendarLinks = 'calendar_event_links';
 
-  // Meeting reminders
+  // Meeting reminders & onboarding
   static const welcomeIntroSeen = 'welcome_intro_seen';
+  static const pendingWelcomeIntro = 'pending_welcome_intro';
   static const meetingReminders = 'meeting_reminders';
   static const triggeredOfflineReminders = 'triggered_offline_reminders';
   static const nextMeetingPrompts = 'next_meeting_prompts';
   static const meetingAlertsEnabled = 'meeting_alerts_enabled';
   static const meetingAlertLeadMinutes = 'meeting_alert_lead_minutes';
   static const dismissedMissedMeetings = 'dismissed_missed_meetings';
+
+  // Offline structured data cache (past atoms, categories, recap analytics)
+  static const offlineAtomsCache = 'offline_atoms_cache';
+  static const offlineCategoriesCache = 'offline_categories_cache';
+  static const offlineRecapCache = 'offline_recap_cache';
 }

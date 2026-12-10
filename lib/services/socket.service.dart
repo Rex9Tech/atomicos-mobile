@@ -205,6 +205,18 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _cleanup();
   }
 
+  /// Reconnects immediately when connectivity returns if a session token is
+  /// present and the socket dropped or exhausted earlier reconnect attempts.
+  void reconnectIfNeeded() {
+    final token = _token;
+    if (token == null || token.isEmpty) return;
+    if (isConnected.value || _isConnecting) return;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectAttempts = 0;
+    connect(token);
+  }
+
   void _cleanup() {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;

@@ -346,6 +346,22 @@ class MediaUploadService extends GetxService {
     }
   }
 
+  /// Resumes pending follow-ups and retries failed uploads whose local source
+  /// file is still on disk when connectivity comes back online.
+  Future<void> retryPendingOnReconnect() async {
+    await retryPendingFollowUps();
+    for (final entry in entries.values.toList()) {
+      if (!entry.isFailed) continue;
+      if (entry.needsFollowUp && entry.hasUploadedAsset) {
+        await retryUpload(entry.taskId);
+        continue;
+      }
+      if (entry.localPath.isNotEmpty && await File(entry.localPath).exists()) {
+        await retryUpload(entry.taskId);
+      }
+    }
+  }
+
   // ============================================================
   // TASK BUILDING
   // ============================================================

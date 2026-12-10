@@ -43,6 +43,8 @@ class AppTranslations extends Translations {
       AppLocales.common.connectionLost: 'Offline mode',
       AppLocales.common.connectionRestored: 'Connection is safe and sound',
       AppLocales.common.noInternet: 'No internet connection',
+      AppLocales.common.offlineFeatureAlert:
+          'You are offline. Connect to the internet to use this feature.',
 
       // Auth Shared
       AppLocales.auth.shared.emailLabel: 'Email',
@@ -1237,6 +1239,8 @@ class AppTranslations extends Translations {
       AppLocales.common.connectionRestored:
           'အင်တာနက်လိုင်း ပြန်လည်ကောင်းမွန်သွားပါပြီ',
       AppLocales.common.noInternet: 'အင်တာနက်လိုင်း မရှိပါ',
+      AppLocales.common.offlineFeatureAlert:
+          'အင်တာနက်လိုင်း မရှိပါ။ ဤလုပ်ဆောင်ချက်ကို အသုံးပြုရန် အင်တာနက်ချိတ်ဆက်ပါ။',
 
       // Auth Shared
       AppLocales.auth.shared.emailLabel: 'အီးမေးလ်',

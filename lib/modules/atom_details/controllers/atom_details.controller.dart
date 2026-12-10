@@ -21,6 +21,13 @@ import '../../molecule/controllers/molecule.controller.dart';
 class AtomDetailsController extends GetxController {
   final HomeService _home = Get.find<HomeService>();
   final CategoryService _categories = Get.find<CategoryService>();
+  OfflineCacheService? get _cache =>
+      Get.isRegistered<OfflineCacheService>()
+          ? Get.find<OfflineCacheService>()
+          : null;
+  bool get _isOffline =>
+      Get.isRegistered<NetworkService>() &&
+      !Get.find<NetworkService>().isOnline.value;
   final AudioPlayer _player = AudioPlayer();
 
   final RxnString atomId = RxnString();
@@ -180,6 +187,7 @@ class AtomDetailsController extends GetxController {
   /// Re-runs the summary generation for this atom's recording (the job
   /// idempotency-skips when a summary already exists).
   Future<void> retrySummary() async {
+    if (!requireOnline()) return;
     final current = atom.value;
     final recordingId = current?.recordingId;
     if (current == null || recordingId == null) return;
@@ -274,11 +282,20 @@ class AtomDetailsController extends GetxController {
     super.onClose();
   }
 
-  /// Loads (or reloads) the atom. When one is already on screen, refreshes
-  /// quietly so socket updates don't flash a full-page spinner.
+  /// Loads (or reloads) the atom. Hydrates cached atom immediately for instant
+  /// and offline viewing, then updates silently from the server when online.
   Future<void> loadAtom() async {
     final id = atomId.value;
     if (id == null) return;
+
+    if (atom.value == null) {
+      final cached = _cache?.getCachedAtom(id);
+      if (cached != null) {
+        atom.value = cached;
+        _syncAudioSource();
+        resolveMeetingDate();
+      }
+    }
 
     final soft = atom.value != null;
     final wasProcessing = soft && isAiProcessing;
@@ -287,11 +304,21 @@ class AtomDetailsController extends GetxController {
       isLoading.value = true;
     }
     hasError.value = false;
+
+    if (_isOffline) {
+      if (!soft) {
+        hasError.value = true;
+      }
+      isLoading.value = false;
+      return;
+    }
+
     try {
       final result = await _home.getAtom(id);
       if (result.success && result.data != null) {
         final next = result.data!;
         atom.value = next;
+        _cache?.upsertAtom(next);
         _syncAudioSource();
         resolveMeetingDate();
         unawaited(_handleNextMeeting(next));
@@ -354,6 +381,7 @@ class AtomDetailsController extends GetxController {
 
   /// PUT /v1/atoms/:id - rename this atom from the details menu.
   Future<bool> renameAtom(String title) async {
+    if (!requireOnline()) return false;
     final id = atomId.value;
     final clean = title.trim();
     if (id == null || id.isEmpty || clean.isEmpty) return false;
@@ -382,6 +410,7 @@ class AtomDetailsController extends GetxController {
   /// PUT /v1/atoms/:id - sets (or clears, with null) this atom's category
   /// from the details menu / category chip.
   Future<bool> updateCategory(String? categoryId) async {
+    if (!requireOnline()) return false;
     final id = atomId.value;
     if (id == null || id.isEmpty) return false;
     final previousCategoryId = atom.value?.categoryId;
@@ -734,6 +763,7 @@ class AtomDetailsController extends GetxController {
   /// Soft-deletes this atom on the server; returns false when the delete
   /// did not go through.
   Future<bool> deleteAtom() async {
+    if (!requireOnline()) return false;
     final id = atom.value?.id ?? '';
     if (id.isEmpty || isDeleting.value) return false;
     isDeleting.value = true;

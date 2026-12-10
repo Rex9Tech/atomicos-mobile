@@ -81,6 +81,7 @@ class StorageService extends GetxService {
     _box.remove(StorageKeys.userEmail);
     _box.remove(StorageKeys.user);
     _box.remove(StorageKeys.continueUrl);
+    _box.remove(StorageKeys.pendingWelcomeIntro);
     _box.remove(StorageKeys.meetingAlertsEnabled);
     _box.remove(StorageKeys.meetingAlertLeadMinutes);
   }
@@ -211,12 +212,26 @@ class StorageService extends GetxService {
     _box.write(StorageKeys.dismissedMissedMeetings, trimmed);
   }
 
-  /// First-run welcome intro: shown once per install.
+  /// First-run welcome intro: shown only after a brand-new signup.
   bool getWelcomeIntroSeen() =>
       (_box.read(StorageKeys.welcomeIntroSeen) as bool?) ?? false;
 
   void setWelcomeIntroSeen(bool seen) =>
       _box.write(StorageKeys.welcomeIntroSeen, seen);
+
+  /// Set true right after a brand-new account finishes signup so Home opens
+  /// WelcomeIntroPage once, and skipped for returning account sign-ins.
+  bool getPendingWelcomeIntro() =>
+      (_box.read(StorageKeys.pendingWelcomeIntro) as bool?) ?? false;
+
+  void setPendingWelcomeIntro(bool pending) =>
+      _box.write(StorageKeys.pendingWelcomeIntro, pending);
+
+  dynamic readRaw(String key) => _box.read(key);
+
+  void writeRaw(String key, dynamic value) => _box.write(key, value);
+
+  void removeRaw(String key) => _box.remove(key);
 
   /// Atoms the user was already asked to allow Device Calendar access for
   /// (the summary mentioned a next meeting) - asked once per atom.

@@ -291,6 +291,7 @@ class HomePage extends GetView<AuthController> {
   /// "+" next to the Molecules title: name a new molecule in a small dialog;
   /// it is created via the user endpoint and the home list refreshes in place.
   Future<void> _showAddMoleculeDialog(BuildContext context) async {
+    if (!requireOnline()) return;
     final categoryService = Get.find<CategoryService>();
     final name = await AppDialog.prompt(
       context: context,
@@ -364,9 +365,15 @@ class HomePage extends GetView<AuthController> {
                       : AppLocales.home.welcomeCardBody.tr,
                   primaryLabel: AppLocales.home.recordMeeting.tr,
                   primaryIcon: Design.icons.mic,
-                  onPrimaryTap: AppRoutes.toLiveActivity,
+                  onPrimaryTap: () {
+                    if (!requireOnline()) return;
+                    AppRoutes.toLiveActivity();
+                  },
                   secondaryLabel: AppLocales.home.writeNoteCta.tr,
-                  onSecondaryTap: () => AppRoutes.toAtomCreate(mode: 'note'),
+                  onSecondaryTap: () {
+                    if (!requireOnline()) return;
+                    AppRoutes.toAtomCreate(mode: 'note');
+                  },
                 ),
               ),
               SizedBox(height: Design.spacing.lg),
@@ -491,6 +498,7 @@ class HomePage extends GetView<AuthController> {
   /// Single-step quick capture sheet - every capture option (Record, Note,
   /// Upload, Share) is immediately visible without switching tabs.
   void _showCreateSheet(BuildContext context) {
+    if (!requireOnline()) return;
     final colors = context.colors;
 
     Get.bottomSheet(
@@ -876,6 +884,7 @@ class _MoleculeCard extends StatelessWidget {
               iconColor: colors.primary,
               onTap: () {
                 Get.back();
+                if (!requireOnline()) return;
                 if (molecule.atomsCount <= 0) {
                   showAskUnlockSheet(neuronName: molecule.name);
                   return;
@@ -894,6 +903,7 @@ class _MoleculeCard extends StatelessWidget {
               iconColor: colors.error,
               onTap: () async {
                 Get.back();
+                if (!requireOnline()) return;
                 final ok = await AppDialog.confirm(
                   context: context,
                   title: AppLocales.category.deleteTitle.tr,

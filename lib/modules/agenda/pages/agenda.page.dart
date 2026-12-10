@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
@@ -76,7 +77,10 @@ class AgendaPage extends GetView<AgendaController> {
                             subtitle: AppLocales.home.noPreviousSub.tr,
                             primaryLabel: AppLocales.home.recordMeeting.tr,
                             primaryIcon: Design.icons.mic,
-                            onPrimaryTap: AppRoutes.toLiveActivity,
+                            onPrimaryTap: () {
+                              if (!requireOnline()) return;
+                              AppRoutes.toLiveActivity();
+                            },
                           )
                         : AppEmptyState(
                             icon: Design.icons.calendar,
@@ -84,7 +88,10 @@ class AgendaPage extends GetView<AgendaController> {
                             subtitle: AppLocales.home.noUpcomingSub.tr,
                             primaryLabel: AppLocales.home.recordMeeting.tr,
                             primaryIcon: Design.icons.mic,
-                            onPrimaryTap: AppRoutes.toLiveActivity,
+                            onPrimaryTap: () {
+                              if (!requireOnline()) return;
+                              AppRoutes.toLiveActivity();
+                            },
                           ),
                   ),
                 );

@@ -95,58 +95,100 @@ class AuthPage extends GetView<AuthController> {
               constraints: BoxConstraints(minHeight: minHeight),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    AppLocales.auth.initial.title.tr,
-                    style: context.typo.headline1,
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: Design.spacing.md),
-                  Text(
-                    AppLocales.auth.initial.subtitle.tr,
-                    style: context.typo.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: Design.spacing.xxxl),
-                  AppButton(
-                    isExpanded: true,
-                    text: AppLocales.auth.initial.continueWithGoogle.tr,
-                    onPressed: controller.signInWithGoogle,
-                    type: EButtonType.google,
-                  ),
-                  SizedBox(height: Design.spacing.xl),
-                  Row(
-                    children: [
-                      Expanded(child: Divider(color: context.colors.divider)),
-                      Padding(
-                        padding: Design.spacing.paddingSymmetric(
-                          h: Design.spacing.lg,
-                        ),
-                        child: Text(
-                          AppLocales.auth.initial.or.tr,
-                          style: context.typo.bodyMedium,
+                  Center(
+                    child: AppNeumoSurface(
+                      circle: true,
+                      width: 96,
+                      height: 96,
+                      padding: EdgeInsets.all(Design.spacing.sm),
+                      child: AppNeumoSurface(
+                        circle: true,
+                        depth: ENeumoDepth.inset,
+                        padding: EdgeInsets.all(Design.spacing.xs),
+                        color: context.colors.neumoTinted,
+                        child: ClipOval(
+                          child: Image.asset(
+                            Design.media.mascotHero,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
-                      Expanded(child: Divider(color: context.colors.divider)),
-                    ],
-                  ),
-                  SizedBox(height: Design.spacing.xl),
-                  Obx(
-                    () => AppInputField(
-                      label: AppLocales.auth.shared.emailLabel.tr,
-                      hint: AppLocales.auth.shared.emailHint.tr,
-                      helper: AppLocales.auth.initial.emailHelper.tr,
-                      error: controller.emailError.value,
-                      keyboardType: TextInputType.emailAddress,
-                      onChanged: (value) => controller.email.value = value,
                     ),
                   ),
+                  SizedBox(height: Design.spacing.lg),
+                  Text(
+                    AppLocales.auth.initial.title.tr,
+                    style: context.typo.headline2.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: Design.spacing.sm),
+                  Text(
+                    AppLocales.auth.initial.subtitle.tr,
+                    style: context.typo.bodyMedium.copyWith(
+                      color: context.colors.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                   SizedBox(height: Design.spacing.xl),
-                  AppButton(
-                    isExpanded: true,
-                    text: AppLocales.auth.shared.continueButton.tr,
-                    onPressed: controller.handleContinue,
-                    type: EButtonType.primary,
+                  AppNeumoSurface(
+                    radius: Design.spacing.radiusXLarge,
+                    padding: EdgeInsets.all(Design.spacing.xl),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppButton(
+                          isExpanded: true,
+                          text: AppLocales.auth.initial.continueWithGoogle.tr,
+                          onPressed: controller.signInWithGoogle,
+                          type: EButtonType.google,
+                        ),
+                        SizedBox(height: Design.spacing.lg),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Divider(color: context.colors.divider),
+                            ),
+                            Padding(
+                              padding: Design.spacing.paddingSymmetric(
+                                h: Design.spacing.md,
+                              ),
+                              child: Text(
+                                AppLocales.auth.initial.or.tr,
+                                style: context.typo.caption.copyWith(
+                                  color: context.colors.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Divider(color: context.colors.divider),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: Design.spacing.lg),
+                        Obx(
+                          () => AppInputField(
+                            label: AppLocales.auth.shared.emailLabel.tr,
+                            hint: AppLocales.auth.shared.emailHint.tr,
+                            helper: AppLocales.auth.initial.emailHelper.tr,
+                            error: controller.emailError.value,
+                            keyboardType: TextInputType.emailAddress,
+                            onChanged: (value) => controller.email.value = value,
+                          ),
+                        ),
+                        SizedBox(height: Design.spacing.lg),
+                        AppButton(
+                          isExpanded: true,
+                          text: AppLocales.auth.shared.continueButton.tr,
+                          onPressed: controller.handleContinue,
+                          type: EButtonType.primary,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

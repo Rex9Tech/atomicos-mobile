@@ -12,6 +12,7 @@ Future<void> showPrepBriefSheet(
   BuildContext context,
   Map<String, dynamic> event,
 ) async {
+  if (!requireOnline()) return;
   final title = event['title']?.toString() ?? '';
   if (title.trim().isEmpty) return;
 
@@ -285,6 +286,7 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
             isExpanded: true,
             onPressed: () {
               Get.back();
+              if (!requireOnline()) return;
               AppRoutes.toLiveActivity();
             },
           ),

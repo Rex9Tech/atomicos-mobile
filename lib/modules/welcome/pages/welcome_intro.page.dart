@@ -8,9 +8,9 @@ import 'package:atomicos_mobile/modules/auth/auth.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
 
-/// First-run welcome: three quick cards that explain Atoms, Neurons and the
-/// AI workspace, then one guided action (record a meeting / write a note).
-/// Shown once per install - see HomeController._maybeShowWelcomeIntro.
+/// First-run welcome: three tactile neumorphic cards introducing Atoms, Neurons,
+/// and AI recall with brand mascot artwork, followed by a guided first capture.
+/// Shown strictly once for fresh signups - see HomeController._maybeShowWelcomeIntro.
 class WelcomeIntroPage extends StatefulWidget {
   const WelcomeIntroPage({super.key});
 
@@ -34,7 +34,9 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
   /// guided action. Pop-first: GetX 4.7.3 swallows route pops while a snackbar
   /// is open, but this page never shows one - pop before push none the less.
   void _finish({VoidCallback? then}) {
-    Get.find<StorageService>().setWelcomeIntroSeen(true);
+    final storage = Get.find<StorageService>();
+    storage.setPendingWelcomeIntro(false);
+    storage.setWelcomeIntroSeen(true);
     final navigator = Get.key.currentState;
     if (navigator != null && navigator.canPop()) {
       Get.back();
@@ -64,7 +66,9 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
       padding: EdgeInsets.zero,
       onPopped: () {
         if (Get.isRegistered<StorageService>()) {
-          Get.find<StorageService>().setWelcomeIntroSeen(true);
+          final storage = Get.find<StorageService>();
+          storage.setPendingWelcomeIntro(false);
+          storage.setWelcomeIntroSeen(true);
         }
       },
       child: Column(
@@ -88,12 +92,11 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
                       soft: true,
                       width: 44,
                       height: 44,
-                      padding: EdgeInsets.zero,
-                      child: Center(
-                        child: Icon(
-                          Design.icons.brain,
-                          size: Design.spacing.iconMedium,
-                          color: colors.primary,
+                      padding: EdgeInsets.all(Design.spacing.xs),
+                      child: ClipOval(
+                        child: Image.asset(
+                          Design.media.brandIcon,
+                          fit: BoxFit.cover,
                         ),
                       ),
                     ),
@@ -173,10 +176,9 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
             ),
           ),
 
-          SizedBox(height: Design.spacing.sm),
+          SizedBox(height: Design.spacing.xs),
 
-          // Cards - horizontal and vertical shadow padding lives inside each slide
-          // so PageView never clips outer neumorphic shadows.
+          // Slides - generous outer padding preserves full neumorphic shadow spread.
           Expanded(
             child: PageView(
               controller: _pages,
@@ -185,29 +187,27 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
                 _WelcomeStep(
                   step: 1,
                   total: 3,
-                  icon: Design.icons.mic,
+                  visual: const _CaptureStageVisual(),
                   title: AppLocales.welcome.step1Title.tr,
                   body: AppLocales.welcome.step1Body.tr,
                 ),
                 _WelcomeStep(
                   step: 2,
                   total: 3,
-                  icon: Design.icons.brain,
+                  visual: const _NeuronsHubVisual(),
                   title: AppLocales.welcome.step2Title.tr,
                   body: AppLocales.welcome.step2Body.tr,
                 ),
                 _WelcomeStep(
                   step: 3,
                   total: 3,
-                  icon: Design.icons.sparkles,
+                  visual: const _AskInsightVisual(),
                   title: AppLocales.welcome.step3Title.tr,
                   body: AppLocales.welcome.step3Body.tr,
                 ),
               ],
             ),
           ),
-
-          SizedBox(height: Design.spacing.sm),
 
           // Recessed neumorphic progress rail
           Center(
@@ -253,7 +253,7 @@ class _WelcomeIntroPageState extends State<WelcomeIntroPage> {
           Padding(
             padding: EdgeInsets.fromLTRB(
               Design.spacing.screenPadding,
-              Design.spacing.lg,
+              Design.spacing.md,
               Design.spacing.screenPadding,
               Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
             ),
@@ -296,14 +296,14 @@ class _WelcomeStep extends StatelessWidget {
   const _WelcomeStep({
     required this.step,
     required this.total,
-    required this.icon,
+    required this.visual,
     required this.title,
     required this.body,
   });
 
   final int step;
   final int total;
-  final IconData icon;
+  final Widget visual;
   final String title;
   final String body;
 
@@ -314,18 +314,18 @@ class _WelcomeStep extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: Design.spacing.screenPadding,
-        vertical: Design.spacing.lg,
+        vertical: Design.spacing.md,
       ),
       child: AppNeumoSurface(
-        padding: EdgeInsets.all(Design.spacing.xl),
+        padding: EdgeInsets.all(Design.spacing.lg),
         radius: Design.spacing.radiusXLarge,
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.all(Design.spacing.md),
+            padding: EdgeInsets.all(Design.spacing.sm),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - Design.spacing.md * 2)
+                minHeight: (constraints.maxHeight - Design.spacing.sm * 2)
                     .clamp(0.0, double.infinity),
               ),
               child: Column(
@@ -333,28 +333,7 @@ class _WelcomeStep extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppNeumoSurface(
-                    circle: true,
-                    width: 104,
-                    height: 104,
-                    padding: EdgeInsets.all(Design.spacing.md),
-                    child: AppNeumoSurface(
-                      circle: true,
-                      depth: ENeumoDepth.inset,
-                      padding: EdgeInsets.all(Design.spacing.md),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: colors.neumoTinted,
-                        ),
-                        child: Icon(
-                          icon,
-                          size: Design.spacing.iconXLarge,
-                          color: colors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
+                  visual,
                   SizedBox(height: Design.spacing.lg),
                   AppNeumoSurface(
                     depth: ENeumoDepth.inset,
@@ -372,7 +351,7 @@ class _WelcomeStep extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(height: Design.spacing.lg),
+                  SizedBox(height: Design.spacing.md),
                   Text(
                     title,
                     textAlign: TextAlign.center,
@@ -395,6 +374,226 @@ class _WelcomeStep extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Slide 1 visual: mascot medallion + recessed live capture waveform capsule.
+class _CaptureStageVisual extends StatelessWidget {
+  const _CaptureStageVisual();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    const heights = <double>[8, 16, 12, 22, 14, 24, 10, 18, 12, 16, 9];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppNeumoSurface(
+          circle: true,
+          width: 116,
+          height: 116,
+          padding: EdgeInsets.all(Design.spacing.sm),
+          child: AppNeumoSurface(
+            circle: true,
+            depth: ENeumoDepth.inset,
+            padding: EdgeInsets.all(Design.spacing.xs),
+            color: colors.neumoTinted,
+            child: ClipOval(
+              child: Image.asset(
+                Design.media.mascotHero,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: Design.spacing.md),
+        AppNeumoSurface(
+          depth: ENeumoDepth.inset,
+          radius: 999,
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md,
+            vertical: Design.spacing.xs + 2,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.primary,
+                ),
+              ),
+              SizedBox(width: Design.spacing.sm),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: heights
+                    .map(
+                      (h) => Container(
+                        width: 3,
+                        height: h,
+                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              SizedBox(width: Design.spacing.sm),
+              Icon(
+                Design.icons.mic,
+                size: 14,
+                color: colors.primary,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Slide 2 visual: central Neuron hub surrounded by tactile topic pills.
+class _NeuronsHubVisual extends StatelessWidget {
+  const _NeuronsHubVisual();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppNeumoSurface(
+          circle: true,
+          width: 112,
+          height: 112,
+          padding: EdgeInsets.all(Design.spacing.md),
+          child: AppNeumoSurface(
+            circle: true,
+            depth: ENeumoDepth.inset,
+            padding: EdgeInsets.all(Design.spacing.sm),
+            color: colors.neumoTinted,
+            child: Icon(
+              Design.icons.brain,
+              size: Design.spacing.iconXLarge,
+              color: colors.primary,
+            ),
+          ),
+        ),
+        SizedBox(height: Design.spacing.md),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Design.spacing.sm,
+          runSpacing: Design.spacing.xs,
+          children: [
+            _MiniTopicPill(
+              icon: Design.icons.micOutline,
+              label: AppLocales.home.recordMeeting.tr,
+            ),
+            _MiniTopicPill(
+              icon: Design.icons.note,
+              label: AppLocales.create.noteTitle.tr,
+            ),
+            _MiniTopicPill(
+              icon: Design.icons.upload,
+              label: AppLocales.create.uploadFile.tr,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Slide 3 visual: summarize mascot + action insight pills.
+class _AskInsightVisual extends StatelessWidget {
+  const _AskInsightVisual();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppNeumoSurface(
+          circle: true,
+          width: 116,
+          height: 116,
+          padding: EdgeInsets.all(Design.spacing.sm),
+          child: AppNeumoSurface(
+            circle: true,
+            depth: ENeumoDepth.inset,
+            padding: EdgeInsets.all(Design.spacing.xs),
+            color: colors.neumoTinted,
+            child: ClipOval(
+              child: Image.asset(
+                Design.media.mascotSummarize,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: Design.spacing.md),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Design.spacing.sm,
+          runSpacing: Design.spacing.xs,
+          children: [
+            _MiniTopicPill(
+              icon: Design.icons.sparkles,
+              label: AppLocales.ai.resultSummary.tr,
+            ),
+            _MiniTopicPill(
+              icon: Design.icons.check,
+              label: AppLocales.ai.resultDecisions.tr,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniTopicPill extends StatelessWidget {
+  const _MiniTopicPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoSurface(
+      depth: ENeumoDepth.inset,
+      soft: true,
+      radius: 999,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.xs + 2,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: colors.primary),
+          SizedBox(width: Design.spacing.xs),
+          Text(
+            label,
+            style: context.typo.caption.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

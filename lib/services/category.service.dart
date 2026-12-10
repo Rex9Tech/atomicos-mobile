@@ -8,6 +8,7 @@ import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/services/offline_cache.service.dart';
 
 /// Shared atom-category taxonomy.
 ///
@@ -22,10 +23,20 @@ class CategoryService extends GetxService {
   final RxBool isLoading = false.obs;
   final RxBool hasLoaded = false.obs;
 
+  OfflineCacheService? get _cache =>
+      Get.isRegistered<OfflineCacheService>()
+          ? Get.find<OfflineCacheService>()
+          : null;
+
   @override
   void onInit() {
     super.onInit();
     _api = Get.find<ApiService>();
+    final cached = _cache?.getCachedCategories() ?? const [];
+    if (cached.isNotEmpty) {
+      categories.assignAll(cached);
+      hasLoaded.value = true;
+    }
   }
 
   /// True while the framework is building/laying out the current frame - Rx
@@ -68,8 +79,16 @@ class CategoryService extends GetxService {
     try {
       final result = await list();
       if (result.success) {
-        categories.assignAll(result.data ?? const []);
+        final next = result.data ?? const <CategoryModel>[];
+        categories.assignAll(next);
         hasLoaded.value = true;
+        _cache?.cacheCategories(next);
+      } else if (categories.isEmpty) {
+        final cached = _cache?.getCachedCategories() ?? const [];
+        if (cached.isNotEmpty) {
+          categories.assignAll(cached);
+          hasLoaded.value = true;
+        }
       }
     } catch (_) {
       // Best-effort.
@@ -111,18 +130,20 @@ class CategoryService extends GetxService {
     }
   }
 
-  /// Adds [category] to the local list if not already present (Law M11).
+  /// Adds [category] to the local list if not already present (Law M10).
   void addLocal(CategoryModel category) {
     if (category.id.isEmpty) return;
     if (categories.any((c) => c.id == category.id)) return;
     categories.add(category);
     hasLoaded.value = true;
+    _cache?.cacheCategories(categories.toList(growable: false));
   }
 
-  /// Removes the category with [id] from the local list (Law M11).
+  /// Removes the category with [id] from the local list (Law M10).
   void removeLocal(String id) {
     if (id.isEmpty) return;
     categories.removeWhere((c) => c.id == id);
+    _cache?.cacheCategories(categories.toList(growable: false));
   }
 
   /// Adjusts [atomsCount] in-place for [categoryId] by [delta] (clamped >= 0).
@@ -133,6 +154,7 @@ class CategoryService extends GetxService {
     final current = categories[index];
     final nextCount = (current.atomsCount + delta).clamp(0, 1 << 30);
     categories[index] = current.copyWith(atomsCount: nextCount);
+    _cache?.cacheCategories(categories.toList(growable: false));
   }
 
   /// POST /v1/categories - the CURRENT USER's own list (every user manages

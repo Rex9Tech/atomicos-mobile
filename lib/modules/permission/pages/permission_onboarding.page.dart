@@ -30,12 +30,37 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
               children: [
                 _buildTopBar(context),
                 SizedBox(height: Design.spacing.lg),
-                Text(
-                  AppLocales.permission.title.tr,
-                  style: context.typo.headline3.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colors.textPrimary,
-                  ),
+                Row(
+                  children: [
+                    AppNeumoSurface(
+                      circle: true,
+                      width: 56,
+                      height: 56,
+                      padding: EdgeInsets.all(Design.spacing.xs),
+                      child: AppNeumoSurface(
+                        circle: true,
+                        depth: ENeumoDepth.inset,
+                        padding: const EdgeInsets.all(2),
+                        color: colors.neumoTinted,
+                        child: ClipOval(
+                          child: Image.asset(
+                            Design.media.mascotHero,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: Design.spacing.md),
+                    Expanded(
+                      child: Text(
+                        AppLocales.permission.title.tr,
+                        style: context.typo.headline3.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 SizedBox(height: Design.spacing.xs),
                 Text(

@@ -35,6 +35,7 @@ class RecordingSessionService extends GetxService {
   bool _isPaused = false;
   String _currentTitle = 'Live meeting';
   String _latestElapsed = '00:00';
+  DateTime? _startedAt;
 
   /// Bumped on every start/stop so a slow start cannot resurrect a session
   /// that has already been stopped.
@@ -57,6 +58,7 @@ class RecordingSessionService extends GetxService {
     _currentTitle = title;
     _latestElapsed = '00:00';
     _isPaused = false;
+    _startedAt = DateTime.now();
 
     _initialize();
     await FlutterForegroundTask.requestNotificationPermission();
@@ -111,11 +113,14 @@ class RecordingSessionService extends GetxService {
   }
 
   Future<void> _startService(String title, int generation) async {
+    final initialText = Platform.isIOS
+        ? 'Live · Started at $_startedAtLabel'
+        : 'AtomicOS is recording and transcribing';
     final result = await FlutterForegroundTask.startService(
       serviceId: _serviceId,
       serviceTypes: const [ForegroundServiceTypes.microphone],
       notificationTitle: 'Recording - $title',
-      notificationText: 'AtomicOS is recording and transcribing',
+      notificationText: initialText,
       notificationButtons: const [
         NotificationButton(id: actionPause, text: 'Pause'),
         NotificationButton(id: actionStop, text: 'Stop'),
@@ -195,7 +200,9 @@ class RecordingSessionService extends GetxService {
       ),
     );
     await updateStatus(
-      text: '$elapsed · recording',
+      text: Platform.isIOS
+          ? 'Live · Started at $_startedAtLabel'
+          : '$elapsed · recording',
       buttons: const [
         NotificationButton(id: actionPause, text: 'Pause'),
         NotificationButton(id: actionStop, text: 'Stop'),
@@ -214,12 +221,22 @@ class RecordingSessionService extends GetxService {
       ),
     );
     await updateStatus(
-      text: '$elapsed · paused',
+      text: Platform.isIOS
+          ? 'Paused at $elapsed · Tap to resume'
+          : '$elapsed · paused',
       buttons: const [
         NotificationButton(id: actionResume, text: 'Resume'),
         NotificationButton(id: actionStop, text: 'Stop'),
       ],
     );
+  }
+
+  String get _startedAtLabel {
+    final dt = (_startedAt ?? DateTime.now()).toLocal();
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hour12:$minute $period';
   }
 
   /// Stops the service - the recording UI is gone or the session ended.

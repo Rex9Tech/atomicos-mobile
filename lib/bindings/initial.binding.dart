@@ -24,6 +24,9 @@ class InitialBinding extends Bindings {
     // Storage (no dependencies)
     Get.put(StorageService(), permanent: true);
 
+    // Offline cache for recent atoms, neurons, and recap analytics
+    Get.put(OfflineCacheService(), permanent: true);
+
     // Network Connectivity Service
     Get.put(NetworkService(), permanent: true);
 
@@ -111,6 +114,9 @@ class InitialBinding extends Bindings {
 
     // Global socket event router (snackbars + controller dispatch)
     Get.put(SocketController(), permanent: true);
+
+    // Seamless offline -> online reconnect & silent data reconciliation
+    Get.put(ConnectivitySyncController(), permanent: true);
 
     // Audio mini player
     Get.put(MiniPlayerController(), permanent: true);

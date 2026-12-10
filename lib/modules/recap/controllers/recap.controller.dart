@@ -5,6 +5,7 @@ import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../data/models/atom_recap.model.dart';
 
@@ -30,6 +31,13 @@ String formatRecapPrimaryMetric(AtomRecapModel model) {
 
 class RecapController extends GetxController {
   final HomeService _home = Get.find<HomeService>();
+  OfflineCacheService? get _cache =>
+      Get.isRegistered<OfflineCacheService>()
+          ? Get.find<OfflineCacheService>()
+          : null;
+  bool get _isOffline =>
+      Get.isRegistered<NetworkService>() &&
+      !Get.find<NetworkService>().isOnline.value;
 
   final RxString period = 'week'.obs;
   final RxBool isLoading = true.obs;
@@ -50,17 +58,35 @@ class RecapController extends GetxController {
   }
 
   Future<void> load() async {
-    isLoading.value = true;
+    final cached = _cache?.getCachedRecap(period.value);
+    if (cached != null) {
+      recap.value = cached;
+      isLoading.value = false;
+    } else {
+      isLoading.value = true;
+    }
     hasError.value = false;
+
+    if (_isOffline) {
+      if (recap.value == null) {
+        hasError.value = true;
+      }
+      isLoading.value = false;
+      return;
+    }
+
     try {
       final result = await _home.getRecap(period: period.value);
       if (result.success && result.data != null) {
         recap.value = result.data;
-      } else {
+        _cache?.cacheRecap(period.value, result.data!);
+      } else if (recap.value == null) {
         hasError.value = true;
       }
     } catch (_) {
-      hasError.value = true;
+      if (recap.value == null) {
+        hasError.value = true;
+      }
     } finally {
       isLoading.value = false;
     }

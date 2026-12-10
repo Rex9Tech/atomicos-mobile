@@ -22,6 +22,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   final CategoryService _categories = Get.find<CategoryService>();
   final StorageService _storage = Get.find<StorageService>();
   final HomeService _home = Get.find<HomeService>();
+  OfflineCacheService? get _cache =>
+      Get.isRegistered<OfflineCacheService>()
+          ? Get.find<OfflineCacheService>()
+          : null;
 
   @override
   void onInit() {
@@ -40,6 +44,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       if (Get.isRegistered<NotificationController>()) {
         Get.find<NotificationController>().fetchUnreadCount();
       }
+      _maybeShowWelcomeIntro();
     });
     // Best-effort telemetry - staggered so it doesn't compete for the first
     // socket while the workspace request is still in flight.
@@ -47,29 +52,16 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     // Ask for notification access on entry: the background-recording
     // notification (with its Pause/Stop controls) depends on it.
     Future<void>.delayed(const Duration(milliseconds: 900), _promptNotifications);
-    // First-run welcome - shown once ever, just after the notification prompt.
-    Future<void>.delayed(
-      const Duration(milliseconds: 1200),
-      _maybeShowWelcomeIntro,
-    );
   }
 
-  /// Shows the first-run welcome intro strictly once for first-time users:
-  /// - Skips if already seen on this device.
-  /// - Skips (and marks seen) for returning users who already have atoms.
-  /// - Marks seen immediately on open so back-navigation or re-init never
-  ///   replays the onboarding screen.
+  /// Shows the first-run welcome intro deterministically for fresh signups
+  /// only (never for existing accounts signing in on a new install).
   Future<void> _maybeShowWelcomeIntro() async {
     if (_storage.getWelcomeIntroSeen()) return;
+    if (!_storage.getPendingWelcomeIntro()) return;
     if (Get.currentRoute == AppRoutes.welcomeIntro) return;
 
-    // Returning user logging in on a fresh install already has atoms - skip
-    // onboarding and persist the flag so they never see it.
-    if (recentAtoms.isNotEmpty) {
-      _storage.setWelcomeIntroSeen(true);
-      return;
-    }
-
+    _storage.setPendingWelcomeIntro(false);
     _storage.setWelcomeIntroSeen(true);
     AppRoutes.toWelcomeIntro();
   }
@@ -230,9 +222,21 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       );
       if (result.success) {
         moleculeAtoms[moleculeId] = result.records;
+        _cache?.cacheAtoms(result.records);
+      } else if (!moleculeAtoms.containsKey(moleculeId)) {
+        final cached = _cache?.getCachedAtoms(categoryId: moleculeId) ?? [];
+        if (cached.isNotEmpty) {
+          moleculeAtoms[moleculeId] = cached;
+        }
       }
     } catch (error) {
       debugPrint('🏠 [HomeController] molecule atoms error: $error');
+      if (!moleculeAtoms.containsKey(moleculeId)) {
+        final cached = _cache?.getCachedAtoms(categoryId: moleculeId) ?? [];
+        if (cached.isNotEmpty) {
+          moleculeAtoms[moleculeId] = cached;
+        }
+      }
     } finally {
       loadingMolecules.remove(moleculeId);
     }
@@ -248,12 +252,18 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
   Future<void> loadRecentAtoms() async {
     if (recentAtoms.isEmpty) {
-      isLoadingRecent.value = true;
+      final cached = _cache?.getCachedAtoms(limit: 6) ?? const [];
+      if (cached.isNotEmpty) {
+        recentAtoms.assignAll(cached);
+      } else {
+        isLoadingRecent.value = true;
+      }
     }
     try {
-      final result = await _home.getAtoms(page: 1, limit: 6);
+      final result = await _home.getAtoms(page: 1, limit: 20);
       if (result.success) {
-        recentAtoms.assignAll(result.records);
+        _cache?.cacheAtoms(result.records);
+        recentAtoms.assignAll(result.records.take(6).toList());
       }
     } catch (error) {
       debugPrint('🏠 [HomeController] recent atoms error: $error');
@@ -301,10 +311,18 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   }
 
   Future<void> _loadPreviousMeetings() async {
+    if (previousMeetings.isEmpty) {
+      final cached =
+          _cache?.getCachedAtoms(source: 'meeting', limit: 5) ?? const [];
+      if (cached.isNotEmpty) {
+        previousMeetings.assignAll(cached);
+      }
+    }
     try {
       final result = await _home.getAtoms(page: 1, limit: 5, source: 'meeting');
       if (result.success) {
         previousMeetings.assignAll(result.records);
+        _cache?.cacheAtoms(result.records);
       }
     } catch (error) {
       debugPrint('🏠 [HomeController] previous meetings error: $error');
@@ -364,8 +382,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     ]);
   }
 
-  /// Removes a deleted atom from all cached home lists in-place (Law M11).
+  /// Removes a deleted atom from all cached home lists in-place (Law M10).
   void removeAtomLocal(String atomId) {
+    _cache?.removeAtom(atomId);
     recentAtoms.removeWhere((a) => a.id == atomId);
     previousMeetings.removeWhere((a) => a.id == atomId);
     var changedMap = false;
@@ -382,8 +401,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   }
 
   /// Updates an edited/renamed/moved atom across all cached home lists
-  /// in-place without triggering a full reload (Law M11).
+  /// in-place without triggering a full reload (Law M10).
   void updateAtomLocal(AtomModel updated, {String? previousCategoryId}) {
+    _cache?.upsertAtom(updated);
     final recentIdx = recentAtoms.indexWhere((a) => a.id == updated.id);
     if (recentIdx != -1) {
       recentAtoms[recentIdx] = updated;

@@ -301,6 +301,7 @@ class _CommonLocales {
   final connectionLost = 'common.connection_lost';
   final connectionRestored = 'common.connection_restored';
   final noInternet = 'common.no_internet';
+  final offlineFeatureAlert = 'common.offline_feature_alert';
   final noFilePath = 'common.no_file_path';
 }
 
