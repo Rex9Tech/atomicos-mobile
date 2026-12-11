@@ -1030,6 +1030,10 @@ class FakeAiService extends AiService {
     return clearHistoryResponse ??
         ApiResponse.success(message: 'History cleared', statusCode: 200);
   }
+
+  @override
+  Future<List<AiPresetModel>> getPresets() async =>
+      AiPresetModel.fallbackDefaults;
 }
 
 /// Fake Home Service avoiding network calls.
@@ -1257,6 +1261,17 @@ class FakeHomeService extends GetxService implements HomeService {
     message: 'Prep brief loaded',
     statusCode: 200,
     data: PrepBriefModel(title: title, hasHistory: false),
+  );
+
+  final List<Map<String, dynamic>> fakeReminders = [];
+
+  @override
+  Future<ApiResponse<List<Map<String, dynamic>>>> getReminders({
+    String status = 'confirmed',
+  }) async => ApiResponse.success(
+    message: 'Reminders loaded',
+    statusCode: 200,
+    data: List<Map<String, dynamic>>.from(fakeReminders),
   );
 
   @override

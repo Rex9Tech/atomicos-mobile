@@ -180,54 +180,95 @@ class HomePage extends GetView<AuthController> {
             style: context.typo.headline2.copyWith(fontWeight: FontWeight.w700),
           ),
           SizedBox(height: Design.spacing.xs),
-          GestureDetector(
-            onTap: AppRoutes.toRecap,
-            behavior: HitTestBehavior.opaque,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        AppLocales.home.weekInAtoms.tr,
-                        style: context.typo.bodyMedium.copyWith(
-                          color: colors.textSecondary,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: Design.spacing.sm,
+                runSpacing: Design.spacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: AppRoutes.toRecap,
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          AppLocales.home.weekInAtoms.tr,
+                          style: context.typo.bodyMedium.copyWith(
+                            color: colors.textSecondary,
+                          ),
                         ),
-                      ),
+                        SizedBox(width: Design.spacing.sm),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Design.spacing.sm,
+                            vertical: Design.spacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.neumoTinted,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                AppLocales.home.viewRecap.tr,
+                                style: context.typo.caption.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(width: Design.spacing.xs),
+                              Icon(
+                                Design.icons.rightArrow,
+                                size: 14,
+                                color: colors.primary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(width: Design.spacing.sm),
-                    Container(
+                  ),
+                  GestureDetector(
+                    onTap: () => AppRoutes.toAgenda(initialTab: 'reminders'),
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: Design.spacing.sm,
                         vertical: Design.spacing.xs,
                       ),
                       decoration: BoxDecoration(
-                        color: colors.neumoTinted,
+                        color: colors.neumo,
                         borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: colors.border.withValues(alpha: 0.45),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            AppLocales.home.viewRecap.tr,
-                            style: context.typo.caption.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          Icon(
+                            Design.icons.bellActive,
+                            size: 13,
+                            color: colors.primary,
                           ),
                           SizedBox(width: Design.spacing.xs),
-                          Icon(
-                            Design.icons.rightArrow,
-                            size: 14,
-                            color: colors.primary,
+                          Text(
+                            AppLocales.home.remindersTab.tr,
+                            style: context.typo.caption.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

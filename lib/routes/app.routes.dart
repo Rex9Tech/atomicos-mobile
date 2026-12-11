@@ -178,6 +178,7 @@ class AppRoutes {
     String? moleculeName,
     String? roomId,
     String? initialPrompt,
+    bool autoSend = false,
   }) => Get.toNamed(
     ai,
     arguments: {
@@ -190,6 +191,7 @@ class AppRoutes {
       if (roomId != null && roomId.isNotEmpty) 'room_id': roomId,
       if (initialPrompt != null && initialPrompt.trim().isNotEmpty)
         'initial_prompt': initialPrompt.trim(),
+      if (autoSend) 'auto_send': true,
     },
   );
 
@@ -212,7 +214,12 @@ class AppRoutes {
   static void toNotifications() => Get.toNamed(notifications);
   static void toPermissionOnboarding() => Get.toNamed(permissionOnboarding);
   static void toWelcomeIntro() => Get.toNamed(welcomeIntro);
-  static void toAgenda() => Get.toNamed(agenda);
+  static void toAgenda({String? initialTab}) => Get.toNamed(
+    agenda,
+    arguments: initialTab != null && initialTab.isNotEmpty
+        ? {'tab': initialTab}
+        : null,
+  );
 
   /// Admin-only category management (Settings → Categories).
   static void toAdminCategories() => Get.toNamed(adminCategories);

@@ -273,6 +273,25 @@ class HomeService extends GetxService {
     });
   }
 
+  /// GET /v1/atoms/reminders - lists reminders across all user atoms.
+  Future<ApiResponse<List<Map<String, dynamic>>>> getReminders({
+    String status = 'confirmed',
+  }) async {
+    final response = await _api.get(
+      ServerRoutes.atomReminders,
+      query: {'status': status},
+      showLoading: false,
+    );
+    return _api.parseResponse<List<Map<String, dynamic>>>(response, (data) {
+      final raw = data is Map ? data[AtomKeys.reminders] : data;
+      if (raw is! List) return const <Map<String, dynamic>>[];
+      return raw
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(growable: false);
+    });
+  }
+
   /// PUT /v1/atoms/:id/reminders/:reminder_id - toggle checklist item.
   Future<ApiResponse<AtomModel>> toggleReminder({
     required String atomId,

@@ -33,6 +33,29 @@ class AiService extends GetxService {
     );
   }
 
+  /// GET /v1/ai/presets - returns enabled CEO slash-command presets.
+  Future<List<AiPresetModel>> getPresets() async {
+    try {
+      final response = await _api.get(
+        ServerRoutes.aiPresets,
+        showLoading: false,
+      );
+      final parsed = _api.parseResponse<List<AiPresetModel>>(response, (data) {
+        final raw = data is Map ? data[AiKeys.presets] : data;
+        if (raw is! List) return const <AiPresetModel>[];
+        return raw
+            .whereType<Map>()
+            .map((e) => AiPresetModel.fromJson(Map<String, dynamic>.from(e)))
+            .where((preset) => preset.command.isNotEmpty)
+            .toList(growable: false);
+      });
+      if (parsed.success && (parsed.data?.isNotEmpty ?? false)) {
+        return parsed.data!;
+      }
+    } catch (_) {}
+    return AiPresetModel.fallbackDefaults;
+  }
+
   // ============================================================
   // HISTORY
   // ============================================================

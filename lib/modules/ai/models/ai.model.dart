@@ -165,3 +165,81 @@ class AiRoomModel {
     );
   }
 }
+
+/// CEO slash-command AI preset exposed by `GET /v1/ai/presets`.
+class AiPresetModel {
+  final String key;
+  final String command;
+  final String name;
+  final String description;
+
+  const AiPresetModel({
+    required this.key,
+    required this.command,
+    required this.name,
+    required this.description,
+  });
+
+  factory AiPresetModel.fromJson(Map<String, dynamic> json) {
+    final key = json[AiKeys.key]?.toString() ?? '';
+    final command = json[AiKeys.command]?.toString() ??
+        (key.isEmpty ? '' : '/${key.replaceAll('_', '-')}');
+    return AiPresetModel(
+      key: key,
+      command: command,
+      name: json[AiKeys.name]?.toString() ?? command,
+      description: json[AiKeys.description]?.toString() ?? '',
+    );
+  }
+
+  static const List<AiPresetModel> fallbackDefaults = [
+    AiPresetModel(
+      key: 'exec_brief',
+      command: '/exec-brief',
+      name: 'Executive Brief',
+      description: '30-second CEO rundown: bottom line, decisions, blockers, next moves',
+    ),
+    AiPresetModel(
+      key: 'follow_up',
+      command: '/follow-up',
+      name: 'Follow-Up Email',
+      description: 'Ready-to-send post-meeting email with owners and deadlines',
+    ),
+    AiPresetModel(
+      key: 'decisions',
+      command: '/decisions',
+      name: 'Decision Log',
+      description: 'Clean log of approved calls, owners, rationale, and unresolved items',
+    ),
+    AiPresetModel(
+      key: 'action_plan',
+      command: '/action-plan',
+      name: 'Action Plan',
+      description: 'Prioritized task checklist with owner, deadline, and dependency',
+    ),
+    AiPresetModel(
+      key: 'board_update',
+      command: '/board-update',
+      name: 'Board Update',
+      description: 'Investor and board summary covering metrics, wins, risks, and asks',
+    ),
+    AiPresetModel(
+      key: 'risk_audit',
+      command: '/risk-audit',
+      name: 'Risk Audit',
+      description: 'Spot hidden assumptions, bottlenecks, and unanswered questions',
+    ),
+    AiPresetModel(
+      key: 'client_recap',
+      command: '/client-recap',
+      name: 'Client Recap',
+      description: 'External shareable summary without internal chatter',
+    ),
+    AiPresetModel(
+      key: 'one_on_one',
+      command: '/1on1-prep',
+      name: '1:1 Prep',
+      description: 'Talking points, open commitments, and blockers with a teammate',
+    ),
+  ];
+}

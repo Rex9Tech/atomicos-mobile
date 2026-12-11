@@ -5,8 +5,9 @@ import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
-import 'package:atomicos_mobile/modules/ai/helpers/ask_with_neuron.helper.dart';
+import 'package:atomicos_mobile/modules/ai/models/ai.model.dart';
 import 'package:atomicos_mobile/modules/home/home.dart';
+import 'package:atomicos_mobile/modules/home/widgets/edit_reminder_sheet.dart';
 import 'package:atomicos_mobile/modules/molecule/molecule.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
@@ -101,6 +102,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   void _showActions(BuildContext context) {
     final atom = controller.atom.value;
     if (atom == null) return;
+    final colors = context.colors;
 
     Get.bottomSheet<void>(
       AppBottomSheet(
@@ -108,6 +110,73 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              atom.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.typo.headline4.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: Design.spacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: _SheetQuickTile(
+                    icon: Design.icons.shareIos,
+                    label: AppLocales.atom.shareAction.tr,
+                    onTap: () {
+                      Get.back();
+                      if (!requireOnline()) return;
+                      _showShareSheet(context);
+                    },
+                  ),
+                ),
+                SizedBox(width: Design.spacing.sm),
+                Expanded(
+                  child: _SheetQuickTile(
+                    icon: Design.icons.clipboard,
+                    label: AppLocales.atom.copy.tr,
+                    onTap: () {
+                      Get.back();
+                      _copyAtom(atom);
+                    },
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: Design.spacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: _SheetQuickTile(
+                    icon: Design.icons.sparkles,
+                    label: AppLocales.atom.followUpAction.tr,
+                    onTap: () {
+                      Get.back();
+                      if (!requireOnline()) return;
+                      _showFollowUpDraftSheet(context);
+                    },
+                  ),
+                ),
+                SizedBox(width: Design.spacing.sm),
+                Expanded(
+                  child: _SheetQuickTile(
+                    icon: Design.icons.category,
+                    label: AppLocales.atom.setCategory.tr,
+                    onTap: () {
+                      Get.back();
+                      _pickCategory(context, atom);
+                    },
+                  ),
+                ),
+              ],
+            ),
+            Divider(
+              height: Design.spacing.xl,
+              thickness: 1,
+              color: colors.border.withValues(alpha: 0.45),
+            ),
             _SheetAction(
               icon: Design.icons.edit,
               label: AppLocales.common.rename.tr,
@@ -117,66 +186,6 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               },
             ),
             SizedBox(height: Design.spacing.sm),
-            _SheetAction(
-              icon: Design.icons.category,
-              label: AppLocales.atom.setCategory.tr,
-              onTap: () {
-                Get.back();
-                _pickCategory(context, atom);
-              },
-            ),
-            SizedBox(height: Design.spacing.sm),
-            _SheetAction(
-              icon: Design.icons.clipboard,
-              label: AppLocales.atom.copy.tr,
-              onTap: () {
-                Get.back();
-                _copyAtom(atom);
-              },
-            ),
-            Divider(
-              height: Design.spacing.lg,
-              thickness: 1,
-              color: context.colors.border.withValues(alpha: 0.5),
-            ),
-            _SheetAction(
-              icon: Design.icons.sparkles,
-              label: AppLocales.atom.draftFollowUp.tr,
-              onTap: () {
-                Get.back();
-                if (!requireOnline()) return;
-                _showFollowUpDraftSheet(context);
-              },
-            ),
-            SizedBox(height: Design.spacing.sm),
-            _SheetAction(
-              icon: Design.icons.shareIos,
-              label: AppLocales.atom.shareNotes.tr,
-              onTap: () {
-                Get.back();
-                if (!requireOnline()) return;
-                _showShareSheet(context);
-              },
-            ),
-            if (!controller.isAiProcessing && !controller.isFailed) ...[
-              SizedBox(height: Design.spacing.sm),
-              _SheetAction(
-                icon: Design.icons.sparkles,
-                label: AppLocales.ai.askAboutThisAtom.tr,
-                onTap: () async {
-                  Get.back();
-                  await askWithNeuronPicker(
-                    atomId: atom.id,
-                    atomTitle: atom.title,
-                  );
-                },
-              ),
-            ],
-            Divider(
-              height: Design.spacing.lg,
-              thickness: 1,
-              color: context.colors.border.withValues(alpha: 0.5),
-            ),
             _SheetAction(
               icon: Design.icons.delete,
               label: AppLocales.atom.deleteAtom.tr,
@@ -688,14 +697,22 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     return Obx(() {
       final total = controller.duration.value;
       final pos = controller.position.value;
+      final buffered = controller.bufferedPosition.value;
+      final scrubbing = controller.scrubbingMs.value;
+      final buffering = controller.isAudioBuffering.value;
       final speed = controller.playbackSpeed.value;
       final speedLabel = speed == speed.roundToDouble()
           ? '${speed.toInt()}x'
           : '${speed}x';
       final totalMs = total.inMilliseconds;
-      final sliderValue = totalMs > 0
-          ? pos.inMilliseconds.clamp(0, totalMs).toDouble()
+      final maxMs = totalMs > 0 ? totalMs.toDouble() : 1.0;
+      final activeMs = totalMs > 0
+          ? (scrubbing ?? pos.inMilliseconds.toDouble()).clamp(0.0, maxMs)
           : 0.0;
+      final bufferedMs = totalMs > 0
+          ? buffered.inMilliseconds.toDouble().clamp(0.0, maxMs)
+          : 0.0;
+      final displayedDuration = Duration(milliseconds: activeMs.round());
 
       return AppGlassCard(
         padding: EdgeInsets.all(Design.spacing.md),
@@ -708,18 +725,20 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
                 activeTrackColor: colors.primary,
-                inactiveTrackColor: colors.border,
+                secondaryActiveTrackColor: colors.primary.withValues(
+                  alpha: 0.28,
+                ),
+                inactiveTrackColor: colors.border.withValues(alpha: 0.6),
                 thumbColor: colors.primary,
                 overlayColor: colors.primary.withValues(alpha: 0.16),
               ),
               child: Slider(
-                value: sliderValue,
-                max: totalMs > 0 ? totalMs.toDouble() : 1.0,
-                onChanged: totalMs > 0
-                    ? (ms) => controller.seekTo(
-                        Duration(milliseconds: ms.round()),
-                      )
-                    : null,
+                value: activeMs,
+                secondaryTrackValue: bufferedMs,
+                max: maxMs,
+                onChangeStart: totalMs > 0 ? controller.beginScrub : null,
+                onChanged: totalMs > 0 ? controller.updateScrub : null,
+                onChangeEnd: totalMs > 0 ? controller.endScrub : null,
               ),
             ),
             SizedBox(height: Design.spacing.xs),
@@ -727,6 +746,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               children: [
                 _NeumoPlayButton(
                   isPlaying: controller.isPlaying.value,
+                  isLoading: buffering,
                   onTap: controller.togglePlayback,
                 ),
                 SizedBox(width: Design.spacing.sm),
@@ -764,7 +784,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 ),
                 const Spacer(),
                 Text(
-                  '${_timecode(pos)} / ${_timecode(total)}',
+                  '${_timecode(displayedDuration)} / ${_timecode(total)}',
                   style: context.typo.caption.copyWith(
                     color: colors.textSecondary,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -834,7 +854,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   Widget _buildSummary(BuildContext context, AtomModel atom) {
-    final blocks = _summaryMarkdownBlocks(atom.summaryBlocks);
+    final blocks = _summaryMarkdownBlocks(
+      atom.summaryBlocks,
+      atomTitle: atom.title,
+    );
     final proposed = atom.proposedReminders;
     final confirmed = atom.confirmedReminders;
     if (blocks.isEmpty && proposed.isEmpty && confirmed.isEmpty) {
@@ -1217,8 +1240,20 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     BuildContext context,
     Map<String, dynamic> item,
   ) async {
+    final id = item[ApiKeys.id]?.toString() ?? '';
+    if (id.isEmpty) return;
+
     await Get.bottomSheet<void>(
-      _EditReminderSheet(controller: controller, item: item),
+      EditReminderSheet(
+        initialTitle: item[AtomKeys.title]?.toString() ?? '',
+        initialDueLocal: AppDateTime.fromUtc(item[AtomKeys.dueAt]),
+        onSave: (title, dueLocal) => controller.editReminder(
+          reminderId: id,
+          title: title,
+          dueAtLocal: dueLocal,
+        ),
+        onDismiss: () => controller.dismissReminder(id),
+      ),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
     );
@@ -1396,7 +1431,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
   String _buildCleanNotesMarkdown(AtomModel atom) {
     final lines = <String>['# ${atom.title}'];
-    final blocks = _summaryMarkdownBlocks(atom.summaryBlocks);
+    final blocks = _summaryMarkdownBlocks(
+      atom.summaryBlocks,
+      atomTitle: atom.title,
+    );
     if (blocks.isNotEmpty) {
       lines.add('');
       lines.addAll(blocks);
@@ -2294,24 +2332,155 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     );
   }
 
-  // ===== Bottom bar: history · Ask about this Atom =====
+  // ===== Bottom bar: contextual suggestions + inline Ask composer =====
 
   Widget _buildBottomBar(BuildContext context, AtomModel atom) {
+    final colors = context.colors;
+    final slashChips = AiPresetModel.fallbackDefaults.take(3);
+    final chips = <(String, String)>[
+      (AppLocales.ai.chipWhatMissed.tr, AppLocales.ai.chipWhatMissed.tr),
+      (AppLocales.ai.chipDecisions.tr, AppLocales.ai.chipDecisions.tr),
+      for (final preset in slashChips) (preset.command, preset.command),
+      (AppLocales.ai.chipRisksNext.tr, AppLocales.ai.chipRisksNext.tr),
+    ];
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         Design.spacing.screenPadding,
-        Design.spacing.sm,
+        Design.spacing.xs,
         Design.spacing.screenPadding,
-        Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
+        Design.spacing.md + MediaQuery.paddingOf(context).bottom,
       ),
-      child: AppAskButton(
-        label: AppLocales.ai.askAboutThisAtom.tr,
-        onTap: () async {
-          await askWithNeuronPicker(
-            atomId: atom.id,
-            atomTitle: atom.title,
-          );
-        },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: chips.length,
+              separatorBuilder: (_, _) => SizedBox(width: Design.spacing.xs),
+              itemBuilder: (context, index) {
+                final (label, prompt) = chips[index];
+                final isSlash = label.startsWith('/');
+                return AppNeumoPressable(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    controller.appendInlineAskSuggestion(prompt);
+                  },
+                  soft: true,
+                  height: 34,
+                  radius: 999,
+                  color: isSlash ? colors.neumoTinted : null,
+                  padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      label,
+                      style: context.typo.caption.copyWith(
+                        color: isSlash ? colors.primary : colors.textPrimary,
+                        fontWeight: isSlash ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          SizedBox(height: Design.spacing.sm),
+          Obx(() {
+            final ready = controller.inlineAskDraft.value.trim().isNotEmpty;
+            return Container(
+              decoration: BoxDecoration(
+                color: colors.neumo,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: ready
+                      ? colors.primary.withValues(alpha: 0.34)
+                      : colors.border.withValues(alpha: 0.35),
+                ),
+                boxShadow: colors.neumoShadow,
+              ),
+              padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: TextField(
+                        controller: controller.inlineAskController,
+                        onChanged: controller.updateInlineAskDraft,
+                        onSubmitted: (_) {
+                          if (ready) controller.submitInlineAsk();
+                        },
+                        onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                        textCapitalization: TextCapitalization.sentences,
+                        cursorColor: colors.primary,
+                        minLines: 1,
+                        maxLines: 3,
+                        style: context.typo.bodyMedium.copyWith(
+                          color: colors.textPrimary,
+                          height: 1.4,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          isCollapsed: true,
+                          filled: true,
+                          fillColor: Colors.transparent,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintText: AppLocales.ai.askAboutAtomHint.tr,
+                          hintStyle: context.typo.bodyMedium.copyWith(
+                            color: colors.textMuted,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (!ready)
+                    AppNeumoSurface(
+                      circle: true,
+                      soft: true,
+                      width: 44,
+                      height: 44,
+                      padding: EdgeInsets.zero,
+                      child: Icon(
+                        Design.icons.arrowUp,
+                        size: 18,
+                        color: colors.textMuted,
+                      ),
+                    )
+                  else
+                    GestureDetector(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        controller.submitInlineAsk();
+                      },
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: colors.neumoPrimaryGradient(),
+                          boxShadow: colors.neumoPrimaryShadowSoft,
+                        ),
+                        child: Icon(
+                          Design.icons.arrowUp,
+                          size: 18,
+                          color: colors.onPrimary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -2322,7 +2491,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     final parts = <String>[
       atom.title,
       if ((atom.note ?? '').trim().isNotEmpty) atom.note!.trim(),
-      ..._summaryMarkdownBlocks(atom.summaryBlocks),
+      ..._summaryMarkdownBlocks(atom.summaryBlocks, atomTitle: atom.title),
     ].where((e) => e.isNotEmpty);
 
     await Clipboard.setData(ClipboardData(text: parts.join('\n\n')));
@@ -2478,12 +2647,44 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     return '${secs}s';
   }
 
-  List<String> _summaryMarkdownBlocks(List<dynamic> blocks) {
-    return blocks
+  List<String> _summaryMarkdownBlocks(
+    List<dynamic> blocks, {
+    String? atomTitle,
+  }) {
+    final cleaned = blocks
         .map(_extractMarkdownText)
         .map((text) => text.trim())
         .where((text) => text.isNotEmpty)
         .toList();
+    if (cleaned.isEmpty || atomTitle == null || atomTitle.trim().isEmpty) {
+      return cleaned;
+    }
+
+    cleaned[0] = _stripLeadingDuplicateTitle(cleaned[0], atomTitle);
+    return cleaned.where((text) => text.isNotEmpty).toList();
+  }
+
+  String _stripLeadingDuplicateTitle(String markdown, String atomTitle) {
+    final trimmed = markdown.trim();
+    final targetTitle = _normalizeHeadingText(atomTitle);
+    if (trimmed.isEmpty || targetTitle.isEmpty) return trimmed;
+
+    final lines = trimmed.split('\n');
+    if (_normalizeHeadingText(lines.first) == targetTitle) {
+      return lines.skip(1).join('\n').trimLeft();
+    }
+    return trimmed;
+  }
+
+  String _normalizeHeadingText(String raw) {
+    return raw
+        .trim()
+        .replaceAll(RegExp(r'^#{1,6}\s*'), '')
+        .replaceAll(RegExp(r'[\*_`~]+'), '')
+        .replaceAll(RegExp(r'[:.\s]+$'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .toLowerCase();
   }
 
   String _extractMarkdownText(dynamic value) {
@@ -2642,9 +2843,14 @@ class _CircleButton extends StatelessWidget {
 }
 
 class _NeumoPlayButton extends StatefulWidget {
-  const _NeumoPlayButton({required this.isPlaying, required this.onTap});
+  const _NeumoPlayButton({
+    required this.isPlaying,
+    this.isLoading = false,
+    required this.onTap,
+  });
 
   final bool isPlaying;
+  final bool isLoading;
   final VoidCallback onTap;
 
   @override
@@ -2690,13 +2896,82 @@ class _NeumoPlayButtonState extends State<_NeumoPlayButton> {
                 width: 1,
               ),
             ),
+            child: widget.isLoading
+                ? Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.primary,
+                      ),
+                    ),
+                  )
+                : Icon(
+                    widget.isPlaying ? Design.icons.pause : Design.icons.play,
+                    size: Design.spacing.iconMedium,
+                    color: colors.primary,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetQuickTile extends StatelessWidget {
+  const _SheetQuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoPressable(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      height: 78,
+      radius: Design.spacing.radiusLarge,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md,
+        vertical: Design.spacing.sm,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.primary.withValues(alpha: 0.12),
+            ),
             child: Icon(
-              widget.isPlaying ? Design.icons.pause : Design.icons.play,
-              size: Design.spacing.iconMedium,
+              icon,
+              size: 18,
               color: colors.primary,
             ),
           ),
-        ),
+          SizedBox(height: Design.spacing.xs),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.typo.labelMedium.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2724,36 +2999,42 @@ class _SheetAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final tint = destructive ? colors.error : colors.primary;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AppNeumoSurface(
-        radius: Design.spacing.radiusLarge,
-        padding: EdgeInsets.all(Design.spacing.md),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: Design.spacing.iconSmall,
-              color: destructive ? colors.error : colors.primary,
-            ),
-            SizedBox(width: Design.spacing.sm),
-            Expanded(
-              child: Text(
-                label,
-                style: context.typo.labelMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: destructive ? colors.error : null,
-                ),
+    return AppNeumoPressable(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      height: 54,
+      radius: Design.spacing.radiusLarge,
+      padding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.lg,
+        vertical: Design.spacing.md,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: tint,
+          ),
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Text(
+              label,
+              style: context.typo.bodyMedium.copyWith(
+                fontWeight: FontWeight.w700,
+                color: destructive ? colors.error : colors.textPrimary,
               ),
             ),
-            Icon(
-              selected ? Design.icons.check : Design.icons.rightArrow,
-              size: Design.spacing.iconSmall,
-              color: selected ? colors.primary : colors.textMuted,
-            ),
-          ],
-        ),
+          ),
+          Icon(
+            selected ? Design.icons.check : Design.icons.rightArrow,
+            size: Design.spacing.iconSmall,
+            color: selected ? colors.primary : colors.textMuted,
+          ),
+        ],
       ),
     );
   }
@@ -2887,180 +3168,6 @@ class _FollowUpDraftSheetState extends State<_FollowUpDraftSheet> {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _EditReminderSheet extends StatefulWidget {
-  const _EditReminderSheet({required this.controller, required this.item});
-
-  final AtomDetailsController controller;
-  final Map<String, dynamic> item;
-
-  @override
-  State<_EditReminderSheet> createState() => _EditReminderSheetState();
-}
-
-class _EditReminderSheetState extends State<_EditReminderSheet> {
-  late final TextEditingController _titleController;
-  DateTime? _dueLocal;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _titleController = TextEditingController(
-      text: widget.item[AtomKeys.title]?.toString() ?? '',
-    );
-    _dueLocal = AppDateTime.fromUtc(widget.item[AtomKeys.dueAt]);
-  }
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickDateTime() async {
-    final base = _dueLocal ?? DateTime.now().add(const Duration(hours: 1));
-    final pickedDate = await showDatePicker(
-      context: context,
-      initialDate: base,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (pickedDate == null || !mounted) return;
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(base),
-    );
-    if (pickedTime == null || !mounted) return;
-    setState(() {
-      _dueLocal = DateTime(
-        pickedDate.year,
-        pickedDate.month,
-        pickedDate.day,
-        pickedTime.hour,
-        pickedTime.minute,
-      );
-    });
-  }
-
-  String _formatLocal(DateTime time) {
-    final day = time.day.toString().padLeft(2, '0');
-    final month = time.month.toString().padLeft(2, '0');
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    return '$day/$month/${time.year} · $hour:$minute';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final id = widget.item[ApiKeys.id]?.toString() ?? '';
-
-    return AppBottomSheet(
-      avoidKeyboard: true,
-      maxHeightFraction: 0.72,
-      child: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppLocales.atom.editReminderTitle.tr,
-              style: context.typo.headline3,
-            ),
-            SizedBox(height: Design.spacing.md),
-            AppInputField(
-              label: AppLocales.atom.reminderTitleLabel.tr,
-              hint: AppLocales.atom.reminderTitleLabel.tr,
-              controller: _titleController,
-              textCapitalization: TextCapitalization.sentences,
-            ),
-            SizedBox(height: Design.spacing.md),
-            Text(
-              AppLocales.atom.reminderTimeLabel.tr,
-              style: context.typo.labelMedium.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-            SizedBox(height: Design.spacing.xs),
-            AppNeumoPressable(
-              onTap: _saving ? null : _pickDateTime,
-              soft: true,
-              radius: Design.spacing.radiusMedium,
-              padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.md,
-                vertical: Design.spacing.md,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Design.icons.calendar,
-                    size: Design.spacing.iconSmall,
-                    color: colors.primary,
-                  ),
-                  SizedBox(width: Design.spacing.sm),
-                  Expanded(
-                    child: Text(
-                      _dueLocal != null
-                          ? _formatLocal(_dueLocal!)
-                          : AppLocales.calendar.updateDateTime.tr,
-                      style: context.typo.bodyMedium,
-                    ),
-                  ),
-                  Icon(
-                    Design.icons.edit,
-                    size: Design.spacing.iconSmall,
-                    color: colors.textMuted,
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: Design.spacing.lg),
-            Row(
-              children: [
-                AppButton(
-                  type: EButtonType.text,
-                  color: colors.error,
-                  text: AppLocales.atom.dismissReminder.tr,
-                  onPressed: _saving || id.isEmpty
-                      ? null
-                      : () async {
-                          setState(() => _saving = true);
-                          await widget.controller.dismissReminder(id);
-                          if (mounted) Get.back<void>();
-                        },
-                ),
-                const Spacer(),
-                AppButton(
-                  type: EButtonType.primary,
-                  text: AppLocales.common.save.tr,
-                  onPressed: _saving || id.isEmpty
-                      ? null
-                      : () async {
-                          setState(() => _saving = true);
-                          final ok = await widget.controller.editReminder(
-                            reminderId: id,
-                            title: _titleController.text,
-                            dueAtLocal: _dueLocal,
-                          );
-                          if (mounted) {
-                            if (ok) {
-                              Get.back<void>();
-                            } else {
-                              setState(() => _saving = false);
-                            }
-                          }
-                        },
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

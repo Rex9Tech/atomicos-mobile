@@ -15,6 +15,7 @@ class AtomKeys {
   static const participantsCount = 'participants_count';
   static const summaryBlocks = 'summary_blocks';
   static const transcriptSegments = 'transcript_segments';
+  static const entities = 'entities';
   static const note = 'note';
   static const roomId = 'room_id';
   static const recordingStatus = 'recording_status';

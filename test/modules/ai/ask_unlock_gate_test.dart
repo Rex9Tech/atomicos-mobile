@@ -82,4 +82,38 @@ void main() {
       });
     },
   );
+
+  testWidgets(
+    'askWithNeuronPicker opens global Ask directly without blocking on neuron picker when workspace has atoms',
+    (tester) async {
+      dynamic capturedArgs;
+      Get.find<CategoryService>().categories.assignAll(const [
+        CategoryModel(id: 'cat-1', name: 'Engineering', atomsCount: 3),
+      ]);
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          translations: AppTranslations(),
+          locale: const Locale('en', 'US'),
+          theme: Design.theme.light,
+          home: const Scaffold(body: SizedBox()),
+          getPages: [
+            GetPage(
+              name: AppRoutes.ai,
+              page: () {
+                capturedArgs = Get.arguments;
+                return const Scaffold(body: SizedBox());
+              },
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await askWithNeuronPicker();
+      await tester.pumpAndSettle();
+
+      expect(capturedArgs, {'mode': 'ask'});
+    },
+  );
 }

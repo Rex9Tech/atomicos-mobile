@@ -40,6 +40,11 @@ class AiController extends GetxController {
 
   final RxBool isProcessing = false.obs;
   final RxBool isWorkspaceEmptyLocked = false.obs;
+  final RxList<AiPresetModel> slashPresets = <AiPresetModel>[
+    ...AiPresetModel.fallbackDefaults,
+  ].obs;
+  final RxBool forceShowSlashPalette = false.obs;
+  bool _pendingAutoSend = false;
   final RxnString activeTtsMessageId = RxnString();
   final RxBool isTtsLoading = false.obs;
   final RxString entryMode = 'auto'.obs;
@@ -142,6 +147,10 @@ class AiController extends GetxController {
     final entryRoomId = args is Map ? args['room_id']?.toString() ?? '' : '';
     final entryInitialPrompt =
         args is Map ? args['initial_prompt']?.toString().trim() ?? '' : '';
+    final entryAutoSend = args is Map && args['auto_send'] == true;
+    _pendingAutoSend = entryAutoSend && entryInitialPrompt.isNotEmpty;
+
+    unawaited(_loadSlashPresets());
 
     if (_shouldLockAskEntry(
       entryAtomId: entryAtomId,
@@ -164,11 +173,16 @@ class AiController extends GetxController {
       askDraft.value = entryInitialPrompt;
     }
 
-    // An ask routed through the neuron picker carries BOTH an atom and the
-    // chosen molecule: the molecule room switch clears a stray atom context,
-    // so the two entries must run as one ordered path instead of racing.
     final combinedAsk = entryAtomId.isNotEmpty && entryMoleculeId.isNotEmpty;
-    if (combinedAsk) {
+    if (_pendingAutoSend) {
+      unawaited(
+        _bootstrapAutoSend(
+          atomId: entryAtomId,
+          moleculeId: entryMoleculeId,
+          moleculeName: entryMoleculeName,
+        ),
+      );
+    } else if (combinedAsk) {
       unawaited(
         _openMoleculeAskWithAtom(
           entryMoleculeId,
@@ -246,7 +260,92 @@ class AiController extends GetxController {
     super.onReady();
     if (isWorkspaceEmptyLocked.value) return;
     loadRooms();
-    loadHistory();
+    if (!_pendingAutoSend) {
+      loadHistory();
+    }
+  }
+
+  Future<void> _loadSlashPresets() async {
+    final loaded = await _ai.getPresets();
+    if (!isClosed && loaded.isNotEmpty) {
+      slashPresets.assignAll(loaded);
+    }
+  }
+
+  Future<void> _bootstrapAutoSend({
+    required String atomId,
+    required String moleculeId,
+    String? moleculeName,
+  }) async {
+    if (atomId.isNotEmpty) {
+      await _attachAtomContext(atomId);
+    }
+    if (moleculeId.isNotEmpty) {
+      await _openMoleculeAsk(
+        moleculeId,
+        moleculeName,
+        keepAtomContext: atomId.isNotEmpty,
+      );
+    }
+    if (!isClosed) {
+      handleSend();
+    }
+  }
+
+  bool get showSlashPalette {
+    if (forceShowSlashPalette.value) return true;
+    final trimmedLeft = askDraft.value.trimLeft();
+    return trimmedLeft.startsWith('/') && !trimmedLeft.contains(RegExp(r'\s'));
+  }
+
+  List<AiPresetModel> get filteredSlashPresets {
+    final trimmedLeft = askDraft.value.trimLeft();
+    if (!trimmedLeft.startsWith('/') || trimmedLeft.contains(RegExp(r'\s'))) {
+      return slashPresets;
+    }
+    final query = trimmedLeft.substring(1).toLowerCase();
+    if (query.isEmpty) return slashPresets;
+    return slashPresets
+        .where(
+          (p) =>
+              p.command.toLowerCase().contains(query) ||
+              p.name.toLowerCase().contains(query) ||
+              p.description.toLowerCase().contains(query),
+        )
+        .toList(growable: false);
+  }
+
+  void toggleSlashPalette() {
+    forceShowSlashPalette.value = !forceShowSlashPalette.value;
+  }
+
+  void closeSlashPalette() {
+    forceShowSlashPalette.value = false;
+  }
+
+  void selectSlashPreset(AiPresetModel preset) {
+    forceShowSlashPalette.value = false;
+    final current = textController.text;
+    final trimmedLeft = current.trimLeft();
+    String nextText;
+
+    if (trimmedLeft.startsWith('/')) {
+      final firstSpace = trimmedLeft.indexOf(RegExp(r'\s'));
+      final tail = firstSpace == -1
+          ? ''
+          : trimmedLeft.substring(firstSpace).trimLeft();
+      nextText = tail.isEmpty ? '${preset.command} ' : '${preset.command} $tail';
+    } else if (current.trim().isEmpty) {
+      nextText = '${preset.command} ';
+    } else {
+      nextText = '${preset.command} ${current.trimLeft()}';
+    }
+
+    askDraft.value = nextText;
+    textController.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: nextText.length),
+    );
   }
 
   @override
@@ -390,12 +489,13 @@ class AiController extends GetxController {
     _startProcessingWatchdog();
 
     try {
+      final isSlashCommand = clean.startsWith('/');
       final context = await _composeContext();
       final response = await _ai.chat(
         AiChatRequest(
           message: clean,
           roomId: currentRoomId.value,
-          systemPrompt: _markdownSystemPrompt,
+          systemPrompt: isSlashCommand ? null : _markdownSystemPrompt,
           context: context.isEmpty ? null : context,
           atomId: contextAtom.value?.id,
           atomTitle: contextAtom.value?.title,
@@ -1152,6 +1252,10 @@ class AiController extends GetxController {
 
   void updateAskDraft(String value) {
     askDraft.value = value;
+    final trimmedLeft = value.trimLeft();
+    if (trimmedLeft.startsWith('/') && trimmedLeft.contains(RegExp(r'\s'))) {
+      forceShowSlashPalette.value = false;
+    }
   }
 
   void selectAskSearchResult(String source, {String? suggestedPrompt}) {

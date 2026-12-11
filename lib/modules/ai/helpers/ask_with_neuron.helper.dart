@@ -72,6 +72,7 @@ Future<void> askWithNeuronPicker({
   String? atomId,
   String? atomTitle,
   String? initialPrompt,
+  bool autoSend = false,
 }) async {
   if (!requireOnline()) return;
   final trimmedPrompt = initialPrompt?.trim();
@@ -84,36 +85,14 @@ Future<void> askWithNeuronPicker({
     return;
   }
 
-  if (hasInlineContext &&
-      Get.isRegistered<CategoryService>() &&
-      Get.find<CategoryService>().categories.isEmpty) {
-    AppRoutes.toAi(
-      mode: 'ask',
-      atomId: atomId,
-      atomTitle: atomTitle,
-      initialPrompt: trimmedPrompt,
-    );
-    return;
-  }
-
-  final molecule = await showMoleculePickerForAsk(
-    title: AppLocales.category.selectTitle.tr,
-    subtitle: AppLocales.ai.askNeuronSub.tr,
-  );
-  // No neuron chosen - no ask: the choice is the point of the popup.
-  if (molecule == null) return;
-
-  if (!hasInlineContext && molecule.atomsCount == 0) {
-    await showAskUnlockSheet(neuronName: molecule.name);
-    return;
-  }
-
+  // Zero-friction CEO entry: search globally across ALL user atoms by default
+  // without forcing a neuron folder choice upfront. Users can optionally filter
+  // to a specific neuron inside the Ask AtomicOS workspace.
   AppRoutes.toAi(
     mode: 'ask',
     atomId: atomId,
     atomTitle: atomTitle,
-    moleculeId: molecule.id,
-    moleculeName: molecule.name,
     initialPrompt: trimmedPrompt,
+    autoSend: autoSend,
   );
 }

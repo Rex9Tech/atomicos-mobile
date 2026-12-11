@@ -51,4 +51,9 @@ class AiKeys {
   static const operationType = 'operation_type';
   static const link = 'link';
   static const insufficientCredits = 'insufficient_credits';
+  static const profileKey = 'profile_key';
+  static const presets = 'presets';
+  static const command = 'command';
+  static const description = 'description';
+  static const key = 'key';
 }

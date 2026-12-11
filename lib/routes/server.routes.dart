@@ -76,6 +76,7 @@ class ServerRoutes {
   // AI
   static String get aiChat => api('/ai/chat');
   static String get aiHistory => api('/ai/history');
+  static String get aiPresets => api('/ai/presets');
   static String get aiClear => api('/ai/clear');
   static String get aiRename => api('/ai/rename');
   static String get aiRooms => api('/ai/rooms');
@@ -98,6 +99,7 @@ class ServerRoutes {
   static String atomSpeakerSuggestions(String id) =>
       api('/atoms/$id/speaker-suggestions');
   static String get atomRecap => api('/atoms/recap');
+  static String get atomReminders => api('/atoms/reminders');
   static String get atomPrepBrief => api('/atoms/prep-brief');
   static String atomRemindersConfirm(String atomId) =>
       api('/atoms/$atomId/reminders/confirm');

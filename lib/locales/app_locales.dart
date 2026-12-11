@@ -473,6 +473,15 @@ class _AiLocales {
   final unlockSub = 'ai.unlock_sub';
   final unlockNeuronTitle = 'ai.unlock_neuron_title';
   final unlockNeuronSub = 'ai.unlock_neuron_sub';
+  final slashPresetsTitle = 'ai.slash_presets_title';
+  final slashPresetsHint = 'ai.slash_presets_hint';
+  final focusNeuronSub = 'ai.focus_neuron_sub';
+  final globalAskSub = 'ai.global_ask_sub';
+  final askAboutAtomHint = 'ai.ask_about_atom_hint';
+  final chipWhatMissed = 'ai.chip_what_missed';
+  final chipDecisions = 'ai.chip_decisions';
+  final chipRisksNext = 'ai.chip_risks_next';
+  final recapPersonPrompt = 'ai.recap_person_prompt';
 }
 
 class _PaymentLocales {
@@ -767,6 +776,8 @@ class _AtomLocales {
   final shareMessage = 'atom.share_message';
   final revokeShareConfirmTitle = 'atom.revoke_share_confirm_title';
   final revokeShareConfirmMsg = 'atom.revoke_share_confirm_msg';
+  final shareAction = 'atom.share_action';
+  final followUpAction = 'atom.follow_up_action';
 }
 
 class _CalendarLocales {
@@ -1010,6 +1021,24 @@ class _HomeLocales {
   final prepOpenActions = 'home.prep_open_actions';
   final prepRelatedNotes = 'home.prep_related_notes';
   final viewRecap = 'home.view_recap';
+  final timelineTab = 'home.timeline_tab';
+  final peopleTab = 'home.people_tab';
+  final remindersTab = 'home.reminders_tab';
+  final showAllDates = 'home.show_all_dates';
+  final jumpToDate = 'home.jump_to_date';
+  final noMeetingsOnDateTitle = 'home.no_meetings_on_date_title';
+  final noMeetingsOnDateSub = 'home.no_meetings_on_date_sub';
+  final noPeopleTitle = 'home.no_people_title';
+  final noPeopleSub = 'home.no_people_sub';
+  final meetingsWithCount = 'home.meetings_with_count';
+  final meetingsWithOne = 'home.meetings_with_one';
+  final recapWithAi = 'home.recap_with_ai';
+  final remindersActive = 'home.reminders_active';
+  final remindersCompleted = 'home.reminders_completed';
+  final noRemindersTitle = 'home.no_reminders_title';
+  final noRemindersSub = 'home.no_reminders_sub';
+  final overdue = 'home.overdue';
+  final noDueTime = 'home.no_due_time';
 
 }
 class _MediaLocales {

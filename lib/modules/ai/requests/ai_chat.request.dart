@@ -14,6 +14,7 @@ class AiChatRequest {
   /// along so the completion notification can name it.
   final String? atomId;
   final String? atomTitle;
+  final String? profileKey;
 
   const AiChatRequest({
     required this.message,
@@ -22,6 +23,7 @@ class AiChatRequest {
     this.context,
     this.atomId,
     this.atomTitle,
+    this.profileKey,
   });
 
   Map<String, dynamic> toJson() => {
@@ -33,5 +35,7 @@ class AiChatRequest {
     if (atomId != null && atomId!.isNotEmpty) AtomKeys.atomId: atomId,
     if (atomTitle != null && atomTitle!.isNotEmpty)
       AtomKeys.atomTitle: atomTitle,
+    if (profileKey != null && profileKey!.isNotEmpty)
+      AiKeys.profileKey: profileKey,
   };
 }

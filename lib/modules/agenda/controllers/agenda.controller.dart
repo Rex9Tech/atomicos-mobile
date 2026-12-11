@@ -1,32 +1,217 @@
 // lib/modules/agenda/controllers/agenda.controller.dart
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
-import 'package:atomicos_mobile/locales/locales.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
 import '../../home/data/models/models.dart';
 import '../../home/services/home.service.dart';
+import '../../home/widgets/meetings_block.dart';
 
-/// Full meetings agenda: day-grouped upcoming events (Device Calendar) and
-/// recorded meeting atoms (the app's own atoms).
+class PersonMeetingsGroup {
+  const PersonMeetingsGroup({
+    required this.name,
+    required this.normalizedKey,
+    required this.meetings,
+    this.lastMetAt,
+  });
+
+  final String name;
+  final String normalizedKey;
+  final List<AtomModel> meetings;
+  final DateTime? lastMetAt;
+}
+
+/// Full meetings & knowledge agenda: Calendar Timeline | People | Reminders.
 class AgendaController extends GetxController {
   late final HomeService _home;
 
+  final RxString activeTab = 'timeline'.obs; // 'timeline' | 'people' | 'reminders'
   final RxString mode = 'upcoming'.obs;
   final RxList<Map<String, dynamic>> upcoming = <Map<String, dynamic>>[].obs;
   final RxList<AtomModel> previous = <AtomModel>[].obs;
   final RxBool calendarConnected = false.obs;
   final RxBool isLoading = false.obs;
 
+  // Calendar timeline filter
+  final Rx<DateTime> focusedWeekStart = _mondayOf(DateTime.now()).obs;
+  final Rxn<DateTime> selectedDate = Rxn<DateTime>();
+
+  // People lens
+  final RxnString expandedPerson = RxnString();
+
+  // Centralized reminders lens
+  final RxList<Map<String, dynamic>> reminders = <Map<String, dynamic>>[].obs;
+  final RxBool isLoadingReminders = false.obs;
+  final RxBool showCompletedReminders = false.obs;
+  final RxnString togglingReminderKey = RxnString();
+
+  static DateTime _mondayOf(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    return day.subtract(Duration(days: day.weekday - 1));
+  }
+
+  static String dateKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
   @override
   void onInit() {
     super.onInit();
     _home = Get.find<HomeService>();
+    final args = Get.arguments;
+    if (args is Map && args['tab'] != null) {
+      final rawTab = args['tab'].toString();
+      if (rawTab == 'timeline' || rawTab == 'people' || rawTab == 'reminders') {
+        activeTab.value = rawTab;
+      }
+    }
     load();
   }
 
+  void setActiveTab(String value) {
+    activeTab.value = value;
+  }
+
   void setMode(String value) => mode.value = value;
+
+  void selectDate(DateTime? date) {
+    if (date == null) {
+      selectedDate.value = null;
+      return;
+    }
+    final normalized = DateTime(date.year, date.month, date.day);
+    final current = selectedDate.value;
+    if (current != null && dateKey(current) == dateKey(normalized)) {
+      selectedDate.value = null;
+    } else {
+      selectedDate.value = normalized;
+    }
+  }
+
+  void jumpToDate(DateTime date) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    focusedWeekStart.value = _mondayOf(normalized);
+    selectedDate.value = normalized;
+    activeTab.value = 'timeline';
+  }
+
+  void shiftWeek(int deltaWeeks) {
+    focusedWeekStart.value = focusedWeekStart.value.add(
+      Duration(days: deltaWeeks * 7),
+    );
+  }
+
+  void goToTodayWeek() {
+    final now = DateTime.now();
+    focusedWeekStart.value = _mondayOf(now);
+    selectedDate.value = DateTime(now.year, now.month, now.day);
+  }
+
+  Set<String> get activeDateKeys {
+    final keys = <String>{};
+    for (final event in upcoming) {
+      final dt = parseMeetingTime(event['start']);
+      if (dt != null) keys.add(dateKey(dt));
+    }
+    for (final atom in previous) {
+      final dt =
+          parseMeetingTime(atom.meetingStartedAt) ??
+          DateTime.tryParse(atom.createdAt)?.toLocal();
+      if (dt != null) keys.add(dateKey(dt));
+    }
+    return keys;
+  }
+
+  List<Map<String, dynamic>> get filteredUpcoming {
+    final target = selectedDate.value;
+    if (target == null) return upcoming;
+    final key = dateKey(target);
+    return upcoming
+        .where((event) {
+          final dt = parseMeetingTime(event['start']);
+          return dt != null && dateKey(dt) == key;
+        })
+        .toList(growable: false);
+  }
+
+  List<AtomModel> get filteredPrevious {
+    final target = selectedDate.value;
+    if (target == null) return previous;
+    final key = dateKey(target);
+    return previous
+        .where((atom) {
+          final dt =
+              parseMeetingTime(atom.meetingStartedAt) ??
+              DateTime.tryParse(atom.createdAt)?.toLocal();
+          return dt != null && dateKey(dt) == key;
+        })
+        .toList(growable: false);
+  }
+
+  List<PersonMeetingsGroup> get peopleGroups {
+    final byKey = <String, List<AtomModel>>{};
+    final displayNames = <String, String>{};
+
+    for (final atom in previous) {
+      for (final rawName in atom.peopleNames) {
+        final key = rawName.toLowerCase();
+        displayNames.putIfAbsent(key, () => rawName);
+        final bucket = byKey.putIfAbsent(key, () => <AtomModel>[]);
+        if (!bucket.any((existing) => existing.id == atom.id)) {
+          bucket.add(atom);
+        }
+      }
+    }
+
+    final groups = <PersonMeetingsGroup>[];
+    byKey.forEach((key, atoms) {
+      DateTime? latest;
+      for (final atom in atoms) {
+        final dt =
+            parseMeetingTime(atom.meetingStartedAt) ??
+            DateTime.tryParse(atom.createdAt)?.toLocal();
+        if (dt != null && (latest == null || dt.isAfter(latest))) {
+          latest = dt;
+        }
+      }
+      groups.add(
+        PersonMeetingsGroup(
+          name: displayNames[key] ?? key,
+          normalizedKey: key,
+          meetings: atoms,
+          lastMetAt: latest,
+        ),
+      );
+    });
+
+    groups.sort((a, b) {
+      final countCmp = b.meetings.length.compareTo(a.meetings.length);
+      if (countCmp != 0) return countCmp;
+      final aMs = a.lastMetAt?.millisecondsSinceEpoch ?? 0;
+      final bMs = b.lastMetAt?.millisecondsSinceEpoch ?? 0;
+      return bMs.compareTo(aMs);
+    });
+    return groups;
+  }
+
+  void togglePersonExpanded(String key) {
+    expandedPerson.value = expandedPerson.value == key ? null : key;
+  }
+
+  int get activeRemindersCount =>
+      reminders.where((r) => r[AtomKeys.completed] != true).length;
+
+  int get completedRemindersCount =>
+      reminders.where((r) => r[AtomKeys.completed] == true).length;
+
+  List<Map<String, dynamic>> get visibleReminders {
+    final wantCompleted = showCompletedReminders.value;
+    return reminders
+        .where((r) => (r[AtomKeys.completed] == true) == wantCompleted)
+        .toList(growable: false);
+  }
 
   Future<void> connectDeviceCalendar() async {
     if (!Get.isRegistered<DeviceCalendarService>()) return;
@@ -46,9 +231,144 @@ class AgendaController extends GetxController {
   Future<void> load() async {
     isLoading.value = true;
     try {
-      await Future.wait([_loadPrevious(), _loadUpcoming()]);
+      await Future.wait([
+        _loadPrevious(),
+        _loadUpcoming(),
+        loadReminders(),
+      ]);
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  Future<void> loadReminders() async {
+    isLoadingReminders.value = true;
+    try {
+      final result = await _home.getReminders(status: 'confirmed');
+      if (result.success && result.data != null) {
+        reminders.assignAll(result.data!);
+      }
+    } catch (error) {
+      debugPrint('⏰ [AgendaController] loadReminders error: $error');
+    } finally {
+      isLoadingReminders.value = false;
+    }
+  }
+
+  Future<void> toggleReminder(
+    String atomId,
+    String reminderId,
+    bool completed,
+  ) async {
+    final opKey = '$atomId:$reminderId';
+    if (togglingReminderKey.value != null) return;
+    final idx = reminders.indexWhere(
+      (r) =>
+          r[AtomKeys.atomId]?.toString() == atomId &&
+          r[ApiKeys.id]?.toString() == reminderId,
+    );
+    if (idx < 0) return;
+
+    final previousItem = Map<String, dynamic>.from(reminders[idx]);
+    // In-place optimistic mutation per Client Law M10.
+    reminders[idx] = {...previousItem, AtomKeys.completed: completed};
+    togglingReminderKey.value = opKey;
+
+    try {
+      final result = await _home.toggleReminder(
+        atomId: atomId,
+        reminderId: reminderId,
+        completed: completed,
+      );
+      if (!result.success) {
+        reminders[idx] = previousItem;
+        AppSnackbar.error(
+          result.message.isNotEmpty
+              ? result.message
+              : AppLocales.user.updateFailed.tr,
+        );
+      }
+    } catch (_) {
+      reminders[idx] = previousItem;
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    } finally {
+      togglingReminderKey.value = null;
+    }
+  }
+
+  Future<bool> editReminder({
+    required String atomId,
+    required String reminderId,
+    required String title,
+    DateTime? dueAtLocal,
+  }) async {
+    final cleanTitle = title.trim();
+    if (atomId.isEmpty || reminderId.isEmpty || cleanTitle.isEmpty) {
+      return false;
+    }
+    final dueUtc = dueAtLocal != null ? AppDateTime.toUtcIso(dueAtLocal) : null;
+
+    try {
+      final result = await _home.updateReminder(
+        atomId: atomId,
+        reminderId: reminderId,
+        status: AtomReminderStatuses.confirmed,
+        title: cleanTitle,
+        dueAtUtc: dueUtc,
+      );
+      if (result.success) {
+        final idx = reminders.indexWhere(
+          (r) =>
+              r[AtomKeys.atomId]?.toString() == atomId &&
+              r[ApiKeys.id]?.toString() == reminderId,
+        );
+        if (idx >= 0) {
+          reminders[idx] = {
+            ...reminders[idx],
+            AtomKeys.title: cleanTitle,
+            AtomKeys.dueAt: ?dueUtc,
+          };
+        }
+        AppSnackbar.success(AppLocales.atom.remindersConfirmed.tr);
+        return true;
+      }
+      AppSnackbar.error(
+        result.message.isNotEmpty
+            ? result.message
+            : AppLocales.user.updateFailed.tr,
+      );
+    } catch (_) {
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
+    }
+    return false;
+  }
+
+  Future<void> dismissReminder(String atomId, String reminderId) async {
+    if (atomId.isEmpty || reminderId.isEmpty) return;
+
+    try {
+      final result = await _home.updateReminder(
+        atomId: atomId,
+        reminderId: reminderId,
+        status: AtomReminderStatuses.dismissed,
+      );
+      if (result.success) {
+        // In-place removal per Client Law M10.
+        reminders.removeWhere(
+          (r) =>
+              r[AtomKeys.atomId]?.toString() == atomId &&
+              r[ApiKeys.id]?.toString() == reminderId,
+        );
+        AppSnackbar.success(AppLocales.atom.remindersDismissed.tr);
+      } else {
+        AppSnackbar.error(
+          result.message.isNotEmpty
+              ? result.message
+              : AppLocales.user.updateFailed.tr,
+        );
+      }
+    } catch (_) {
+      AppSnackbar.error(AppLocales.user.updateFailed.tr);
     }
   }
 
@@ -56,7 +376,7 @@ class AgendaController extends GetxController {
     try {
       final result = await _home.getAtoms(
         page: 1,
-        limit: 30,
+        limit: 50,
         source: 'meeting',
       );
       if (result.success) previous.assignAll(result.records);

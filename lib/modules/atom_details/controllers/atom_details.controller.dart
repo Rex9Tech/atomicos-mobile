@@ -9,6 +9,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
 import '../../ai/services/recording.service.dart';
@@ -45,9 +46,16 @@ class AtomDetailsController extends GetxController {
   // ===== Recording playback (the atom's source audio) =====
   final RxBool isPlaying = false.obs;
   final Rx<Duration> position = Duration.zero.obs;
+  final Rx<Duration> bufferedPosition = Duration.zero.obs;
   final Rx<Duration> duration = Duration.zero.obs;
+  final RxBool isAudioBuffering = false.obs;
+  final RxnDouble scrubbingMs = RxnDouble();
   final RxDouble playbackSpeed = 1.0.obs;
   final RxnString audioUrl = RxnString();
+
+  // ===== Inline Ask composer =====
+  final TextEditingController inlineAskController = TextEditingController();
+  final RxString inlineAskDraft = ''.obs;
 
   static const List<double> _speedSteps = [1.0, 1.25, 1.5, 2.0];
 
@@ -237,6 +245,14 @@ class AtomDetailsController extends GetxController {
 
     _player.playingStream.listen((value) => isPlaying.value = value);
     _player.positionStream.listen((value) => position.value = value);
+    _player.bufferedPositionStream.listen(
+      (value) => bufferedPosition.value = value,
+    );
+    _player.processingStateStream.listen((state) {
+      isAudioBuffering.value =
+          state == ProcessingState.loading ||
+          state == ProcessingState.buffering;
+    });
     _player.durationStream.listen(
       (value) => duration.value = value ?? Duration.zero,
     );
@@ -279,6 +295,7 @@ class AtomDetailsController extends GetxController {
     _player.dispose();
     noteController.dispose();
     transcriptSearchController.dispose();
+    inlineAskController.dispose();
     super.onClose();
   }
 
@@ -841,7 +858,20 @@ class AtomDetailsController extends GetxController {
     await _player.seek(target);
   }
 
-  /// Seeks directly to [target] when the user drags the audio scrubber.
+  void beginScrub(double ms) {
+    scrubbingMs.value = ms;
+  }
+
+  void updateScrub(double ms) {
+    scrubbingMs.value = ms;
+  }
+
+  Future<void> endScrub(double ms) async {
+    await seekTo(Duration(milliseconds: ms.round()));
+    scrubbingMs.value = null;
+  }
+
+  /// Seeks directly to [target] when the user releases the audio scrubber.
   Future<void> seekTo(Duration target) async {
     final url = audioUrl.value;
     if (url == null || url.isEmpty) return;
@@ -857,6 +887,50 @@ class AtomDetailsController extends GetxController {
     } catch (error) {
       debugPrint('⏩ [AtomDetailsController] seek error: $error');
     }
+  }
+
+  void updateInlineAskDraft(String value) {
+    inlineAskDraft.value = value;
+  }
+
+  void appendInlineAskSuggestion(String suggestion) {
+    final clean = suggestion.trim();
+    if (clean.isEmpty) return;
+    final current = inlineAskController.text.trim();
+    String next;
+    if (current.isEmpty) {
+      next = clean;
+    } else if (current.toLowerCase().contains(clean.toLowerCase())) {
+      return;
+    } else if (clean.startsWith('/')) {
+      next = '$clean $current';
+    } else {
+      next = '$current\n$clean';
+    }
+
+    inlineAskDraft.value = next;
+    inlineAskController.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
+  void submitInlineAsk() {
+    if (!requireOnline()) return;
+    final current = atom.value;
+    final prompt = inlineAskController.text.trim();
+    if (current == null || prompt.isEmpty) return;
+
+    inlineAskController.clear();
+    inlineAskDraft.value = '';
+
+    AppRoutes.toAi(
+      mode: 'ask',
+      atomId: current.id,
+      atomTitle: current.title,
+      initialPrompt: prompt,
+      autoSend: true,
+    );
   }
 
   /// Cycles playback speed through 1x → 1.25x → 1.5x → 2x → 1x.

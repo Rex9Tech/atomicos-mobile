@@ -311,14 +311,15 @@ class _QuickActionTile extends StatelessWidget {
 
     return AppNeumoPressable(
       onTap: onTap,
-      radius: Design.spacing.radiusMedium,
+      height: 54,
+      radius: Design.spacing.radiusLarge,
       padding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.md,
+        horizontal: Design.spacing.lg,
         vertical: Design.spacing.md,
       ),
       child: Row(
         children: [
-          Icon(icon, size: Design.spacing.iconSmall, color: tint),
+          Icon(icon, size: 20, color: tint),
           SizedBox(width: Design.spacing.md),
           Expanded(
             child: Text(
@@ -328,6 +329,11 @@ class _QuickActionTile extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+          ),
+          Icon(
+            Design.icons.rightArrow,
+            size: Design.spacing.iconSmall,
+            color: tint.withValues(alpha: 0.55),
           ),
         ],
       ),

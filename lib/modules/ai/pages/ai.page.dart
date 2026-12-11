@@ -1068,195 +1068,237 @@ class _AiPageState extends State<AiPage> {
           final hasContent =
               controller.askDraft.value.trim().isNotEmpty ||
               (controller.attachmentName.value?.isNotEmpty ?? false);
+          final presets = controller.filteredSlashPresets;
+          final showPalette =
+              controller.showSlashPalette && presets.isNotEmpty;
 
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            decoration: BoxDecoration(
-              color: colors.neumo,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: hasContent
-                    ? colors.primary.withValues(alpha: 0.32)
-                    : colors.border.withValues(alpha: 0.35),
-                width: 1,
-              ),
-              boxShadow: colors.neumoShadow,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Obx(() {
-                  final atom = controller.contextAtom.value;
-                  final molecule = controller.contextMolecule.value;
-                  final attachment = controller.attachmentName.value;
-                  final hasContext =
-                      molecule != null ||
-                      atom != null ||
-                      (attachment != null && attachment.isNotEmpty);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showPalette) ...[
+                _SlashPresetPalette(
+                  presets: presets,
+                  onSelect: controller.selectSlashPreset,
+                  onClose: controller.closeSlashPalette,
+                ),
+                const SizedBox(height: 8),
+              ],
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                decoration: BoxDecoration(
+                  color: colors.neumo,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: hasContent
+                        ? colors.primary.withValues(alpha: 0.32)
+                        : colors.border.withValues(alpha: 0.35),
+                    width: 1,
+                  ),
+                  boxShadow: colors.neumoShadow,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Obx(() {
+                      final atom = controller.contextAtom.value;
+                      final molecule = controller.contextMolecule.value;
+                      final attachment = controller.attachmentName.value;
+                      final hasContext =
+                          molecule != null ||
+                          atom != null ||
+                          (attachment != null && attachment.isNotEmpty);
 
-                  if (!hasContext) return const SizedBox.shrink();
+                      if (!hasContext) return const SizedBox.shrink();
 
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                    child: Row(
-                      children: [
-                        if (molecule != null) ...[
-                          _ComposerChip(
-                            icon: Design.icons.molecule,
-                            label: molecule.name,
-                            onRemove: controller.clearContextMolecule,
-                          ),
-                          if (atom != null ||
-                              (attachment != null && attachment.isNotEmpty))
-                            const SizedBox(width: 6),
-                        ],
-                        if (atom != null) ...[
-                          _ComposerChip(
-                            icon: Design.icons.atomAdd,
-                            label: atom.title,
-                            onRemove: controller.clearContextAtom,
-                          ),
-                          if (attachment != null && attachment.isNotEmpty)
-                            const SizedBox(width: 6),
-                        ],
-                        if (attachment != null && attachment.isNotEmpty)
-                          _ComposerChip(
-                            icon: Design.icons.attachment,
-                            label: attachment,
-                            onRemove: controller.clearAskAttachment,
-                          ),
-                      ],
-                    ),
-                  );
-                }),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      AppNeumoPressable(
-                        onTap: _showAttachSheet,
-                        circle: true,
-                        soft: true,
-                        width: 38,
-                        height: 38,
-                        padding: EdgeInsets.zero,
-                        child: Icon(
-                          Design.icons.add,
-                          size: 18,
-                          color: colors.textSecondary,
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                        child: Row(
+                          children: [
+                            if (molecule != null) ...[
+                              _ComposerChip(
+                                icon: Design.icons.molecule,
+                                label: molecule.name,
+                                onRemove: controller.clearContextMolecule,
+                              ),
+                              if (atom != null ||
+                                  (attachment != null && attachment.isNotEmpty))
+                                const SizedBox(width: 6),
+                            ],
+                            if (atom != null) ...[
+                              _ComposerChip(
+                                icon: Design.icons.atomAdd,
+                                label: atom.title,
+                                onRemove: controller.clearContextAtom,
+                              ),
+                              if (attachment != null && attachment.isNotEmpty)
+                                const SizedBox(width: 6),
+                            ],
+                            if (attachment != null && attachment.isNotEmpty)
+                              _ComposerChip(
+                                icon: Design.icons.attachment,
+                                label: attachment,
+                                onRemove: controller.clearAskAttachment,
+                              ),
+                          ],
                         ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 8,
-                          ),
-                          child: TextField(
-                            controller: controller.textController,
-                            onChanged: controller.updateAskDraft,
-                            onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                            textCapitalization: TextCapitalization.sentences,
-                            cursorColor: colors.primary,
-                            minLines: 1,
-                            maxLines: 5,
-                            style: context.typo.bodyMedium.copyWith(
-                              color: colors.textPrimary,
-                              height: 1.4,
-                            ),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              isCollapsed: true,
-                              filled: true,
-                              fillColor: Colors.transparent,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              hintText: AppLocales.ai.composerHint.tr,
-                              hintStyle: context.typo.bodyMedium.copyWith(
-                                color: colors.textMuted,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Obx(() {
-                        final busy = controller.isProcessing.value;
-                        final ready =
-                            controller.askDraft.value.trim().isNotEmpty ||
-                            (controller.attachmentName.value?.isNotEmpty ??
-                                false);
-
-                        if (busy) {
-                          return AppNeumoPressable(
-                            onTap: controller.stopProcessing,
-                            circle: true,
-                            soft: true,
-                            width: 38,
-                            height: 38,
-                            padding: const EdgeInsets.all(3),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: colors.error.withValues(alpha: 0.14),
-                                border: Border.all(
-                                  color: colors.error.withValues(alpha: 0.32),
-                                ),
-                              ),
-                              child: Icon(
-                                Design.icons.stop,
-                                size: 15,
-                                color: colors.error,
-                              ),
-                            ),
-                          );
-                        }
-
-                        if (!ready) {
-                          return AppNeumoSurface(
+                      );
+                    }),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          AppNeumoPressable(
+                            onTap: _showAttachSheet,
                             circle: true,
                             soft: true,
                             width: 38,
                             height: 38,
                             padding: EdgeInsets.zero,
                             child: Icon(
-                              Design.icons.arrowUp,
-                              size: 16,
-                              color: colors.textMuted,
-                            ),
-                          );
-                        }
-
-                        return GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            controller.handleSend();
-                          },
-                          child: Container(
-                            height: 38,
-                            width: 38,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: colors.neumoPrimaryGradient(),
-                              boxShadow: colors.neumoPrimaryShadowSoft,
-                            ),
-                            child: Icon(
-                              Design.icons.arrowUp,
-                              size: 17,
-                              color: colors.onPrimary,
+                              Design.icons.add,
+                              size: 18,
+                              color: colors.textSecondary,
                             ),
                           ),
-                        );
-                      }),
-                    ],
-                  ),
+                          const SizedBox(width: 4),
+                          AppNeumoPressable(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              controller.toggleSlashPalette();
+                            },
+                            circle: true,
+                            soft: true,
+                            width: 38,
+                            height: 38,
+                            padding: EdgeInsets.zero,
+                            color: controller.showSlashPalette
+                                ? colors.neumoTinted
+                                : null,
+                            child: Text(
+                              '/',
+                              style: context.typo.labelLarge.copyWith(
+                                color: controller.showSlashPalette
+                                    ? colors.primary
+                                    : colors.textSecondary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
+                              child: TextField(
+                                controller: controller.textController,
+                                onChanged: controller.updateAskDraft,
+                                onTapOutside: (_) =>
+                                    FocusScope.of(context).unfocus(),
+                                textCapitalization: TextCapitalization.sentences,
+                                cursorColor: colors.primary,
+                                minLines: 1,
+                                maxLines: 5,
+                                style: context.typo.bodyMedium.copyWith(
+                                  color: colors.textPrimary,
+                                  height: 1.4,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  isCollapsed: true,
+                                  filled: true,
+                                  fillColor: Colors.transparent,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  hintText: AppLocales.ai.composerHint.tr,
+                                  hintStyle: context.typo.bodyMedium.copyWith(
+                                    color: colors.textMuted,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Obx(() {
+                            final busy = controller.isProcessing.value;
+                            final ready =
+                                controller.askDraft.value.trim().isNotEmpty ||
+                                (controller.attachmentName.value?.isNotEmpty ??
+                                    false);
+
+                            if (busy) {
+                              return AppNeumoPressable(
+                                onTap: controller.stopProcessing,
+                                circle: true,
+                                soft: true,
+                                width: 38,
+                                height: 38,
+                                padding: const EdgeInsets.all(3),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: colors.error.withValues(alpha: 0.14),
+                                    border: Border.all(
+                                      color: colors.error.withValues(alpha: 0.32),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Design.icons.stop,
+                                    size: 15,
+                                    color: colors.error,
+                                  ),
+                                ),
+                              );
+                            }
+
+                            if (!ready) {
+                              return AppNeumoSurface(
+                                circle: true,
+                                soft: true,
+                                width: 38,
+                                height: 38,
+                                padding: EdgeInsets.zero,
+                                child: Icon(
+                                  Design.icons.arrowUp,
+                                  size: 16,
+                                  color: colors.textMuted,
+                                ),
+                              );
+                            }
+
+                            return GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                controller.handleSend();
+                              },
+                              child: Container(
+                                height: 38,
+                                width: 38,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: colors.neumoPrimaryGradient(),
+                                  boxShadow: colors.neumoPrimaryShadowSoft,
+                                ),
+                                child: Icon(
+                                  Design.icons.arrowUp,
+                                  size: 17,
+                                  color: colors.onPrimary,
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           );
         }),
       ),
@@ -3005,6 +3047,173 @@ class _AskAttachSheet extends StatelessWidget {
               Get.back();
               controller.selectAskAttachment('Files');
             },
+          ),
+          SizedBox(height: Design.spacing.sm),
+          _AttachOption(
+            icon: Design.icons.molecule,
+            title: AppLocales.ai.askSourceMolecule.tr,
+            subtitle: AppLocales.ai.focusNeuronSub.tr,
+            onTap: () async {
+              AppSnackbar.dismiss();
+              Get.back();
+              final picked = await showMoleculePickerForAsk(
+                title: AppLocales.category.selectTitle.tr,
+                subtitle: AppLocales.ai.focusNeuronSub.tr,
+              );
+              if (picked != null) {
+                controller.attachContextMolecule(picked);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SlashPresetPalette extends StatelessWidget {
+  const _SlashPresetPalette({
+    required this.presets,
+    required this.onSelect,
+    required this.onClose,
+  });
+
+  final List<AiPresetModel> presets;
+  final ValueChanged<AiPresetModel> onSelect;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoSurface(
+      radius: Design.spacing.radiusLarge,
+      padding: EdgeInsets.all(Design.spacing.sm),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: Design.spacing.sm,
+              vertical: Design.spacing.xs,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Design.icons.sparkles,
+                  size: Design.spacing.iconSmall,
+                  color: colors.primary,
+                ),
+                SizedBox(width: Design.spacing.xs),
+                Expanded(
+                  child: Text(
+                    AppLocales.ai.slashPresetsTitle.tr,
+                    style: context.typo.labelMedium.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClose,
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Icon(
+                      Design.icons.close,
+                      size: 16,
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: EdgeInsets.only(top: Design.spacing.xs),
+              itemCount: presets.length,
+              separatorBuilder: (_, _) => SizedBox(height: Design.spacing.xs),
+              itemBuilder: (context, index) {
+                final preset = presets[index];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onSelect(preset);
+                  },
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.sm,
+                      vertical: Design.spacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surface.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(
+                        Design.spacing.radiusMedium,
+                      ),
+                      border: Border.all(
+                        color: colors.border.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Design.spacing.sm,
+                            vertical: Design.spacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.neumoTinted,
+                            borderRadius: BorderRadius.circular(
+                              Design.spacing.radiusSmall,
+                            ),
+                          ),
+                          child: Text(
+                            preset.command,
+                            style: context.typo.caption.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: Design.spacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                preset.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.typo.labelMedium.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (preset.description.isNotEmpty)
+                                Text(
+                                  preset.description,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.typo.caption.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),

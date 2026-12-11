@@ -78,6 +78,7 @@ class AtomModel {
   final int? participantsCount;
   final List<dynamic> summaryBlocks;
   final List<dynamic> transcriptSegments;
+  final Map<String, dynamic> entities;
   final String? note;
   final String? roomId;
   final String? recordingStatus;
@@ -138,6 +139,51 @@ class AtomModel {
       metadata[AtomKeys.diarizationQueued] == true &&
       !isDiarized;
 
+  /// Extracted person names from entities and labeled transcript segments,
+  /// ignoring generic labels (Speaker 1, Unknown, Host, etc.) and short noise.
+  List<String> get peopleNames {
+    final seen = <String>{};
+    final result = <String>[];
+
+    void consider(String? raw) {
+      final clean = (raw ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+      if (clean.length < 2) return;
+      final lower = clean.toLowerCase();
+      if (_ignoredSpeakerNames.contains(lower)) return;
+      if (RegExp(r'^(speaker|unknown|person|participant)\s*\d*$').hasMatch(lower)) {
+        return;
+      }
+      if (seen.add(lower)) {
+        result.add(clean);
+      }
+    }
+
+    final rawPeople = entities['people'];
+    if (rawPeople is List) {
+      for (final entry in rawPeople) {
+        consider(entry?.toString());
+      }
+    }
+    for (final seg in transcriptSegments) {
+      if (seg is Map) {
+        consider(seg['speaker']?.toString());
+      }
+    }
+    return result;
+  }
+
+  static const Set<String> _ignoredSpeakerNames = {
+    'speaker',
+    'unknown',
+    'host',
+    'guest',
+    'user',
+    'me',
+    'bro',
+    'narrator',
+    'interviewer',
+  };
+
   const AtomModel({
     required this.id,
     required this.title,
@@ -147,6 +193,7 @@ class AtomModel {
     this.participantsCount,
     this.summaryBlocks = const [],
     this.transcriptSegments = const [],
+    this.entities = const {},
     this.note,
     this.roomId,
     this.recordingStatus,
@@ -185,6 +232,9 @@ class AtomModel {
       transcriptSegments: json[AtomKeys.transcriptSegments] is List
           ? List<dynamic>.from(json[AtomKeys.transcriptSegments] as List)
           : const [],
+      entities: json[AtomKeys.entities] is Map
+          ? Map<String, dynamic>.from(json[AtomKeys.entities] as Map)
+          : const {},
       note: json[AtomKeys.note]?.toString(),
       roomId: json[AtomKeys.roomId]?.toString(),
       recordingStatus: json[AtomKeys.recordingStatus]?.toString(),
@@ -218,6 +268,7 @@ class AtomModel {
         AtomKeys.participantsCount: participantsCount,
       AtomKeys.summaryBlocks: summaryBlocks,
       AtomKeys.transcriptSegments: transcriptSegments,
+      if (entities.isNotEmpty) AtomKeys.entities: entities,
       if (note != null) AtomKeys.note: note,
       if (roomId != null) AtomKeys.roomId: roomId,
       if (recordingStatus != null) AtomKeys.recordingStatus: recordingStatus,
@@ -250,6 +301,7 @@ class AtomModel {
       participantsCount: participantsCount,
       summaryBlocks: summaryBlocks,
       transcriptSegments: transcriptSegments,
+      entities: entities,
       note: note,
       roomId: roomId,
       recordingStatus: recordingStatus,
@@ -287,6 +339,7 @@ class AtomModel {
       participantsCount: participantsCount,
       summaryBlocks: summaryBlocks,
       transcriptSegments: transcriptSegments,
+      entities: entities,
       note: note,
       roomId: roomId,
       recordingStatus: recordingStatus,
