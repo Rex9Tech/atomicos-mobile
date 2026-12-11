@@ -79,38 +79,41 @@ class PermissionOnboardingPage extends GetView<PermissionOnboardingController> {
               if (controller.isLoading.value) {
                 return const AppSkeletonList(itemCount: 3, itemHeight: 96);
               }
-              return ListView(
-                padding: EdgeInsets.fromLTRB(
-                  Design.spacing.screenPadding,
-                  Design.spacing.lg,
-                  Design.spacing.screenPadding,
-                  Design.spacing.xl,
+              return ShadowSafeScrollClip(
+                child: ListView(
+                  clipBehavior: Clip.none,
+                  padding: EdgeInsets.fromLTRB(
+                    Design.spacing.screenPadding,
+                    Design.spacing.lg,
+                    Design.spacing.screenPadding,
+                    Design.spacing.xl,
+                  ),
+                  children: [
+                    _PermissionRow(
+                      icon: Design.icons.micOutline,
+                      title: AppLocales.ai.micPermissionTitle.tr,
+                      message: AppLocales.ai.micPermissionMessage.tr,
+                      granted: controller.micGranted.value,
+                      onRequest: controller.requestMic,
+                    ),
+                    SizedBox(height: Design.spacing.md),
+                    _PermissionRow(
+                      icon: Design.icons.camera,
+                      title: AppLocales.user.cameraPermissionTitle.tr,
+                      message: AppLocales.user.cameraPermissionMessage.tr,
+                      granted: controller.cameraGranted.value,
+                      onRequest: controller.requestCamera,
+                    ),
+                    SizedBox(height: Design.spacing.md),
+                    _PermissionRow(
+                      icon: Design.icons.gallery,
+                      title: AppLocales.user.photosPermissionTitle.tr,
+                      message: AppLocales.user.photosPermissionMessage.tr,
+                      granted: controller.photosGranted.value,
+                      onRequest: controller.requestPhotos,
+                    ),
+                  ],
                 ),
-                children: [
-                  _PermissionRow(
-                    icon: Design.icons.micOutline,
-                    title: AppLocales.ai.micPermissionTitle.tr,
-                    message: AppLocales.ai.micPermissionMessage.tr,
-                    granted: controller.micGranted.value,
-                    onRequest: controller.requestMic,
-                  ),
-                  SizedBox(height: Design.spacing.md),
-                  _PermissionRow(
-                    icon: Design.icons.camera,
-                    title: AppLocales.user.cameraPermissionTitle.tr,
-                    message: AppLocales.user.cameraPermissionMessage.tr,
-                    granted: controller.cameraGranted.value,
-                    onRequest: controller.requestCamera,
-                  ),
-                  SizedBox(height: Design.spacing.md),
-                  _PermissionRow(
-                    icon: Design.icons.gallery,
-                    title: AppLocales.user.photosPermissionTitle.tr,
-                    message: AppLocales.user.photosPermissionMessage.tr,
-                    granted: controller.photosGranted.value,
-                    onRequest: controller.requestPhotos,
-                  ),
-                ],
               );
             }),
           ),

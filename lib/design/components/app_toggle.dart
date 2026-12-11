@@ -1,22 +1,14 @@
 // lib/design/components/app_toggle.dart
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter/services.dart';
 import '../design.dart';
 
-/// Brand toggle switch (theme-aware, neumorphism friendly).
+/// Single-source-of-truth neumorphic toggle switch used across the entire app.
 ///
-/// Every state resolves from centralized tokens so the control is visible on
-/// both light and dark surfaces:
-/// - selected: primary track, white knob, no ring.
-/// - unselected: muted track with a soft ring, white knob.
-///
-/// Note: flutter resolves `Switch.trackColor` (the WidgetStateProperty) with
-/// priority over `activeTrackColor`/`inactiveTrackColor` in EVERY state - a
-/// single `WidgetStateProperty.all(...)` would paint the selected track with
-/// the unselected color too (previous bug: border-gray track + default
-/// outline-gray knob on a white card = an invisible "blank" switch in light
-/// theme).
+/// Renders a recessed capsule track paired with a raised circular thumb and
+/// haptic click feedback on every platform (iOS & Android), resolving every
+/// state from centralized design tokens so light and dark themes share equal
+/// tactile depth and >= 3:1 state contrast.
 class AppToggle extends StatelessWidget {
   const AppToggle({
     super.key,
@@ -30,57 +22,96 @@ class AppToggle extends StatelessWidget {
   final ValueChanged<bool> onChanged;
   final Color? activeColor;
 
-  /// Overrides the unselected track color (fill and ring). Defaults to a
-  /// muted token so the switch never blends into light surfaces.
+  /// Overrides the unselected track surface fill. Defaults to the recessed
+  /// theme background so the inset groove contrasts cleanly against card fills.
   final Color? trackColor;
 
-  static bool get isIOS => GetPlatform.isIOS;
+  static const double _trackWidth = 52;
+  static const double _trackHeight = 30;
+  static const double _thumbSize = 22;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final onColor = activeColor ?? colors.primary;
+    final usesPrimaryToken = activeColor == null || activeColor == colors.primary;
 
-    return osToggle(
-      value: value,
-      onChanged: onChanged,
-      activeColor: activeColor ?? colors.primary,
-      inactiveTrackColor:
-          trackColor ?? colors.textMuted.withValues(alpha: 0.35),
-      inactiveOutlineColor:
-          trackColor ?? colors.textMuted.withValues(alpha: 0.7),
-    );
-  }
+    final trackFill = value
+        ? Color.alphaBlend(
+            onColor.withValues(alpha: colors.isDark ? 0.28 : 0.20),
+            colors.background,
+          )
+        : (trackColor ?? colors.background);
 
-  static Widget osToggle({
-    required bool value,
-    required ValueChanged<bool> onChanged,
-    Color? activeColor,
-    Color? inactiveTrackColor,
-    Color? inactiveOutlineColor,
-  }) {
-    if (isIOS) {
-      return CupertinoSwitch(
-        value: value,
-        onChanged: onChanged,
-        activeTrackColor: activeColor ?? CupertinoColors.systemBlue,
-        inactiveTrackColor: inactiveTrackColor ?? CupertinoColors.systemGrey4,
-      );
-    }
-    return Switch(
-      value: value,
-      onChanged: onChanged,
-      thumbColor: const WidgetStatePropertyAll(Colors.white),
-      trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? activeColor
-            : inactiveTrackColor,
+    final trackBorderColor = value
+        ? onColor.withValues(alpha: 0.45)
+        : colors.border.withValues(alpha: 0.45);
+
+    final thumbDecoration = value
+        ? BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: usesPrimaryToken ? colors.neumoPrimaryGradient() : null,
+            color: usesPrimaryToken ? null : onColor,
+            boxShadow: usesPrimaryToken
+                ? colors.neumoPrimaryShadowSoft
+                : colors.neumoShadowSoft,
+          )
+        : BoxDecoration(
+            shape: BoxShape.circle,
+            color: colors.neumo,
+            border: Border.all(
+              color: colors.border.withValues(alpha: 0.45),
+              width: 1,
+            ),
+            boxShadow: colors.neumoShadowSoft,
+          );
+
+    return Semantics(
+      toggled: value,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onChanged(!value);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: _trackWidth,
+            minHeight: 44,
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: trackBorderColor, width: 1),
+              ),
+              child: AppNeumoSurface(
+                depth: ENeumoDepth.inset,
+                soft: true,
+                width: _trackWidth,
+                height: _trackHeight,
+                radius: 999,
+                color: trackFill,
+                padding: const EdgeInsets.all(4),
+                child: AnimatedAlign(
+                  alignment: value
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  duration: Design.timers.short,
+                  curve: Curves.easeOutCubic,
+                  child: Container(
+                    width: _thumbSize,
+                    height: _thumbSize,
+                    decoration: thumbDecoration,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
-      trackOutlineColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? Colors.transparent
-            : inactiveOutlineColor,
-      ),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 }

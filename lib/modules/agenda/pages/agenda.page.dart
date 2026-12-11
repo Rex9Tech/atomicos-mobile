@@ -118,7 +118,7 @@ class AgendaPage extends GetView<AgendaController> {
                   ? meetingDateLabel(selected, now)
                   : '';
               return Center(
-                child: SingleChildScrollView(
+                child: AppScrollView(
                   padding: EdgeInsets.all(Design.spacing.screenPadding),
                   child: selected != null
                       ? AppEmptyState(
@@ -157,15 +157,18 @@ class AgendaPage extends GetView<AgendaController> {
             return RefreshIndicator(
               onRefresh: controller.load,
               color: colors.primary,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  Design.spacing.screenPadding,
-                  Design.spacing.sm,
-                  Design.spacing.screenPadding,
-                  Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+              child: ShadowSafeScrollClip(
+                child: ListView(
+                  clipBehavior: Clip.none,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    Design.spacing.screenPadding,
+                    Design.spacing.sm,
+                    Design.spacing.screenPadding,
+                    Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  children: rows,
                 ),
-                children: rows,
               ),
             );
           }),
@@ -509,7 +512,7 @@ class AgendaPage extends GetView<AgendaController> {
       final groups = controller.peopleGroups;
       if (groups.isEmpty) {
         return Center(
-          child: SingleChildScrollView(
+          child: AppScrollView(
             padding: EdgeInsets.all(Design.spacing.screenPadding),
             child: AppEmptyState(
               icon: Design.icons.person,
@@ -524,64 +527,78 @@ class AgendaPage extends GetView<AgendaController> {
       return RefreshIndicator(
         onRefresh: controller.load,
         color: colors.primary,
-        child: ListView.separated(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            Design.spacing.screenPadding,
-            Design.spacing.sm,
-            Design.spacing.screenPadding,
-            Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
-          ),
-          itemCount: groups.length,
-          separatorBuilder: (_, _) => SizedBox(height: Design.spacing.md),
-          itemBuilder: (context, index) {
-            final group = groups[index];
-            final expanded =
-                controller.expandedPerson.value == group.normalizedKey;
-            final countLabel = group.meetings.length == 1
-                ? AppLocales.home.meetingsWithOne.tr
-                : AppLocales.home.meetingsWithCount.trParams({
-                    'count': '${group.meetings.length}',
-                  });
-            final lastMetLabel = group.lastMetAt != null
-                ? meetingDateLabel(group.lastMetAt!, now)
-                : '';
+        child: ShadowSafeScrollClip(
+          child: ListView.separated(
+            clipBehavior: Clip.none,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.sm,
+              Design.spacing.screenPadding,
+              Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+            ),
+            itemCount: groups.length,
+            separatorBuilder: (_, _) => SizedBox(height: Design.spacing.md),
+            itemBuilder: (context, index) {
+              final group = groups[index];
+              final expanded =
+                  controller.expandedPerson.value == group.normalizedKey;
+              final countLabel = group.meetings.length == 1
+                  ? AppLocales.home.meetingsWithOne.tr
+                  : AppLocales.home.meetingsWithCount.trParams({
+                      'count': '${group.meetings.length}',
+                    });
+              final lastMetLabel = group.lastMetAt != null
+                  ? meetingDateLabel(group.lastMetAt!, now)
+                  : '';
 
-            return AppNeumoSurface(
-              radius: Design.spacing.radiusLarge,
-              padding: EdgeInsets.all(Design.spacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(
-                      Design.spacing.radiusMedium,
-                    ),
-                    onTap: () =>
-                        controller.togglePersonExpanded(group.normalizedKey),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: colors.neumoTinted,
-                              border: Border.all(
-                                color: colors.primary.withValues(alpha: 0.25),
+              return AppNeumoSurface(
+                radius: Design.spacing.radiusLarge,
+                padding: EdgeInsets.all(Design.spacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(
+                        Design.spacing.radiusMedium,
+                      ),
+                      onTap: () =>
+                          controller.togglePersonExpanded(group.normalizedKey),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.neumoTinted,
+                                border: Border.all(
+                                  color: colors.primary.withValues(alpha: 0.25),
+                                ),
                               ),
-                            ),
-                            child: ClipOval(
-                              child: group.avatarUrl != null &&
-                                      group.avatarUrl!.isNotEmpty
-                                  ? Image.network(
-                                      group.avatarUrl!,
-                                      width: 44,
-                                      height: 44,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => Center(
+                              child: ClipOval(
+                                child: group.avatarUrl != null &&
+                                        group.avatarUrl!.isNotEmpty
+                                    ? Image.network(
+                                        group.avatarUrl!,
+                                        width: 44,
+                                        height: 44,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => Center(
+                                          child: Text(
+                                            group.name.isNotEmpty
+                                                ? group.name[0].toUpperCase()
+                                                : '?',
+                                            style: context.typo.labelLarge.copyWith(
+                                              color: colors.primary,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : Center(
                                         child: Text(
                                           group.name.isNotEmpty
                                               ? group.name[0].toUpperCase()
@@ -592,151 +609,140 @@ class AgendaPage extends GetView<AgendaController> {
                                           ),
                                         ),
                                       ),
-                                    )
-                                  : Center(
-                                      child: Text(
-                                        group.name.isNotEmpty
-                                            ? group.name[0].toUpperCase()
-                                            : '?',
-                                        style: context.typo.labelLarge.copyWith(
-                                          color: colors.primary,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
+                              ),
                             ),
-                          ),
-                          SizedBox(width: Design.spacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  group.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.typo.bodyMedium.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (group.email != null &&
-                                    group.email!.isNotEmpty) ...[
-                                  const SizedBox(height: 1),
+                            SizedBox(width: Design.spacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    group.email!,
+                                    group.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                    style: context.typo.bodyMedium.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (group.email != null &&
+                                      group.email!.isNotEmpty) ...[
+                                    const SizedBox(height: 1),
+                                    Text(
+                                      group.email!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.typo.caption.copyWith(
+                                        color: colors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    lastMetLabel.isNotEmpty
+                                        ? '$countLabel · $lastMetLabel'
+                                        : countLabel,
                                     style: context.typo.caption.copyWith(
-                                      color: colors.textMuted,
+                                      color: colors.textSecondary,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 2),
-                                Text(
-                                  lastMetLabel.isNotEmpty
-                                      ? '$countLabel · $lastMetLabel'
-                                      : countLabel,
-                                  style: context.typo.caption.copyWith(
-                                    color: colors.textSecondary,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
+                            AppNeumoPressable(
+                              onTap: () {
+                                if (!requireOnline()) return;
+                                AppRoutes.toAi(
+                                  mode: 'ask',
+                                  initialPrompt: AppLocales
+                                      .ai
+                                      .recapPersonPrompt
+                                      .trParams({'name': group.name}),
+                                  autoSend: true,
+                                );
+                              },
+                              soft: true,
+                              height: 40,
+                              radius: 999,
+                              color: colors.neumoTinted,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Design.spacing.md,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Design.icons.sparkles,
+                                    size: 14,
+                                    color: colors.primary,
+                                  ),
+                                  SizedBox(width: Design.spacing.xs),
+                                  Text(
+                                    AppLocales.home.recapWithAi.tr,
+                                    style: context.typo.caption.copyWith(
+                                      color: colors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (expanded) ...[
+                      Divider(
+                        height: Design.spacing.md,
+                        color: colors.border.withValues(alpha: 0.4),
+                      ),
+                      for (final atom in group.meetings) ...[
+                        InkWell(
+                          borderRadius: BorderRadius.circular(
+                            Design.spacing.radiusSmall,
                           ),
-                          AppNeumoPressable(
-                            onTap: () {
-                              if (!requireOnline()) return;
-                              AppRoutes.toAi(
-                                mode: 'ask',
-                                initialPrompt: AppLocales
-                                    .ai
-                                    .recapPersonPrompt
-                                    .trParams({'name': group.name}),
-                                autoSend: true,
-                              );
-                            },
-                            soft: true,
-                            height: 40,
-                            radius: 999,
-                            color: colors.neumoTinted,
+                          onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
+                          child: Padding(
                             padding: EdgeInsets.symmetric(
-                              horizontal: Design.spacing.md,
+                              vertical: Design.spacing.sm,
+                              horizontal: Design.spacing.xs,
                             ),
                             child: Row(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Design.icons.sparkles,
+                                  Design.icons.mic,
                                   size: 14,
-                                  color: colors.primary,
+                                  color: colors.textMuted,
                                 ),
-                                SizedBox(width: Design.spacing.xs),
-                                Text(
-                                  AppLocales.home.recapWithAi.tr,
-                                  style: context.typo.caption.copyWith(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.w700,
+                                SizedBox(width: Design.spacing.sm),
+                                Expanded(
+                                  child: Text(
+                                    atom.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.typo.bodySmall.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
+                                ),
+                                Icon(
+                                  Design.icons.rightArrow,
+                                  size: 14,
+                                  color: colors.textMuted,
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (expanded) ...[
-                    Divider(
-                      height: Design.spacing.md,
-                      color: colors.border.withValues(alpha: 0.4),
-                    ),
-                    for (final atom in group.meetings) ...[
-                      InkWell(
-                        borderRadius: BorderRadius.circular(
-                          Design.spacing.radiusSmall,
                         ),
-                        onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: Design.spacing.sm,
-                            horizontal: Design.spacing.xs,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Design.icons.mic,
-                                size: 14,
-                                color: colors.textMuted,
-                              ),
-                              SizedBox(width: Design.spacing.sm),
-                              Expanded(
-                                child: Text(
-                                  atom.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.typo.bodySmall.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              Icon(
-                                Design.icons.rightArrow,
-                                size: 14,
-                                color: colors.textMuted,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   ],
-                ],
-              ),
-            );
-          },
+                ),
+              );
+            },
+          ),
         ),
       );
     });
@@ -784,7 +790,7 @@ class AgendaPage extends GetView<AgendaController> {
             final items = controller.visibleReminders;
             if (items.isEmpty) {
               return Center(
-                child: SingleChildScrollView(
+                child: AppScrollView(
                   padding: EdgeInsets.all(Design.spacing.screenPadding),
                   child: AppEmptyState(
                     icon: Design.icons.bellActive,
@@ -798,18 +804,21 @@ class AgendaPage extends GetView<AgendaController> {
             return RefreshIndicator(
               onRefresh: controller.loadReminders,
               color: colors.primary,
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  Design.spacing.screenPadding,
-                  Design.spacing.sm,
-                  Design.spacing.screenPadding,
-                  Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+              child: ShadowSafeScrollClip(
+                child: ListView.separated(
+                  clipBehavior: Clip.none,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    Design.spacing.screenPadding,
+                    Design.spacing.sm,
+                    Design.spacing.screenPadding,
+                    Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
+                  itemBuilder: (context, index) =>
+                      _buildReminderCard(context, items[index]),
                 ),
-                itemCount: items.length,
-                separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
-                itemBuilder: (context, index) =>
-                    _buildReminderCard(context, items[index]),
               ),
             );
           }),

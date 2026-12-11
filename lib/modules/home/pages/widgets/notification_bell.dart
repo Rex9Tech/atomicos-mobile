@@ -22,24 +22,28 @@ class NotificationBell extends StatelessWidget {
     return GestureDetector(
       onTap: () => showNotificationsSheet(),
       behavior: HitTestBehavior.opaque,
-      child: Obx(() {
-        final unread = controller.unreadCount.value;
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: Obx(() {
+            final unread = controller.unreadCount.value;
 
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            AppNeumoSurface(
-              circle: true,
-              soft: true,
-              width: 32,
-              height: 32,
-              padding: EdgeInsets.zero,
-              child: Icon(
-                unread > 0 ? Design.icons.bellActive : Design.icons.bell,
-                size: Design.spacing.iconSmall,
-                color: unread > 0 ? colors.primary : colors.textSecondary,
-              ),
-            ),
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AppNeumoSurface(
+                  circle: true,
+                  soft: true,
+                  width: 36,
+                  height: 36,
+                  padding: EdgeInsets.zero,
+                  child: Icon(
+                    unread > 0 ? Design.icons.bellActive : Design.icons.bell,
+                    size: 18,
+                    color: unread > 0 ? colors.primary : colors.textSecondary,
+                  ),
+                ),
             if (unread > 0)
               Positioned(
                 right: -3,
@@ -71,6 +75,8 @@ class NotificationBell extends StatelessWidget {
           ],
         );
       }),
+        ),
+      ),
     );
   }
 }
@@ -200,25 +206,28 @@ class _NotificationsSheet extends StatelessWidget {
 
       final visible = items.take(_maxVisible).toList();
 
-      return ListView.separated(
-        shrinkWrap: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          Design.spacing.lg,
-          Design.spacing.xs,
-          Design.spacing.lg,
-          Design.spacing.lg,
+      return ShadowSafeScrollClip(
+        child: ListView.separated(
+          clipBehavior: Clip.none,
+          shrinkWrap: true,
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.lg,
+            Design.spacing.xs,
+            Design.spacing.lg,
+            Design.spacing.lg,
+          ),
+          itemCount: visible.length + 1,
+          separatorBuilder: (_, index) => SizedBox(
+            height: index == visible.length - 1 ? 0 : Design.spacing.md,
+          ),
+          itemBuilder: (context, index) {
+            if (index == visible.length) {
+              return _buildViewAll(context);
+            }
+            return _NotificationRow(item: visible[index], controller: controller);
+          },
         ),
-        itemCount: visible.length + 1,
-        separatorBuilder: (_, index) => SizedBox(
-          height: index == visible.length - 1 ? 0 : Design.spacing.md,
-        ),
-        itemBuilder: (context, index) {
-          if (index == visible.length) {
-            return _buildViewAll(context);
-          }
-          return _NotificationRow(item: visible[index], controller: controller);
-        },
       );
     });
   }

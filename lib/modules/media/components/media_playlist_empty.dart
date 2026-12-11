@@ -20,49 +20,52 @@ class MediaPlaylistEmpty extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typo;
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: Design.spacing.padding(Design.spacing.screenPadding),
-      children: [
-        SizedBox(
-          height: MediaQuery.sizeOf(context).height *
-              MediaLayoutConstants.playlistEmptyTopFraction,
-        ),
-        Center(
-          child: Padding(
-            padding: Design.spacing.paddingSymmetric(h: Design.spacing.lg),
-            child: Column(
-              children: [
-                Icon(
-                  icon,
-                  size: Design.spacing.xxxl * 2,
-                  color: colors.textSecondary.withValues(alpha: 0.3),
-                ),
-                SizedBox(height: Design.spacing.md),
-                if (title != null && title!.isNotEmpty) ...[
+    return ShadowSafeScrollClip(
+      child: ListView(
+        clipBehavior: Clip.none,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: Design.spacing.padding(Design.spacing.screenPadding),
+        children: [
+          SizedBox(
+            height: MediaQuery.sizeOf(context).height *
+                MediaLayoutConstants.playlistEmptyTopFraction,
+          ),
+          Center(
+            child: Padding(
+              padding: Design.spacing.paddingSymmetric(h: Design.spacing.lg),
+              child: Column(
+                children: [
+                  Icon(
+                    icon,
+                    size: Design.spacing.xxxl * 2,
+                    color: colors.textSecondary.withValues(alpha: 0.3),
+                  ),
+                  SizedBox(height: Design.spacing.md),
+                  if (title != null && title!.isNotEmpty) ...[
+                    Text(
+                      title!,
+                      textAlign: TextAlign.center,
+                      style: typo.headline4.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: Design.spacing.xs),
+                  ],
                   Text(
-                    title!,
+                    message,
                     textAlign: TextAlign.center,
-                    style: typo.headline4.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w600,
+                    style: (title != null ? typo.bodyMedium : typo.bodyLarge).copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: title != null ? FontWeight.normal : FontWeight.w600,
                     ),
                   ),
-                  SizedBox(height: Design.spacing.xs),
                 ],
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: (title != null ? typo.bodyMedium : typo.bodyLarge).copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: title != null ? FontWeight.normal : FontWeight.w600,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

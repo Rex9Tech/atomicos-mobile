@@ -158,15 +158,15 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                       onTap: _toggle,
                       child: AppNeumoSurface(
                         circle: true,
-                        width: 58,
-                        height: 58,
+                        width: 50,
+                        height: 50,
                         padding: EdgeInsets.zero,
                         depth: _isOpen ? ENeumoDepth.inset : ENeumoDepth.raised,
                         color: _isOpen ? colors.neumo : null,
                         gradient: _isOpen ? null : colors.neumoPrimaryGradient(),
                         shadows: _isOpen
                             ? colors.neumoInsetShadow
-                            : colors.neumoPrimaryShadow,
+                            : colors.neumoPrimaryShadowSoft,
                         child: Center(
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 200),
@@ -182,14 +182,14 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                                 ? Icon(
                                     Design.icons.close,
                                     key: const ValueKey('open'),
-                                    size: 26,
+                                    size: 22,
                                     color: colors.textPrimary,
                                   )
                                 : Image.asset(
                                     'assets/icons/ai_brain.png',
                                     key: const ValueKey('closed'),
-                                    width: 30,
-                                    height: 30,
+                                    width: 24,
+                                    height: 24,
                                     color: colors.onPrimary,
                                     filterQuality: FilterQuality.high,
                                   ),

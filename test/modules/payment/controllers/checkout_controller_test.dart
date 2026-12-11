@@ -30,6 +30,7 @@ class FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
   FakePlatformNavigationDelegate(super.params) : super.implementation();
 
   NavigationRequestCallback? navigationCallback;
+  HttpResponseErrorCallback? httpErrorCallback;
 
   @override
   Future<void> setOnPageStarted(PageEventCallback onPageStarted) async {}
@@ -39,6 +40,11 @@ class FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
 
   @override
   Future<void> setOnWebResourceError(WebResourceErrorCallback onWebResourceError) async {}
+
+  @override
+  Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async {
+    httpErrorCallback = onHttpError;
+  }
 
   @override
   Future<void> setOnNavigationRequest(NavigationRequestCallback onNavigationRequest) async {
@@ -120,6 +126,22 @@ void main() {
       ));
 
       expect(decision, equals(NavigationDecision.navigate));
+    });
+
+    test('navigation delegate prevents navigation to production payment return URL', () {
+      Get.routing.args = {'url': 'https://checkout.stripe.com/pay/cs_test_123'};
+      Get.put(CheckoutController());
+
+      final callback = fakePlatform.lastDelegate?.navigationCallback;
+      expect(callback, isNotNull);
+
+      final decision = callback!(NavigationRequest(
+        url: 'https://atomicos.io/payment/cancel',
+        isMainFrame: true,
+      ));
+
+      expect(decision, equals(NavigationDecision.prevent));
+      expect(fakePlatform.lastDelegate?.httpErrorCallback, isNotNull);
     });
   });
 }

@@ -77,43 +77,46 @@ class _MoleculePickerSheet extends StatelessWidget {
             ),
           ),
           Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                horizontal: Design.spacing.xl,
-                vertical: Design.spacing.md,
-              ),
-              itemCount: categories.length,
-              separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
-              itemBuilder: (context, index) {
-                final category = categories[index];
-                return AppNeumoPressable(
-                  onTap: () => Get.back(result: category.id),
-                  padding: EdgeInsets.all(Design.spacing.md),
-                  radius: Design.spacing.radiusLarge,
-                  child: Row(
-                    children: [
-                      Icon(
-                        Design.icons.molecule,
-                        size: Design.spacing.iconSmall,
-                        color: colors.primary,
-                      ),
-                      SizedBox(width: Design.spacing.sm),
-                      Expanded(
-                        child: Text(
-                          category.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.typo.labelMedium.copyWith(
-                            fontWeight: FontWeight.w700,
+            child: ShadowSafeScrollClip(
+              child: ListView.separated(
+                clipBehavior: Clip.none,
+                shrinkWrap: true,
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: Design.spacing.xl,
+                  vertical: Design.spacing.md,
+                ),
+                itemCount: categories.length,
+                separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
+                itemBuilder: (context, index) {
+                  final category = categories[index];
+                  return AppNeumoPressable(
+                    onTap: () => Get.back(result: category.id),
+                    padding: EdgeInsets.all(Design.spacing.md),
+                    radius: Design.spacing.radiusLarge,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Design.icons.molecule,
+                          size: Design.spacing.iconSmall,
+                          color: colors.primary,
+                        ),
+                        SizedBox(width: Design.spacing.sm),
+                        Expanded(
+                          child: Text(
+                            category.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.typo.labelMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -254,22 +257,25 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
                     SizedBox(height: Design.spacing.xs),
                   ],
                   Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      physics: const ClampingScrollPhysics(),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: Design.spacing.xl,
-                        vertical: Design.spacing.md,
+                    child: ShadowSafeScrollClip(
+                      child: ListView.separated(
+                        clipBehavior: Clip.none,
+                        shrinkWrap: true,
+                        physics: const ClampingScrollPhysics(),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Design.spacing.xl,
+                          vertical: Design.spacing.md,
+                        ),
+                        itemCount: categories.length + 1,
+                        separatorBuilder: (_, _) =>
+                            SizedBox(height: Design.spacing.sm),
+                        itemBuilder: (context, index) {
+                          if (index == categories.length) {
+                            return _buildCreateRow(context);
+                          }
+                          return _buildMoleculeRow(context, categories[index]);
+                        },
                       ),
-                      itemCount: categories.length + 1,
-                      separatorBuilder: (_, _) =>
-                          SizedBox(height: Design.spacing.sm),
-                      itemBuilder: (context, index) {
-                        if (index == categories.length) {
-                          return _buildCreateRow(context);
-                        }
-                        return _buildMoleculeRow(context, categories[index]);
-                      },
                     ),
                   ),
                 ],

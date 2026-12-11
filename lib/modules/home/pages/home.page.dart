@@ -71,11 +71,10 @@ class HomePage extends GetView<AuthController> {
       children: [
         AppNeumoSurface(
           soft: true,
-          radius: Design.spacing.radiusLarge,
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.md,
-            vertical: Design.spacing.sm,
-          ),
+          height: 36,
+          radius: 999,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -84,11 +83,12 @@ class HomePage extends GetView<AuthController> {
                 size: Design.spacing.iconSmall,
                 color: colors.textSecondary,
               ),
-              SizedBox(width: Design.spacing.sm),
+              SizedBox(width: Design.spacing.xs + 2),
               Text(
                 AppConfig.appName,
-                style: context.typo.labelMedium.copyWith(
+                style: context.typo.labelLarge.copyWith(
                   color: colors.textSecondary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -105,9 +105,10 @@ class HomePage extends GetView<AuthController> {
             child: AppNeumoPressable(
               onTap: AppRoutes.toPayment,
               soft: true,
-              height: 44,
+              height: 36,
               radius: 999,
-              margin: EdgeInsets.only(right: Design.spacing.sm),
+              alignment: Alignment.center,
+              margin: EdgeInsets.only(right: Design.spacing.xs),
               padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
               color: colors.neumoTinted,
               semanticLabel: AppLocales.payment.creditsLeft.trParams({
@@ -116,13 +117,14 @@ class HomePage extends GetView<AuthController> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Design.icons.bolt, size: 14, color: colors.primary),
+                  Icon(Design.icons.bolt, size: 15, color: colors.primary),
                   SizedBox(width: Design.spacing.xs),
                   Text(
                     creditsLabel,
-                    style: context.typo.labelMedium.copyWith(
+                    style: context.typo.labelLarge.copyWith(
                       color: colors.primary,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -131,7 +133,7 @@ class HomePage extends GetView<AuthController> {
           );
         }),
         const NotificationBell(),
-        SizedBox(width: Design.spacing.sm),
+        SizedBox(width: Design.spacing.xs),
         Obx(() {
           final user = controller.currentUser.value;
           final displayName =
@@ -151,7 +153,7 @@ class HomePage extends GetView<AuthController> {
                 child: AppAvatar(
                   url: user?.photo,
                   name: displayName,
-                  radius: 16,
+                  radius: 18,
                 ),
               ),
             ),
@@ -177,11 +179,14 @@ class HomePage extends GetView<AuthController> {
         children: [
           Text(
             AppLocales.home.greeting.trParams({'name': displayName}),
-            style: context.typo.headline2.copyWith(fontWeight: FontWeight.w700),
+            style: context.typo.headline3.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+            ),
           ),
           SizedBox(height: Design.spacing.xs),
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 36),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Wrap(
@@ -375,80 +380,79 @@ class HomePage extends GetView<AuthController> {
         final userCredits = user?.credits ?? 0;
         final formattedCredits = user?.formattedCredits ?? '0';
 
-        return ListView(
-          // Full-width viewport: each section carries its own horizontal
-          // screenPadding so both card and horizontal-rail shadows render
-          // cleanly without clipping at the viewport edges.
-          clipBehavior: Clip.hardEdge,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            0,
-            Design.spacing.lg + Design.spacing.xs,
-            0,
-            96 + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            if (showStarterWelcome) ...[
-              _paddedSection(
-                AppEmptyState(
-                  icon: Design.icons.sparkles,
-                  badgeIcon: userCredits > 0 ? Design.icons.bolt : null,
-                  badgeText: userCredits > 0
-                      ? AppLocales.home.welcomeCreditsBadge.trParams({
-                          'count': formattedCredits,
-                        })
-                      : null,
-                  title: AppLocales.home.welcomeCardTitle.tr,
-                  subtitle: userCredits > 0
-                      ? AppLocales.home.welcomeCardCreditsBody.trParams({
-                          'count': formattedCredits,
-                        })
-                      : AppLocales.home.welcomeCardBody.tr,
-                  primaryLabel: AppLocales.home.recordMeeting.tr,
-                  primaryIcon: Design.icons.mic,
-                  onPrimaryTap: () {
-                    if (!requireOnline()) return;
-                    AppRoutes.toLiveActivity();
-                  },
-                  secondaryLabel: AppLocales.home.writeNoteCta.tr,
-                  onSecondaryTap: () {
-                    if (!requireOnline()) return;
-                    AppRoutes.toAtomCreate(mode: 'note');
-                  },
-                ),
-              ),
-              SizedBox(height: Design.spacing.lg),
-            ],
-            _paddedSection(_buildMeetingsSection(context)),
-            SizedBox(height: Design.spacing.lg),
-            if (recent.isNotEmpty) ...[
-              _paddedSection(_buildRecentHeader(context)),
-              _buildRecentRail(context, recent),
-              SizedBox(height: Design.spacing.sm),
-            ],
-            _paddedSection(_buildMoleculesHeader(context)),
-            SizedBox(height: Design.spacing.md),
-            if (isInitialLoading)
-              _paddedSection(
-                Column(
-                  children: List.generate(
-                    3,
-                    (_) => Padding(
-                      padding: EdgeInsets.only(bottom: Design.spacing.lg),
-                      child: const AppSkeletonCard(height: 112),
-                    ),
+        return ShadowSafeScrollClip(
+          child: ListView(
+            clipBehavior: Clip.none,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              0,
+              Design.spacing.lg + Design.spacing.xs,
+              0,
+              96 + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              if (showStarterWelcome) ...[
+                _paddedSection(
+                  AppEmptyState(
+                    icon: Design.icons.sparkles,
+                    badgeIcon: userCredits > 0 ? Design.icons.bolt : null,
+                    badgeText: userCredits > 0
+                        ? AppLocales.home.welcomeCreditsBadge.trParams({
+                            'count': formattedCredits,
+                          })
+                        : null,
+                    title: AppLocales.home.welcomeCardTitle.tr,
+                    subtitle: userCredits > 0
+                        ? AppLocales.home.welcomeCardCreditsBody.trParams({
+                            'count': formattedCredits,
+                          })
+                        : AppLocales.home.welcomeCardBody.tr,
+                    primaryLabel: AppLocales.home.recordMeeting.tr,
+                    primaryIcon: Design.icons.mic,
+                    onPrimaryTap: () {
+                      if (!requireOnline()) return;
+                      AppRoutes.toLiveActivity();
+                    },
+                    secondaryLabel: AppLocales.home.writeNoteCta.tr,
+                    onSecondaryTap: () {
+                      if (!requireOnline()) return;
+                      AppRoutes.toAtomCreate(mode: 'note');
+                    },
                   ),
                 ),
-              )
-            else if (molecules.isEmpty)
-              _paddedSection(_buildNoMoleculesState(context))
-            else
-              for (var i = 0; i < molecules.length; i++) ...[
-                _paddedSection(_MoleculeCard(molecule: molecules[i])),
-                if (i < molecules.length - 1)
-                  SizedBox(height: Design.spacing.sm),
+                SizedBox(height: Design.spacing.lg),
               ],
-          ],
+              _paddedSection(_buildMeetingsSection(context)),
+              SizedBox(height: Design.spacing.lg),
+              if (recent.isNotEmpty) ...[
+                _paddedSection(_buildRecentHeader(context)),
+                _buildRecentRail(context, recent),
+                SizedBox(height: Design.spacing.sm),
+              ],
+              _paddedSection(_buildMoleculesHeader(context)),
+              SizedBox(height: Design.spacing.md),
+              if (isInitialLoading)
+                _paddedSection(
+                  Column(
+                    children: List.generate(
+                      3,
+                      (_) => Padding(
+                        padding: EdgeInsets.only(bottom: Design.spacing.lg),
+                        child: const AppSkeletonCard(height: 112),
+                      ),
+                    ),
+                  ),
+                )
+              else if (molecules.isEmpty)
+                _paddedSection(_buildNoMoleculesState(context))
+              else
+                for (var i = 0; i < molecules.length; i++) ...[
+                  _paddedSection(_MoleculeCard(molecule: molecules[i])),
+                  if (i < molecules.length - 1)
+                    SizedBox(height: Design.spacing.sm),
+                ],
+            ],
+          ),
         );
       }),
     );
@@ -512,16 +516,19 @@ class HomePage extends GetView<AuthController> {
   Widget _buildRecentRail(BuildContext context, List<AtomModel> atoms) {
     return SizedBox(
       height: 154,
-      child: ListView.separated(
+      child: ShadowSafeScrollClip(
         scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.screenPadding,
-          vertical: Design.spacing.lg + Design.spacing.xs,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.screenPadding,
+            vertical: Design.spacing.lg + Design.spacing.xs,
+          ),
+          itemCount: atoms.length,
+          separatorBuilder: (_, _) => SizedBox(width: Design.spacing.md),
+          itemBuilder: (context, index) => _RecentAtomCard(atom: atoms[index]),
         ),
-        itemCount: atoms.length,
-        separatorBuilder: (_, _) => SizedBox(width: Design.spacing.md),
-        itemBuilder: (context, index) => _RecentAtomCard(atom: atoms[index]),
       ),
     );
   }
@@ -1102,8 +1109,9 @@ class _StatusCard extends StatelessWidget {
       subtitle: subtitle,
       leadingIcon: icon,
       tone: EAppToneCardTone.primary,
-      padding: EdgeInsets.all(Design.spacing.xl),
+      padding: EdgeInsets.all(Design.spacing.lg),
       footer: AppButton(
+        type: EButtonType.secondary,
         text: primaryLabel,
         isExpanded: true,
         onPressed: onPrimaryTap,

@@ -33,7 +33,7 @@ class SplashPage extends GetView<SplashController> {
             ? SafeArea(
                 top: false,
                 child: Center(
-                  child: SingleChildScrollView(
+                  child: AppScrollView(
                     physics: const ClampingScrollPhysics(),
                     padding: EdgeInsets.all(Design.spacing.screenPadding),
                     child: Column(

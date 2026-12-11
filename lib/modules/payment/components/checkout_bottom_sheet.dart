@@ -93,10 +93,12 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
     return AppBottomSheet(
       avoidKeyboard: true,
       maxHeightFraction: 0.90,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: AppScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           // Header Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -497,6 +499,7 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
               );
             }),
           ],
+        ),
       ),
     );
   }

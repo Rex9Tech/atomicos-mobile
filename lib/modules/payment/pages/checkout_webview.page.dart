@@ -46,8 +46,8 @@ class CheckoutWebViewPage extends GetView<CheckoutController> {
                     WebViewWidget(
                       controller: controller.webController,
                       gestureRecognizers: {
-                        Factory<VerticalDragGestureRecognizer>(
-                          VerticalDragGestureRecognizer.new,
+                        Factory<EagerGestureRecognizer>(
+                          EagerGestureRecognizer.new,
                         ),
                       },
                     ),

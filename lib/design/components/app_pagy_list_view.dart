@@ -187,7 +187,7 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
       return RefreshIndicator(
         onRefresh: widget.onRefresh,
         color: context.colors.primary,
-        child: SingleChildScrollView(
+        child: AppScrollView(
           physics: widget.physics ?? const AlwaysScrollableScrollPhysics(),
           padding: effectivePadding,
           child: Column(
@@ -209,7 +209,7 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
       return RefreshIndicator(
         onRefresh: widget.onRefresh,
         color: context.colors.primary,
-        child: SingleChildScrollView(
+        child: AppScrollView(
           physics: widget.physics ?? const AlwaysScrollableScrollPhysics(),
           padding: effectivePadding,
           child: Column(
@@ -231,7 +231,7 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
       return RefreshIndicator(
         onRefresh: widget.onRefresh,
         color: context.colors.primary,
-        child: SingleChildScrollView(
+        child: AppScrollView(
           physics: widget.physics ?? const AlwaysScrollableScrollPhysics(),
           padding: effectivePadding,
           child: Column(
@@ -257,41 +257,44 @@ class _AppPagyListViewState<T> extends State<AppPagyListView<T>> {
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       color: context.colors.primary,
-      child: ListView.separated(
-        controller: _effectiveScrollController,
-        physics: widget.physics ?? const AlwaysScrollableScrollPhysics(),
-        shrinkWrap: widget.shrinkWrap,
-        padding: effectivePadding,
-        itemCount: totalItemCount,
-        separatorBuilder: (context, index) {
-          // No separator above or below header or footer loader
-          if (hasHeader && index == 0) {
-            return SizedBox(height: Design.spacing.lg);
-          }
-          if (widget.isLoadingMore && index == totalItemCount - 2) {
+      child: ShadowSafeScrollClip(
+        child: ListView.separated(
+          clipBehavior: Clip.none,
+          controller: _effectiveScrollController,
+          physics: widget.physics ?? const AlwaysScrollableScrollPhysics(),
+          shrinkWrap: widget.shrinkWrap,
+          padding: effectivePadding,
+          itemCount: totalItemCount,
+          separatorBuilder: (context, index) {
+            // No separator above or below header or footer loader
+            if (hasHeader && index == 0) {
+              return SizedBox(height: Design.spacing.lg);
+            }
+            if (widget.isLoadingMore && index == totalItemCount - 2) {
+              return SizedBox(height: Design.spacing.md);
+            }
+            if (widget.separatorBuilder != null) {
+              final effectiveIndex = hasHeader ? index - 1 : index;
+              return widget.separatorBuilder!(context, effectiveIndex);
+            }
             return SizedBox(height: Design.spacing.md);
-          }
-          if (widget.separatorBuilder != null) {
-            final effectiveIndex = hasHeader ? index - 1 : index;
-            return widget.separatorBuilder!(context, effectiveIndex);
-          }
-          return SizedBox(height: Design.spacing.md);
-        },
-        itemBuilder: (context, index) {
-          // Render header
-          if (hasHeader && index == 0) {
-            return widget.header!;
-          }
+          },
+          itemBuilder: (context, index) {
+            // Render header
+            if (hasHeader && index == 0) {
+              return widget.header!;
+            }
 
-          // Render bottom loader
-          if (widget.isLoadingMore && index == totalItemCount - 1) {
-            return widget.loadMoreWidget ?? _buildDefaultLoadMore(context);
-          }
+            // Render bottom loader
+            if (widget.isLoadingMore && index == totalItemCount - 1) {
+              return widget.loadMoreWidget ?? _buildDefaultLoadMore(context);
+            }
 
-          final itemIndex = index - headerOffset;
-          final item = widget.items[itemIndex];
-          return widget.itemBuilder(context, item, itemIndex);
-        },
+            final itemIndex = index - headerOffset;
+            final item = widget.items[itemIndex];
+            return widget.itemBuilder(context, item, itemIndex);
+          },
+        ),
       ),
     );
   }

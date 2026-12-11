@@ -20,14 +20,16 @@ class CheckoutController extends GetxController {
           onPageStarted: (_) => isLoading.value = true,
           onPageFinished: (_) => isLoading.value = false,
           onWebResourceError: (_) => isLoading.value = false,
+          onHttpError: (_) => isLoading.value = false,
 
           // Stripe redirects to success_url / cancel_url after payment.
-          // Those point to localhost:4000 - not reachable from WebView and
-          // blocked by Android cleartext rules. Pop back instead: the socket
-          // event handles the actual outcome via PaymentController.
+          // Pop back to the app so PaymentController + WebSocket handle the result
+          // instead of rendering external payment pages inside the mobile WebView.
           onNavigationRequest: (NavigationRequest request) {
             if (request.url.contains('localhost:4000') ||
-                request.url.contains('localhost:3000/payment')) {
+                request.url.contains('localhost:3000/payment') ||
+                request.url.contains('/payment/success') ||
+                request.url.contains('/payment/cancel')) {
               WidgetsBinding.instance.addPostFrameCallback((_) => Get.back());
               return NavigationDecision.prevent;
             }

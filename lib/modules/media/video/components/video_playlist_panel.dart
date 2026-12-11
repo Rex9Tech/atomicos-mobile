@@ -58,34 +58,37 @@ class VideoPlaylistPanel extends StatelessWidget {
                     ),
                   ),
                 )
-              : ListView.separated(
-                  itemCount: assets.length,
-                  separatorBuilder: (_, _) =>
-                      SizedBox(height: Design.spacing.sm),
-                  itemBuilder: (context, index) {
-                    final item = assets[index];
-                    final isCurrent = currentIndex == index && hasSession;
-                    final downloadState = downloadStateFor(item);
-                    final downloadProgress = downloadProgressFor(item);
+              : ShadowSafeScrollClip(
+                child: ListView.separated(
+                    clipBehavior: Clip.none,
+                    itemCount: assets.length,
+                    separatorBuilder: (_, _) =>
+                        SizedBox(height: Design.spacing.sm),
+                    itemBuilder: (context, index) {
+                      final item = assets[index];
+                      final isCurrent = currentIndex == index && hasSession;
+                      final downloadState = downloadStateFor(item);
+                      final downloadProgress = downloadProgressFor(item);
 
-                    return MediaAssetTile(
-                      asset: item,
-                      isCurrent: isCurrent,
-                      isPlaying: isPlaying,
-                      isLoading: isLoading,
-                      downloadState: downloadState,
-                      downloadProgress: downloadProgress,
-                      onDownloadTap: () => onDownloadTap(item),
-                      onDownloadPauseTap: onDownloadPauseTap != null
-                          ? () => onDownloadPauseTap!(item)
-                          : null,
-                      onDownloadLongPress: onDownloadLongPress != null
-                          ? () => onDownloadLongPress!(item)
-                          : null,
-                      onTap: () => onPlayAt(index),
-                    );
-                  },
-                ),
+                      return MediaAssetTile(
+                        asset: item,
+                        isCurrent: isCurrent,
+                        isPlaying: isPlaying,
+                        isLoading: isLoading,
+                        downloadState: downloadState,
+                        downloadProgress: downloadProgress,
+                        onDownloadTap: () => onDownloadTap(item),
+                        onDownloadPauseTap: onDownloadPauseTap != null
+                            ? () => onDownloadPauseTap!(item)
+                            : null,
+                        onDownloadLongPress: onDownloadLongPress != null
+                            ? () => onDownloadLongPress!(item)
+                            : null,
+                        onTap: () => onPlayAt(index),
+                      );
+                    },
+                  ),
+              ),
         ),
       ],
     );

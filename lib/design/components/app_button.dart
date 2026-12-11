@@ -107,7 +107,6 @@ class AppButton extends StatelessWidget {
           Flexible(
             child: Text(
               text!,
-              style: Design.typo.button,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -118,7 +117,6 @@ class AppButton extends StatelessWidget {
 
     return Text(
       text ?? '',
-      style: Design.typo.button,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -287,27 +285,26 @@ class _InteractivePrimaryButtonState extends State<_InteractivePrimaryButton> {
           shadows: isEnabled
               ? (_isPressed
                   ? colors.neumoPrimaryInsetShadow
-                  : colors.neumoPrimaryShadow)
+                  : colors.neumoPrimaryShadowSoft)
               : null,
           padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.xl,
-            vertical: Design.spacing.md,
+            horizontal: Design.spacing.lg,
+            vertical: 10,
           ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: Design.spacing.buttonHeight - Design.spacing.md * 2,
-            ),
+            constraints: const BoxConstraints(minHeight: 24),
             child: Center(
               child: DefaultTextStyle(
                 style: Design.typo.button.copyWith(
+                  fontSize: 15,
                   color: isEnabled ? colors.onPrimary : colors.textMuted,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
+                  letterSpacing: 0.2,
                 ),
                 child: IconTheme(
                   data: IconThemeData(
                     color: isEnabled ? colors.onPrimary : colors.textMuted,
-                    size: Design.spacing.iconSmall,
+                    size: 18,
                   ),
                   child: widget.child,
                 ),
@@ -378,22 +375,28 @@ class _InteractiveNeonButtonState extends State<_InteractiveNeonButton> {
         borderRadius: BorderRadius.circular(999),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.xl,
-            vertical: Design.spacing.md,
+            horizontal: Design.spacing.lg,
+            vertical: 10,
           ),
-          child: Center(
-            child: DefaultTextStyle(
-              style: Design.typo.button.copyWith(
-                color: lit ? Design.colors.glowWhite : context.colors.primary,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-              ),
-              child: IconTheme(
-                data: IconThemeData(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 24),
+            child: Center(
+              child: DefaultTextStyle(
+                style: Design.typo.button.copyWith(
+                  fontSize: 15,
                   color: lit ? Design.colors.glowWhite : context.colors.primary,
-                  size: Design.spacing.iconSmall,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
                 ),
-                child: widget.child,
+                child: IconTheme(
+                  data: IconThemeData(
+                    color: lit
+                        ? Design.colors.glowWhite
+                        : context.colors.primary,
+                    size: 18,
+                  ),
+                  child: widget.child,
+                ),
               ),
             ),
           ),
@@ -447,24 +450,23 @@ class _InteractiveSecondaryButtonState
               ? ENeumoDepth.inset
               : ENeumoDepth.raised,
           padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.xl,
-            vertical: Design.spacing.md,
+            horizontal: Design.spacing.lg,
+            vertical: 10,
           ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: Design.spacing.buttonHeight - Design.spacing.md * 2,
-            ),
+            constraints: const BoxConstraints(minHeight: 24),
             child: Center(
               child: DefaultTextStyle(
                 style: Design.typo.button.copyWith(
+                  fontSize: 15,
                   color: fgColor,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
+                  letterSpacing: 0.2,
                 ),
                 child: IconTheme(
                   data: IconThemeData(
                     color: fgColor,
-                    size: Design.spacing.iconSmall,
+                    size: 18,
                   ),
                   child: widget.child,
                 ),
@@ -526,24 +528,23 @@ class _InteractiveDestructiveButtonState
               ? ENeumoDepth.inset
               : ENeumoDepth.raised,
           padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.xl,
-            vertical: Design.spacing.md,
+            horizontal: Design.spacing.lg,
+            vertical: 10,
           ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: Design.spacing.buttonHeight - Design.spacing.md * 2,
-            ),
+            constraints: const BoxConstraints(minHeight: 24),
             child: Center(
               child: DefaultTextStyle(
                 style: Design.typo.button.copyWith(
+                  fontSize: 15,
                   color: fgColor,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
+                  letterSpacing: 0.2,
                 ),
                 child: IconTheme(
                   data: IconThemeData(
                     color: fgColor,
-                    size: Design.spacing.iconSmall,
+                    size: 18,
                   ),
                   child: widget.child,
                 ),

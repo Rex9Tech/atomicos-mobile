@@ -527,7 +527,7 @@ class MediaPlaylistController extends GetxController {
                 ),
               ),
               Flexible(
-                child: SingleChildScrollView(
+                child: AppScrollView(
                   padding: Design.spacing.padding(Design.spacing.md),
                   child: SelectableText(
                     body,

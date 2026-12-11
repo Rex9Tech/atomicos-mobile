@@ -37,7 +37,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       showBackButton: true,
       padding: EdgeInsets.zero,
       child: Center(
-        child: SingleChildScrollView(
+        child: AppScrollView(
           padding: EdgeInsets.fromLTRB(
             Design.spacing.screenPadding,
             Design.spacing.xl,

@@ -128,25 +128,25 @@ class MoleculePage extends GetView<MoleculeController> {
           }
           return false;
         },
-        child: ListView.separated(
-          // Full-width viewport with inner horizontal padding so neumorphic
-          // side shadows on every AtomCard render cleanly without clipping.
-          clipBehavior: Clip.hardEdge,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            Design.spacing.screenPadding,
-            Design.spacing.lg + Design.spacing.xs,
-            Design.spacing.screenPadding,
-            Design.spacing.xxl,
+        child: ShadowSafeScrollClip(
+          child: ListView.separated(
+            clipBehavior: Clip.none,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.lg + Design.spacing.xs,
+              Design.spacing.screenPadding,
+              Design.spacing.xxl,
+            ),
+            itemCount: atoms.length + (controller.hasMore.value ? 1 : 0),
+            separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
+            itemBuilder: (context, index) {
+              if (index == atoms.length) {
+                return _buildLoadMoreFooter(context);
+              }
+              return AtomCard(atom: atoms[index]);
+            },
           ),
-          itemCount: atoms.length + (controller.hasMore.value ? 1 : 0),
-          separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
-          itemBuilder: (context, index) {
-            if (index == atoms.length) {
-              return _buildLoadMoreFooter(context);
-            }
-            return AtomCard(atom: atoms[index]);
-          },
         ),
       ),
     );
@@ -175,7 +175,7 @@ class MoleculePage extends GetView<MoleculeController> {
 
   Widget _buildEmpty(BuildContext context) {
     return Center(
-      child: SingleChildScrollView(
+      child: AppScrollView(
         padding: EdgeInsets.all(Design.spacing.screenPadding),
         child: AppEmptyState(
           icon: Design.icons.emptyBox,
@@ -200,7 +200,7 @@ class MoleculePage extends GetView<MoleculeController> {
   Widget _buildError(BuildContext context) {
     return Align(
       alignment: Alignment.topCenter,
-      child: SingleChildScrollView(
+      child: AppScrollView(
         padding: EdgeInsets.all(Design.spacing.screenPadding),
         child: AppToneCard(
           tone: EAppToneCardTone.error,

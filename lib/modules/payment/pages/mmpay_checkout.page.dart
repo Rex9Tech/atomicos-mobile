@@ -31,7 +31,7 @@ class MmpayCheckoutPage extends GetView<MmpayCheckoutController> {
                 return const Center(child: AppLoading());
               }
 
-              return SingleChildScrollView(
+              return AppScrollView(
                 padding: EdgeInsets.fromLTRB(
                   Design.spacing.lg,
                   Design.spacing.lg,

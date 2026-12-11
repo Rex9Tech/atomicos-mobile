@@ -18,7 +18,7 @@ class SignInPasswordPage extends GetView<AuthController> {
       showBackButton: true,
       padding: EdgeInsets.zero,
       child: Center(
-        child: SingleChildScrollView(
+        child: AppScrollView(
           padding: EdgeInsets.fromLTRB(
             Design.spacing.screenPadding,
             Design.spacing.xl,

@@ -17,7 +17,7 @@ class ProfilePage extends GetView<ProfileController> {
       showBackButton: true,
       showTimeZone: false,
       padding: EdgeInsets.zero,
-      child: SingleChildScrollView(
+      child: AppScrollView(
         padding: EdgeInsets.fromLTRB(
           Design.spacing.screenPadding,
           Design.spacing.lg,

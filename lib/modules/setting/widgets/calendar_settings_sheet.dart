@@ -321,9 +321,9 @@ class _CalendarSettingsSheetState extends State<_CalendarSettingsSheet> {
             )
           else
             Flexible(
-              child: SingleChildScrollView(
+              child: AppScrollView(
                 physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
+                padding: EdgeInsets.symmetric(vertical: Design.spacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: _buildAccountGroups(context),
@@ -452,8 +452,6 @@ class _CalendarSettingsSheetState extends State<_CalendarSettingsSheet> {
                     Text(
                       title,
                       style: typo.bodyLarge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     if (cal.isReadOnly) ...[
                       SizedBox(height: Design.spacing.xs),

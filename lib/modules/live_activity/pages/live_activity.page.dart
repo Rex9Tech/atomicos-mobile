@@ -522,7 +522,7 @@ class _LiveTranscriptPanelState extends State<_LiveTranscriptPanel> {
 
         return Stack(
           children: [
-            SingleChildScrollView(
+            AppScrollView(
               controller: _scroll,
               padding: EdgeInsets.only(bottom: Design.spacing.xl),
               child: Column(
@@ -643,7 +643,7 @@ class _CaptionsOffPanel extends StatelessWidget {
         vertical: Design.spacing.xl,
       ),
       child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
+        builder: (context, constraints) => AppScrollView(
           physics: const ClampingScrollPhysics(),
           child: ConstrainedBox(
             constraints: BoxConstraints(

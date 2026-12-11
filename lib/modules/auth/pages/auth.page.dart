@@ -82,7 +82,7 @@ class AuthPage extends GetView<AuthController> {
                 0.0,
                 double.infinity,
               );
-          return SingleChildScrollView(
+          return AppScrollView(
             physics: const ClampingScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(

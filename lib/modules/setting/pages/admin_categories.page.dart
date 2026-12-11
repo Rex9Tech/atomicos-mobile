@@ -118,7 +118,7 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                 final categories = _categories.categories;
                 if (categories.isEmpty) {
                   return Center(
-                    child: SingleChildScrollView(
+                    child: AppScrollView(
                       padding: EdgeInsets.all(Design.spacing.screenPadding),
                       child: AppEmptyState(
                         icon: Design.icons.category,
@@ -129,53 +129,56 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                   );
                 }
 
-                return ListView.separated(
-                  padding: EdgeInsets.fromLTRB(
-                    Design.spacing.screenPadding,
-                    Design.spacing.lg + Design.spacing.xs,
-                    Design.spacing.screenPadding,
-                    Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  itemCount: categories.length,
-                  separatorBuilder: (_, index) =>
-                      SizedBox(height: Design.spacing.md),
-                  itemBuilder: (context, index) {
-                    final category = categories[index];
+                return ShadowSafeScrollClip(
+                  child: ListView.separated(
+                    clipBehavior: Clip.none,
+                    padding: EdgeInsets.fromLTRB(
+                      Design.spacing.screenPadding,
+                      Design.spacing.lg + Design.spacing.xs,
+                      Design.spacing.screenPadding,
+                      Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    itemCount: categories.length,
+                    separatorBuilder: (_, index) =>
+                        SizedBox(height: Design.spacing.md),
+                    itemBuilder: (context, index) {
+                      final category = categories[index];
 
-                    return AppCard(
-                      borderRadius: Design.spacing.radiusMedium,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: Design.spacing.lg,
-                        vertical: Design.spacing.sm,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Design.icons.category,
-                            size: Design.spacing.iconSmall,
-                            color: colors.primary,
-                          ),
-                          SizedBox(width: Design.spacing.md),
-                          Expanded(
-                            child: Text(
-                              category.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.typo.bodyMedium.copyWith(
-                                fontWeight: FontWeight.w600,
+                      return AppCard(
+                        borderRadius: Design.spacing.radiusMedium,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Design.spacing.lg,
+                          vertical: Design.spacing.sm,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Design.icons.category,
+                              size: Design.spacing.iconSmall,
+                              color: colors.primary,
+                            ),
+                            SizedBox(width: Design.spacing.md),
+                            Expanded(
+                              child: Text(
+                                category.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.typo.bodyMedium.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
-                          AppButton(
-                            type: EButtonType.icon,
-                            icon: Design.icons.delete,
-                            color: colors.error,
-                            onPressed: () => _delete(category),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                            AppButton(
+                              type: EButtonType.icon,
+                              icon: Design.icons.delete,
+                              color: colors.error,
+                              onPressed: () => _delete(category),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 );
               }),
             ),

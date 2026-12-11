@@ -111,18 +111,20 @@ class AppSkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      clipBehavior: Clip.hardEdge,
-      padding: padding ??
-          EdgeInsets.fromLTRB(
-            Design.spacing.screenPadding,
-            Design.spacing.md,
-            Design.spacing.screenPadding,
-            Design.spacing.xxl,
-          ),
-      itemCount: itemCount,
-      separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
-      itemBuilder: (_, _) => AppSkeletonCard(height: itemHeight),
+    return ShadowSafeScrollClip(
+      child: ListView.separated(
+        clipBehavior: Clip.none,
+        padding: padding ??
+            EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.md,
+              Design.spacing.screenPadding,
+              Design.spacing.xxl,
+            ),
+        itemCount: itemCount,
+        separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
+        itemBuilder: (_, _) => AppSkeletonCard(height: itemHeight),
+      ),
     );
   }
 }

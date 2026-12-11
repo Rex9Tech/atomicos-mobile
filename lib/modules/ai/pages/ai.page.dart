@@ -87,7 +87,7 @@ class _AiPageState extends State<AiPage> {
                     ? _buildEmptyWorkspaceUnlock(context)
                     : Stack(
                         children: [
-                          SingleChildScrollView(
+                          AppScrollView(
                             controller: controller.scrollController,
                             physics: const BouncingScrollPhysics(
                               parent: AlwaysScrollableScrollPhysics(),
@@ -1011,7 +1011,7 @@ class _AiPageState extends State<AiPage> {
     final hasNeuron = moleculeName.isNotEmpty;
 
     return Center(
-      child: SingleChildScrollView(
+      child: AppScrollView(
         padding: EdgeInsets.all(Design.spacing.screenPadding),
         child: AppEmptyState(
           icon: Design.icons.sparkles,
@@ -1112,7 +1112,7 @@ class _AiPageState extends State<AiPage> {
 
                       if (!hasContext) return const SizedBox.shrink();
 
-                      return SingleChildScrollView(
+                      return AppScrollView(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                         child: Row(
@@ -1185,6 +1185,7 @@ class _AiPageState extends State<AiPage> {
                                     ? colors.primary
                                     : colors.textSecondary,
                                 fontWeight: FontWeight.w800,
+                                height: 1.0,
                               ),
                             ),
                           ),
@@ -1445,48 +1446,54 @@ class _AiPageState extends State<AiPage> {
     final summary = _summaryBlocks();
 
     if (summary.isEmpty) {
-      return ListView(
-        children: [
-          _EmptyStateCard(
-            icon: Design.icons.sparkles,
-            title: AppLocales.atom.noSummary.tr,
-            subtitle: AppLocales.ai.noTranscriptSub.tr,
-          ),
-        ],
+      return ShadowSafeScrollClip(
+        child: ListView(
+          clipBehavior: Clip.none,
+          children: [
+            _EmptyStateCard(
+              icon: Design.icons.sparkles,
+              title: AppLocales.atom.noSummary.tr,
+              subtitle: AppLocales.ai.noTranscriptSub.tr,
+            ),
+          ],
+        ),
       );
     }
 
-    return ListView(
-      children: [
-        ...summary.asMap().entries.map((entry) {
-          final block = entry.value;
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: entry.key == summary.length - 1 ? 0 : Design.spacing.md,
-            ),
-            child: AppToneCard(
-              title: block.title,
-              leadingIcon: entry.key == 0
-                  ? Design.icons.sparkles
-                  : Design.icons.task,
-              tone: entry.key == 0
-                  ? EAppToneCardTone.primary
-                  : EAppToneCardTone.info,
-              footer: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: block.lines
-                    .map(
-                      (line) => Padding(
-                        padding: EdgeInsets.only(bottom: Design.spacing.sm),
-                        child: Text(line, style: context.typo.bodyMedium),
-                      ),
-                    )
-                    .toList(),
+    return ShadowSafeScrollClip(
+      child: ListView(
+        clipBehavior: Clip.none,
+        children: [
+          ...summary.asMap().entries.map((entry) {
+            final block = entry.value;
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: entry.key == summary.length - 1 ? 0 : Design.spacing.md,
               ),
-            ),
-          );
-        }),
-      ],
+              child: AppToneCard(
+                title: block.title,
+                leadingIcon: entry.key == 0
+                    ? Design.icons.sparkles
+                    : Design.icons.task,
+                tone: entry.key == 0
+                    ? EAppToneCardTone.primary
+                    : EAppToneCardTone.info,
+                footer: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: block.lines
+                      .map(
+                        (line) => Padding(
+                          padding: EdgeInsets.only(bottom: Design.spacing.sm),
+                          child: Text(line, style: context.typo.bodyMedium),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 
@@ -1504,14 +1511,17 @@ class _AiPageState extends State<AiPage> {
           if (text.isNotEmpty) lines.add(text);
         }
         if (lines.isNotEmpty) {
-          return ListView.separated(
-            itemCount: lines.length,
-            separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
-            itemBuilder: (context, index) => _TranscriptCard(
-              isUser: false,
-              label: 'AtomicOS',
-              content: lines[index],
-              status: 'Saved',
+          return ShadowSafeScrollClip(
+            child: ListView.separated(
+              clipBehavior: Clip.none,
+              itemCount: lines.length,
+              separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
+              itemBuilder: (context, index) => _TranscriptCard(
+                isUser: false,
+                label: 'AtomicOS',
+                content: lines[index],
+                status: 'Saved',
+              ),
             ),
           );
         }
@@ -1529,86 +1539,92 @@ class _AiPageState extends State<AiPage> {
         );
       }
 
-      return ListView.separated(
-        controller: controller.scrollController,
-        itemCount: visibleMessages.length,
-        separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
-        itemBuilder: (context, index) {
-          final message = visibleMessages[index];
-          return _TranscriptCard(
-            isUser: message.isUser,
-            label: message.isUser ? 'You' : 'AtomicOS',
-            content: message.content,
-            status: message.isProcessing && !message.isUser
-                ? 'Processing'
-                : message.isFailed
-                ? AppLocales.ai.needsRetry.tr
-                : 'Saved',
-          );
-        },
+      return ShadowSafeScrollClip(
+        child: ListView.separated(
+          clipBehavior: Clip.none,
+          controller: controller.scrollController,
+          itemCount: visibleMessages.length,
+          separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
+          itemBuilder: (context, index) {
+            final message = visibleMessages[index];
+            return _TranscriptCard(
+              isUser: message.isUser,
+              label: message.isUser ? 'You' : 'AtomicOS',
+              content: message.content,
+              status: message.isProcessing && !message.isUser
+                  ? 'Processing'
+                  : message.isFailed
+                  ? AppLocales.ai.needsRetry.tr
+                  : 'Saved',
+            );
+          },
+        ),
       );
     });
   }
 
   Widget _buildNoteTab(BuildContext context) {
-    return ListView(
-      children: [
-        AppToneCard(
-          title: AppLocales.ai.today.tr,
-          leadingIcon: Design.icons.note,
-          tone: EAppToneCardTone.primary,
-          footer: Text(_canvasNoteText(), style: context.typo.bodyMedium),
-        ),
-        SizedBox(height: Design.spacing.md),
-        // Real context only - this card used to show demo values ('Slack
-        // huddle' / '4 speakers'); it hides entirely without a pinned atom.
-        Obx(() {
-          final atom = controller.contextAtom.value;
-          if (atom == null) return const SizedBox.shrink();
+    return ShadowSafeScrollClip(
+      child: ListView(
+        clipBehavior: Clip.none,
+        children: [
+          AppToneCard(
+            title: AppLocales.ai.today.tr,
+            leadingIcon: Design.icons.note,
+            tone: EAppToneCardTone.primary,
+            footer: Text(_canvasNoteText(), style: context.typo.bodyMedium),
+          ),
+          SizedBox(height: Design.spacing.md),
+          // Real context only - this card used to show demo values ('Slack
+          // huddle' / '4 speakers'); it hides entirely without a pinned atom.
+          Obx(() {
+            final atom = controller.contextAtom.value;
+            if (atom == null) return const SizedBox.shrink();
 
-          return AppCard(
-            padding: EdgeInsets.all(Design.spacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppLocales.ai.contextCards.tr,
-                  style: context.typo.labelLarge.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: Design.spacing.md),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ContextPreviewCard(
-                        title: AppLocales.ai.source.tr,
-                        subtitle: atom.source,
-                      ),
+            return AppCard(
+              padding: EdgeInsets.all(Design.spacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocales.ai.contextCards.tr,
+                    style: context.typo.labelLarge.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    if (atom.participantsCount != null) ...[
-                      SizedBox(width: 12),
+                  ),
+                  SizedBox(height: Design.spacing.md),
+                  Row(
+                    children: [
                       Expanded(
                         child: _ContextPreviewCard(
-                          title: AppLocales.ai.participants.tr,
-                          subtitle: '${atom.participantsCount}',
+                          title: AppLocales.ai.source.tr,
+                          subtitle: atom.source,
                         ),
                       ),
+                      if (atom.participantsCount != null) ...[
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: _ContextPreviewCard(
+                            title: AppLocales.ai.participants.tr,
+                            subtitle: '${atom.participantsCount}',
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              ],
-            ),
-          );
-        }),
-        SizedBox(height: Design.spacing.md),
-        AppToneCard(
-          title: AppLocales.ai.askAboutThisAtom.tr,
-          subtitle: AppLocales.ai.askAboutThisAtomSub.tr,
-          leadingIcon: Design.icons.sparkles,
-          tone: EAppToneCardTone.primary,
-        ),
-      ],
+                  ),
+                ],
+              ),
+            );
+          }),
+          SizedBox(height: Design.spacing.md),
+          AppToneCard(
+            title: AppLocales.ai.askAboutThisAtom.tr,
+            subtitle: AppLocales.ai.askAboutThisAtomSub.tr,
+            leadingIcon: Design.icons.sparkles,
+            tone: EAppToneCardTone.primary,
+          ),
+        ],
+      ),
     );
   }
 
@@ -1629,56 +1645,62 @@ class _AiPageState extends State<AiPage> {
           .toList(growable: false);
 
       if (assets.isEmpty) {
-        return ListView(
-          children: [
-            _EmptyStateCard(
-              icon: Design.icons.emptyBox,
-              title: AppLocales.ai.noAssets.tr,
-              subtitle: AppLocales.ai.noAssetsSub.tr,
-            ),
-            SizedBox(height: Design.spacing.md),
-            AppToneCard(
-              title: AppLocales.ai.addMoreFiles.tr,
-              subtitle: AppLocales.ai.addMoreFilesSub1.tr,
-              leadingIcon: Design.icons.upload,
-              tone: EAppToneCardTone.primary,
-            ),
-          ],
+        return ShadowSafeScrollClip(
+          child: ListView(
+            clipBehavior: Clip.none,
+            children: [
+              _EmptyStateCard(
+                icon: Design.icons.emptyBox,
+                title: AppLocales.ai.noAssets.tr,
+                subtitle: AppLocales.ai.noAssetsSub.tr,
+              ),
+              SizedBox(height: Design.spacing.md),
+              AppToneCard(
+                title: AppLocales.ai.addMoreFiles.tr,
+                subtitle: AppLocales.ai.addMoreFilesSub1.tr,
+                leadingIcon: Design.icons.upload,
+                tone: EAppToneCardTone.primary,
+              ),
+            ],
+          ),
         );
       }
 
-      return ListView.separated(
-        itemCount: assets.length + 1,
-        separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
-        itemBuilder: (context, index) {
-          if (index == assets.length) {
-            return AppToneCard(
-              title: AppLocales.ai.addMoreFiles.tr,
-              subtitle: AppLocales.ai.addMoreFilesSub2.tr,
-              leadingIcon: Design.icons.upload,
-              tone: EAppToneCardTone.primary,
-            );
-          }
+      return ShadowSafeScrollClip(
+        child: ListView.separated(
+          clipBehavior: Clip.none,
+          itemCount: assets.length + 1,
+          separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
+          itemBuilder: (context, index) {
+            if (index == assets.length) {
+              return AppToneCard(
+                title: AppLocales.ai.addMoreFiles.tr,
+                subtitle: AppLocales.ai.addMoreFilesSub2.tr,
+                leadingIcon: Design.icons.upload,
+                tone: EAppToneCardTone.primary,
+              );
+            }
 
-          final asset = assets[index];
-          return _SectionCard(
-            title: asset.displayTitle,
-            child: Row(
-              children: [
-                Icon(Design.icons.folder, color: context.colors.primary),
-                SizedBox(width: Design.spacing.sm),
-                Expanded(
-                  child: Text(
-                    '${asset.type.toUpperCase()} • ${asset.format?.toUpperCase() ?? ''}',
-                    style: context.typo.bodySmall.copyWith(
-                      color: context.colors.textSecondary,
+            final asset = assets[index];
+            return _SectionCard(
+              title: asset.displayTitle,
+              child: Row(
+                children: [
+                  Icon(Design.icons.folder, color: context.colors.primary),
+                  SizedBox(width: Design.spacing.sm),
+                  Expanded(
+                    child: Text(
+                      '${asset.type.toUpperCase()} • ${asset.format?.toUpperCase() ?? ''}',
+                      style: context.typo.bodySmall.copyWith(
+                        color: context.colors.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       );
     });
   }
@@ -1760,7 +1782,7 @@ class _AiPageState extends State<AiPage> {
                             ),
                           ],
                         )
-                      : SingleChildScrollView(
+                      : AppScrollView(
                           child: Text(
                             controller.textController.text.isEmpty
                                 ? 'Today I went over the project timeline and flagged a few open questions to keep us on track. Today I went over the project timeline and flagged a few open questions to keep us on track.'
@@ -2091,65 +2113,68 @@ class _AiPageState extends State<AiPage> {
             SizedBox(height: Design.spacing.md),
             Flexible(
               child: Obx(
-                () => ListView.builder(
-                  shrinkWrap: true,
-                  physics: const ClampingScrollPhysics(),
-                  itemCount: controller.rooms.length,
-                  itemBuilder: (context, index) {
-                    final room = controller.rooms[index];
-                    final isSelected =
-                        controller.currentRoomId.value == room.id;
+                () => ShadowSafeScrollClip(
+                  child: ListView.builder(
+                    clipBehavior: Clip.none,
+                    shrinkWrap: true,
+                    physics: const ClampingScrollPhysics(),
+                    itemCount: controller.rooms.length,
+                    itemBuilder: (context, index) {
+                      final room = controller.rooms[index];
+                      final isSelected =
+                          controller.currentRoomId.value == room.id;
 
-                    return AppListTile(
-                      leading: Icon(
-                        (room.categoryId ?? '').isEmpty
-                            ? Design.icons.chat
-                            : Design.icons.molecule,
-                        color: isSelected
-                            ? context.colors.primary
-                            : context.colors.textSecondary,
-                      ),
-                      title: Text(
-                        room.title,
-                        style: context.typo.bodyLarge.copyWith(
+                      return AppListTile(
+                        leading: Icon(
+                          (room.categoryId ?? '').isEmpty
+                              ? Design.icons.chat
+                              : Design.icons.molecule,
                           color: isSelected
                               ? context.colors.primary
-                              : context.colors.textPrimary,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                              : context.colors.textSecondary,
                         ),
-                      ),
-                      subtitle: Text(
-                        AppLocales.ai.messagesCount.trParams({
-                          'count': '${room.messageCount}',
-                        }),
-                        style: context.typo.caption,
-                      ),
-                      trailing: AppButton(
-                        type: EButtonType.icon,
-                        icon: Design.icons.delete,
-                        color: context.colors.error,
-                        onPressed: () async {
-                          final ok = await AppDialog.confirm(
-                            context: context,
-                            title: AppLocales.setting.deleteRoomTitle.tr,
-                            message:
-                                AppLocales.setting.deleteRoomConfirmMsg.tr,
-                            confirmLabel: AppLocales.setting.confirmDelete.tr,
-                            destructive: true,
-                          );
-                          if (ok) {
-                            controller.deleteRoom(room.id);
-                          }
+                        title: Text(
+                          room.title,
+                          style: context.typo.bodyLarge.copyWith(
+                            color: isSelected
+                                ? context.colors.primary
+                                : context.colors.textPrimary,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                        subtitle: Text(
+                          AppLocales.ai.messagesCount.trParams({
+                            'count': '${room.messageCount}',
+                          }),
+                          style: context.typo.caption,
+                        ),
+                        trailing: AppButton(
+                          type: EButtonType.icon,
+                          icon: Design.icons.delete,
+                          color: context.colors.error,
+                          onPressed: () async {
+                            final ok = await AppDialog.confirm(
+                              context: context,
+                              title: AppLocales.setting.deleteRoomTitle.tr,
+                              message:
+                                  AppLocales.setting.deleteRoomConfirmMsg.tr,
+                              confirmLabel: AppLocales.setting.confirmDelete.tr,
+                              destructive: true,
+                            );
+                            if (ok) {
+                              controller.deleteRoom(room.id);
+                            }
+                          },
+                        ),
+                        onTap: () {
+                          Get.back();
+                          controller.selectRoom(room);
                         },
-                      ),
-                      onTap: () {
-                        Get.back();
-                        controller.selectRoom(room);
-                      },
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -3071,7 +3096,7 @@ class _AskAttachSheet extends StatelessWidget {
   }
 }
 
-class _SlashPresetPalette extends StatelessWidget {
+class _SlashPresetPalette extends StatefulWidget {
   const _SlashPresetPalette({
     required this.presets,
     required this.onSelect,
@@ -3081,6 +3106,24 @@ class _SlashPresetPalette extends StatelessWidget {
   final List<AiPresetModel> presets;
   final ValueChanged<AiPresetModel> onSelect;
   final VoidCallback onClose;
+
+  @override
+  State<_SlashPresetPalette> createState() => _SlashPresetPaletteState();
+}
+
+class _SlashPresetPaletteState extends State<_SlashPresetPalette> {
+  final Set<String> _expanded = <String>{};
+
+  void _toggleExpanded(String key) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_expanded.contains(key)) {
+        _expanded.remove(key);
+      } else {
+        _expanded.add(key);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -3117,10 +3160,10 @@ class _SlashPresetPalette extends StatelessWidget {
                 ),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: onClose,
+                  onTap: widget.onClose,
                   child: SizedBox(
-                    width: 32,
-                    height: 32,
+                    width: 36,
+                    height: 36,
                     child: Icon(
                       Design.icons.close,
                       size: 16,
@@ -3132,91 +3175,163 @@ class _SlashPresetPalette extends StatelessWidget {
             ),
           ),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 240),
-            child: ListView.separated(
-              shrinkWrap: true,
-              padding: EdgeInsets.only(top: Design.spacing.xs),
-              itemCount: presets.length,
-              separatorBuilder: (_, _) => SizedBox(height: Design.spacing.xs),
-              itemBuilder: (context, index) {
-                final preset = presets[index];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onSelect(preset);
-                  },
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.sm,
-                      vertical: Design.spacing.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surface.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(
-                        Design.spacing.radiusMedium,
-                      ),
-                      border: Border.all(
-                        color: colors.border.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: Design.spacing.sm,
-                            vertical: Design.spacing.xs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.neumoTinted,
-                            borderRadius: BorderRadius.circular(
-                              Design.spacing.radiusSmall,
-                            ),
-                          ),
-                          child: Text(
-                            preset.command,
-                            style: context.typo.caption.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+            constraints: const BoxConstraints(maxHeight: 280),
+            child: ShadowSafeScrollClip(
+              child: ListView.separated(
+                clipBehavior: Clip.none,
+                shrinkWrap: true,
+                padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
+                itemCount: widget.presets.length,
+                separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
+                itemBuilder: (context, index) {
+                  final preset = widget.presets[index];
+                  final rowKey = preset.key.isNotEmpty
+                      ? preset.key
+                      : preset.command;
+                  final isExpanded = _expanded.contains(rowKey);
+
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      widget.onSelect(preset);
+                    },
+                    child: Container(
+                      padding: EdgeInsets.all(Design.spacing.md),
+                      decoration: BoxDecoration(
+                        color: colors.surface.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(
+                          Design.spacing.radiusMedium,
                         ),
-                        SizedBox(width: Design.spacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
+                        border: Border.all(
+                          color: colors.border.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Text(
-                                preset.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.typo.labelMedium.copyWith(
-                                  fontWeight: FontWeight.w700,
+                              AppNeumoSurface(
+                                soft: true,
+                                radius: Design.spacing.radiusSmall,
+                                color: colors.neumoTinted,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: Design.spacing.sm,
+                                  vertical: Design.spacing.xs,
                                 ),
-                              ),
-                              if (preset.description.isNotEmpty)
-                                Text(
-                                  preset.description,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                child: Text(
+                                  preset.command,
                                   style: context.typo.caption.copyWith(
-                                    color: colors.textSecondary,
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
+                              ),
+                              SizedBox(width: Design.spacing.sm),
+                              Flexible(
+                                child: Text(
+                                  preset.name,
+                                  textAlign: TextAlign.end,
+                                  style: context.typo.labelMedium.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
-                        ),
-                      ],
+                          if (preset.description.isNotEmpty) ...[
+                            SizedBox(height: Design.spacing.sm),
+                            _ExpandablePresetDescription(
+                              description: preset.description,
+                              isExpanded: isExpanded,
+                              onToggleExpand: () => _toggleExpanded(rowKey),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ExpandablePresetDescription extends StatelessWidget {
+  const _ExpandablePresetDescription({
+    required this.description,
+    required this.isExpanded,
+    required this.onToggleExpand,
+  });
+
+  final String description;
+  final bool isExpanded;
+  final VoidCallback onToggleExpand;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final style = context.typo.caption.copyWith(
+      color: colors.textSecondary,
+      height: 1.4,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: description, style: style),
+          maxLines: 2,
+          textDirection: Directionality.of(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final needsExpand = painter.didExceedMaxLines;
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                description,
+                maxLines: isExpanded || !needsExpand ? null : 2,
+                overflow: isExpanded || !needsExpand
+                    ? TextOverflow.visible
+                    : TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+            if (needsExpand) ...[
+              SizedBox(width: Design.spacing.xs),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onToggleExpand,
+                child: SizedBox(
+                  width: 32,
+                  height: 28,
+                  child: Center(
+                    child: AnimatedRotation(
+                      turns: isExpanded ? 0.5 : 0.0,
+                      duration: Design.timers.short,
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        Design.icons.chevronDown,
+                        size: 18,
+                        color: colors.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

@@ -22,6 +22,7 @@ class AppNeumoPressable extends StatefulWidget {
     this.width,
     this.height,
     this.soft = false,
+    this.alignment,
     this.enableHaptics = true,
     this.semanticLabel,
   });
@@ -38,6 +39,7 @@ class AppNeumoPressable extends StatefulWidget {
   final double? width;
   final double? height;
   final bool soft;
+  final AlignmentGeometry? alignment;
   final bool enableHaptics;
   final String? semanticLabel;
 
@@ -77,6 +79,7 @@ class _AppNeumoPressableState extends State<AppNeumoPressable> {
       width: widget.width,
       height: widget.height,
       soft: widget.soft,
+      alignment: widget.alignment,
       child: enabled
           ? widget.child
           : Opacity(opacity: 0.55, child: widget.child),

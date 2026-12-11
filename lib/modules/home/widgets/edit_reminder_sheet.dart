@@ -81,7 +81,7 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
     return AppBottomSheet(
       avoidKeyboard: true,
       maxHeightFraction: 0.72,
-      child: SingleChildScrollView(
+      child: AppScrollView(
         physics: const ClampingScrollPhysics(),
         child: Column(
           mainAxisSize: MainAxisSize.min,

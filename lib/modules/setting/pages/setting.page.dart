@@ -23,44 +23,47 @@ class SettingPage extends GetView<SettingController> {
       showBackButton: true,
       showTimeZone: false,
       padding: EdgeInsets.zero,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          Design.spacing.screenPadding,
-          Design.spacing.md,
-          Design.spacing.screenPadding,
-          Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+      child: ShadowSafeScrollClip(
+        child: ListView(
+          clipBehavior: Clip.none,
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.md,
+            Design.spacing.screenPadding,
+            Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            // 1. Preferences (Theme + Language grouped)
+            _buildSectionHeader(context, AppLocales.setting.preferences.tr),
+            _buildPreferencesCard(context),
+
+            SizedBox(height: Design.spacing.xl),
+
+            // 2. Integrations - Device Calendar + Meeting Alerts
+            _buildSectionHeader(context, AppLocales.setting.integrations.tr),
+            _buildDeviceCalendarTile(context),
+            SizedBox(height: Design.spacing.sm),
+            _buildMeetingAlertsCard(context),
+
+            SizedBox(height: Design.spacing.xl),
+
+            // 3. Workspace & Billing (Molecules + Plans grouped)
+            _buildSectionHeader(context, AppLocales.payment.plansPricing.tr),
+            _buildWorkspaceCard(context),
+
+            SizedBox(height: Design.spacing.xl),
+
+            // 4. Account
+            _buildSectionHeader(context, AppLocales.setting.account.tr),
+            _buildAccountTile(context, authController),
+
+            SizedBox(height: Design.spacing.xl),
+
+            // 5. Support & App Info (Feedback + Version grouped)
+            _buildSectionHeader(context, AppLocales.setting.appInfo.tr),
+            _buildSupportCard(context),
+          ],
         ),
-        children: [
-          // 1. Preferences (Theme + Language grouped)
-          _buildSectionHeader(context, AppLocales.setting.preferences.tr),
-          _buildPreferencesCard(context),
-
-          SizedBox(height: Design.spacing.xl),
-
-          // 2. Integrations - Device Calendar + Meeting Alerts
-          _buildSectionHeader(context, AppLocales.setting.integrations.tr),
-          _buildDeviceCalendarTile(context),
-          SizedBox(height: Design.spacing.sm),
-          _buildMeetingAlertsCard(context),
-
-          SizedBox(height: Design.spacing.xl),
-
-          // 3. Workspace & Billing (Molecules + Plans grouped)
-          _buildSectionHeader(context, AppLocales.payment.plansPricing.tr),
-          _buildWorkspaceCard(context),
-
-          SizedBox(height: Design.spacing.xl),
-
-          // 4. Account
-          _buildSectionHeader(context, AppLocales.setting.account.tr),
-          _buildAccountTile(context, authController),
-
-          SizedBox(height: Design.spacing.xl),
-
-          // 5. Support & App Info (Feedback + Version grouped)
-          _buildSectionHeader(context, AppLocales.setting.appInfo.tr),
-          _buildSupportCard(context),
-        ],
       ),
     );
   }

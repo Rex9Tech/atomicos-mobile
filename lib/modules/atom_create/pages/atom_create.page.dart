@@ -71,48 +71,51 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   }
 
   Widget _buildBody(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.screenPadding,
-        Design.spacing.lg + Design.spacing.xs,
-        Design.spacing.screenPadding,
-        Design.spacing.xl,
-      ),
-      children: [
-        Text(
-          AppLocales.create.heading.tr,
-          style: context.typo.headline2.copyWith(fontWeight: FontWeight.w700),
+    return ShadowSafeScrollClip(
+      child: ListView(
+        clipBehavior: Clip.none,
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.lg + Design.spacing.xs,
+          Design.spacing.screenPadding,
+          Design.spacing.xl,
         ),
-        SizedBox(height: Design.spacing.xs),
-        Text(
-          controller.selectedMode.value == 'record'
-              ? AppLocales.create.captureLiveSub.tr
-              : AppLocales.create.headingSub.tr,
-          style: context.typo.bodyMedium.copyWith(
-            color: context.colors.textSecondary,
+        children: [
+          Text(
+            AppLocales.create.heading.tr,
+            style: context.typo.headline2.copyWith(fontWeight: FontWeight.w700),
           ),
-        ),
-        SizedBox(height: Design.spacing.xl),
-        if (!_isSubFlow) _buildModePicker(context),
-        if (!_isSubFlow) SizedBox(height: Design.spacing.xl),
-        if (controller.openedFromImport.value) _buildBackRow(context),
-        if (controller.selectedMode.value == 'record')
-          _buildRecordMode(context),
-        if (controller.selectedMode.value == 'import')
-          _buildImportMode(context),
-        if (controller.selectedMode.value == 'upload') ...[
-          _SectionHeader(title: AppLocales.create.uploadFile.tr),
-          SizedBox(height: Design.spacing.sm),
-          _buildUploadStage(context),
+          SizedBox(height: Design.spacing.xs),
+          Text(
+            controller.selectedMode.value == 'record'
+                ? AppLocales.create.captureLiveSub.tr
+                : AppLocales.create.headingSub.tr,
+            style: context.typo.bodyMedium.copyWith(
+              color: context.colors.textSecondary,
+            ),
+          ),
+          SizedBox(height: Design.spacing.xl),
+          if (!_isSubFlow) _buildModePicker(context),
+          if (!_isSubFlow) SizedBox(height: Design.spacing.xl),
+          if (controller.openedFromImport.value) _buildBackRow(context),
+          if (controller.selectedMode.value == 'record')
+            _buildRecordMode(context),
+          if (controller.selectedMode.value == 'import')
+            _buildImportMode(context),
+          if (controller.selectedMode.value == 'upload') ...[
+            _SectionHeader(title: AppLocales.create.uploadFile.tr),
+            SizedBox(height: Design.spacing.sm),
+            _buildUploadStage(context),
+          ],
+          if (controller.selectedMode.value == 'share') _buildShareMode(context),
+          if (controller.selectedMode.value == 'note') _buildNoteMode(context),
+          // Category attach: admin-managed chips, hidden while none exist or
+          // during recording (recordings can be categorized after finishing).
+          if (controller.selectedMode.value != 'record')
+            _buildCategoryPicker(context),
+          SizedBox(height: Design.spacing.xl),
         ],
-        if (controller.selectedMode.value == 'share') _buildShareMode(context),
-        if (controller.selectedMode.value == 'note') _buildNoteMode(context),
-        // Category attach: admin-managed chips, hidden while none exist or
-        // during recording (recordings can be categorized after finishing).
-        if (controller.selectedMode.value != 'record')
-          _buildCategoryPicker(context),
-        SizedBox(height: Design.spacing.xl),
-      ],
+      ),
     );
   }
 

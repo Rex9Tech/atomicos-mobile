@@ -79,67 +79,70 @@ class _MediaPlaylistPageState extends State<MediaPlaylistPage> {
     return RefreshIndicator(
       onRefresh: () => _controller.fetchAssets(refresh: true),
       color: colors.primary,
-      child: ListView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: Design.spacing.padding(Design.spacing.screenPadding),
-        children: [
-          MediaPlaylistHeader(
-            thumbnailUrl: hero?.displayThumbnailUrl ?? '',
-            title: AppLocales.media.playlistTitle.tr,
-            subtitle: AppLocales.media.playlistSubtitle.tr,
-            playAllLabel: headerLoading
-                ? AppLocales.common.loading.tr
-                : AppLocales.media.playAll.tr,
-            downloadAllLabel: _controller.isBulkDownloading.value
-                ? AppLocales.common.loading.tr
-                : AppLocales.media.downloadAll.tr,
-            canPlay:
-                assets.any((item) => item.isPlayableMedia) && !headerLoading,
-            canDownloadAll:
-                _controller.hasMissingDownloads &&
-                !_controller.isBulkDownloading.value,
-            isPlayAllLoading: headerLoading,
-            isDownloadAllLoading: _controller.isBulkDownloading.value,
-            onPlayAll: _controller.playAll,
-            onDownloadAll: _controller.downloadAllMissing,
-          ),
-          ...List.generate(
-            assets.length + (_controller.isLoadingMore.value ? 1 : 0),
-            (index) {
-              if (index == assets.length) {
-                return const MediaPlaylistLoadMore();
-              }
+      child: ShadowSafeScrollClip(
+        child: ListView(
+          clipBehavior: Clip.none,
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: Design.spacing.padding(Design.spacing.screenPadding),
+          children: [
+            MediaPlaylistHeader(
+              thumbnailUrl: hero?.displayThumbnailUrl ?? '',
+              title: AppLocales.media.playlistTitle.tr,
+              subtitle: AppLocales.media.playlistSubtitle.tr,
+              playAllLabel: headerLoading
+                  ? AppLocales.common.loading.tr
+                  : AppLocales.media.playAll.tr,
+              downloadAllLabel: _controller.isBulkDownloading.value
+                  ? AppLocales.common.loading.tr
+                  : AppLocales.media.downloadAll.tr,
+              canPlay:
+                  assets.any((item) => item.isPlayableMedia) && !headerLoading,
+              canDownloadAll:
+                  _controller.hasMissingDownloads &&
+                  !_controller.isBulkDownloading.value,
+              isPlayAllLoading: headerLoading,
+              isDownloadAllLoading: _controller.isBulkDownloading.value,
+              onPlayAll: _controller.playAll,
+              onDownloadAll: _controller.downloadAllMissing,
+            ),
+            ...List.generate(
+              assets.length + (_controller.isLoadingMore.value ? 1 : 0),
+              (index) {
+                if (index == assets.length) {
+                  return const MediaPlaylistLoadMore();
+                }
 
-              final asset = assets[index];
-              final isCurrent = _controller.isCurrentAsset(asset);
-              final isPlaying = _controller.isPlayingAsset(asset);
-              final isLoading = _controller.isLoadingAsset(asset);
-              final downloadState = _controller.downloadStateFor(asset);
-              final downloadProgress = _controller.downloadProgressFor(asset);
-              final downloadEntry = _controller.downloadEntryFor(asset);
+                final asset = assets[index];
+                final isCurrent = _controller.isCurrentAsset(asset);
+                final isPlaying = _controller.isPlayingAsset(asset);
+                final isLoading = _controller.isLoadingAsset(asset);
+                final downloadState = _controller.downloadStateFor(asset);
+                final downloadProgress = _controller.downloadProgressFor(asset);
+                final downloadEntry = _controller.downloadEntryFor(asset);
 
-              return Padding(
-                padding: Design.spacing.paddingOnly(b: Design.spacing.sm),
-                child: MediaAssetTile(
-                  asset: asset,
-                  isCurrent: isCurrent,
-                  isPlaying: isPlaying,
-                  isLoading: isLoading,
-                  downloadState: downloadState,
-                  downloadProgress: downloadProgress,
-                  downloadEntry: downloadEntry,
-                  onDownloadTap: () => _controller.onDownloadTap(asset),
-                  onDownloadPauseTap: () =>
-                      _controller.onDownloadPauseTap(asset),
-                  onDownloadLongPress: () =>
-                      _controller.onDownloadLongPress(asset),
-                  onTap: () => _controller.onAssetTap(index),
-                ),
-              );
-            },
-          ),
-        ],
+                return Padding(
+                  padding: Design.spacing.paddingOnly(b: Design.spacing.sm),
+                  child: MediaAssetTile(
+                    asset: asset,
+                    isCurrent: isCurrent,
+                    isPlaying: isPlaying,
+                    isLoading: isLoading,
+                    downloadState: downloadState,
+                    downloadProgress: downloadProgress,
+                    downloadEntry: downloadEntry,
+                    onDownloadTap: () => _controller.onDownloadTap(asset),
+                    onDownloadPauseTap: () =>
+                        _controller.onDownloadPauseTap(asset),
+                    onDownloadLongPress: () =>
+                        _controller.onDownloadLongPress(asset),
+                    onTap: () => _controller.onAssetTap(index),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

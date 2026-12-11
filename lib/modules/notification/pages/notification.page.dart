@@ -167,7 +167,7 @@ class _NotificationPageState extends State<NotificationPage> {
             ),
             SizedBox(height: Design.spacing.md),
             Flexible(
-              child: SingleChildScrollView(
+              child: AppScrollView(
                 child: Text(
                   item.message,
                   style: typo.bodyLarge.copyWith(
@@ -365,25 +365,28 @@ class _NotificationPageState extends State<NotificationPage> {
                       _controller.fetchNotifications(refresh: true),
                   color: colors.primary,
                   child: LayoutBuilder(
-                    builder: (context, constraints) => ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.all(Design.spacing.screenPadding),
-                      children: [
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: (constraints.maxHeight -
-                                    Design.spacing.screenPadding * 2)
-                                .clamp(0.0, double.infinity),
-                          ),
-                          child: Center(
-                            child: AppEmptyState(
-                              icon: Design.icons.bell,
-                              title: emptyTitle,
-                              subtitle: emptySubtitle,
+                    builder: (context, constraints) => ShadowSafeScrollClip(
+                      child: ListView(
+                        clipBehavior: Clip.none,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.all(Design.spacing.screenPadding),
+                        children: [
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: (constraints.maxHeight -
+                                      Design.spacing.screenPadding * 2)
+                                  .clamp(0.0, double.infinity),
+                            ),
+                            child: Center(
+                              child: AppEmptyState(
+                                icon: Design.icons.bell,
+                                title: emptyTitle,
+                                subtitle: emptySubtitle,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -394,45 +397,48 @@ class _NotificationPageState extends State<NotificationPage> {
               return RefreshIndicator(
                 onRefresh: () => _controller.fetchNotifications(refresh: true),
                 color: colors.primary,
-                child: ListView.separated(
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    Design.spacing.screenPadding,
-                    Design.spacing.lg + Design.spacing.xs,
-                    Design.spacing.screenPadding,
-                    Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  itemCount:
-                      rows.length + (_controller.isLoadingMore.value ? 1 : 0),
-                  separatorBuilder: (context, index) {
-                    final hasNext = index + 1 < rows.length;
-                    if (hasNext && rows[index + 1] is _DayHeader) {
-                      return SizedBox(height: Design.spacing.lg);
-                    }
-                    return SizedBox(height: Design.spacing.sm);
-                  },
-                  itemBuilder: (context, index) {
-                    if (index == rows.length) {
-                      return Padding(
-                        padding: EdgeInsets.symmetric(
-                          vertical: Design.spacing.lg,
-                        ),
-                        child: const Center(
-                          child: AppLoading(size: LoadingSize.small),
-                        ),
-                      );
-                    }
+                child: ShadowSafeScrollClip(
+                  child: ListView.separated(
+                    clipBehavior: Clip.none,
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      Design.spacing.screenPadding,
+                      Design.spacing.lg + Design.spacing.xs,
+                      Design.spacing.screenPadding,
+                      Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    itemCount:
+                        rows.length + (_controller.isLoadingMore.value ? 1 : 0),
+                    separatorBuilder: (context, index) {
+                      final hasNext = index + 1 < rows.length;
+                      if (hasNext && rows[index + 1] is _DayHeader) {
+                        return SizedBox(height: Design.spacing.lg);
+                      }
+                      return SizedBox(height: Design.spacing.sm);
+                    },
+                    itemBuilder: (context, index) {
+                      if (index == rows.length) {
+                        return Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: Design.spacing.lg,
+                          ),
+                          child: const Center(
+                            child: AppLoading(size: LoadingSize.small),
+                          ),
+                        );
+                      }
 
-                    final row = rows[index];
-                    if (row is _DayHeader) {
-                      return _buildDayHeader(context, row.day);
-                    }
-                    return _buildNotificationCard(
-                      context,
-                      row as NotificationModel,
-                    );
-                  },
+                      final row = rows[index];
+                      if (row is _DayHeader) {
+                        return _buildDayHeader(context, row.day);
+                      }
+                      return _buildNotificationCard(
+                        context,
+                        row as NotificationModel,
+                      );
+                    },
+                  ),
                 ),
               );
             }),

@@ -180,7 +180,7 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
             )
           else
             Flexible(
-              child: SingleChildScrollView(
+              child: AppScrollView(
                 physics: const ClampingScrollPhysics(),
                 padding: EdgeInsets.symmetric(
                   horizontal: Design.spacing.xs,

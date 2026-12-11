@@ -320,7 +320,7 @@ class _WelcomeStep extends StatelessWidget {
         padding: EdgeInsets.all(Design.spacing.lg),
         radius: Design.spacing.radiusXLarge,
         child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
+          builder: (context, constraints) => AppScrollView(
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.all(Design.spacing.sm),
             child: ConstrainedBox(

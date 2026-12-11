@@ -36,6 +36,7 @@ class AppNeumoSurface extends StatelessWidget {
     this.width,
     this.height,
     this.soft = false,
+    this.alignment,
   });
 
   final Widget child;
@@ -65,10 +66,15 @@ class AppNeumoSurface extends StatelessWidget {
   /// Uses the lighter shadow pair, for chips and compact controls.
   final bool soft;
 
+  /// Child alignment inside the surface. Defaults to [Alignment.center] when
+  /// [circle] is true so icons and glyph labels never stick to top-left.
+  final AlignmentGeometry? alignment;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final fill = color ?? (depth == ENeumoDepth.inset ? colors.background : colors.neumo);
+    final resolvedAlignment = alignment ?? (circle ? Alignment.center : null);
 
     final content = Padding(
       padding: padding ?? EdgeInsets.all(Design.spacing.lg),
@@ -80,6 +86,7 @@ class AppNeumoSurface extends StatelessWidget {
         width: width,
         height: height,
         margin: margin,
+        alignment: resolvedAlignment,
         decoration: BoxDecoration(
           color: gradient == null ? fill : null,
           gradient: gradient,
@@ -98,6 +105,7 @@ class AppNeumoSurface extends StatelessWidget {
       width: width,
       height: height,
       margin: margin,
+      alignment: resolvedAlignment,
       decoration: BoxDecoration(
         color: gradient == null ? fill : null,
         gradient: gradient,

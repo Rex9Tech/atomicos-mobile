@@ -23,7 +23,7 @@ class FeedbackPage extends GetView<FeedbackController> {
       showTimeZone: false,
       title: AppLocales.feedback.title.tr,
       padding: EdgeInsets.zero,
-      child: SingleChildScrollView(
+      child: AppScrollView(
         padding: EdgeInsets.fromLTRB(
           Design.spacing.screenPadding,
           Design.spacing.md,

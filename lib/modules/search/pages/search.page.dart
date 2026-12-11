@@ -173,9 +173,8 @@ class SearchPage extends GetView<AtomSearchController> {
     final categoryService = Get.find<CategoryService>();
 
     return Obx(
-      () => SingleChildScrollView(
+      () => AppScrollView(
         scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
         padding: EdgeInsets.symmetric(
           horizontal: Design.spacing.screenPadding,
           vertical: Design.spacing.md,
@@ -210,19 +209,19 @@ class SearchPage extends GetView<AtomSearchController> {
       if (controller.isEmptyResult) {
         return _buildEmptyState(context);
       }
-      return ListView.separated(
-        // Clip to the viewport vertically while keeping horizontal screen
-        // padding inside the list so AtomCard side shadows are never clipped.
-        clipBehavior: Clip.hardEdge,
-        padding: EdgeInsets.fromLTRB(
-          Design.spacing.screenPadding,
-          Design.spacing.lg + Design.spacing.xs,
-          Design.spacing.screenPadding,
-          Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+      return ShadowSafeScrollClip(
+        child: ListView.separated(
+          clipBehavior: Clip.none,
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.lg + Design.spacing.xs,
+            Design.spacing.screenPadding,
+            Design.spacing.xxl + MediaQuery.paddingOf(context).bottom,
+          ),
+          itemCount: controller.results.length,
+          separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
+          itemBuilder: (_, index) => AtomCard(atom: controller.results[index]),
         ),
-        itemCount: controller.results.length,
-        separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
-        itemBuilder: (_, index) => AtomCard(atom: controller.results[index]),
       );
     });
   }
@@ -234,7 +233,7 @@ class SearchPage extends GetView<AtomSearchController> {
         controller.selectedFilter.value == 'all';
 
     return Center(
-      child: SingleChildScrollView(
+      child: AppScrollView(
         padding: EdgeInsets.all(Design.spacing.screenPadding),
         child: isWorkspaceEmpty
             ? AppEmptyState(

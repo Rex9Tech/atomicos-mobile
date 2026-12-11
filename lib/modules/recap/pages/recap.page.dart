@@ -163,7 +163,7 @@ class _RecapPageState extends State<RecapPage> {
               if (model == null || controller.hasError.value) {
                 return Align(
                   alignment: Alignment.topCenter,
-                  child: SingleChildScrollView(
+                  child: AppScrollView(
                     padding: EdgeInsets.all(Design.spacing.screenPadding),
                     child: AppToneCard(
                       title: AppLocales.recap.loadFailed.tr,
@@ -180,7 +180,7 @@ class _RecapPageState extends State<RecapPage> {
               }
               if (model.atomsCount == 0) {
                 return Center(
-                  child: SingleChildScrollView(
+                  child: AppScrollView(
                     padding: EdgeInsets.all(Design.spacing.screenPadding),
                     child: AppEmptyState(
                       icon: Design.icons.sparkles,
@@ -356,7 +356,7 @@ class _RecapPosterFrame extends StatelessWidget {
     final colors = context.colors;
     final appName = AppConfig.appName;
 
-    return SingleChildScrollView(
+    return AppScrollView(
       physics: const ClampingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         Design.spacing.screenPadding,
