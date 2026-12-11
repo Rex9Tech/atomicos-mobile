@@ -34,15 +34,15 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Atoms are your captures'), findsOneWidget);
+    expect(find.text('Every meeting, remembered'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Neurons keep Atoms together'), findsOneWidget);
+    expect(find.text('Organized automatically'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Ask your AI anything'), findsOneWidget);
+    expect(find.text('Ask anything, anytime'), findsOneWidget);
     expect(find.text('Record Your First Meeting'), findsOneWidget);
     expect(find.text('Write a Quick Note'), findsOneWidget);
 

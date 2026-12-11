@@ -9,8 +9,7 @@ import '../../../services/api.service.dart';
 import '../../../services/device_calendar.service.dart';
 import '../../../services/storage.service.dart';
 import '../../../services/meeting_reminder.service.dart';
-import '../../agenda/controllers/agenda.controller.dart';
-import '../../home/controllers/home.controller.dart';
+import '../widgets/calendar_settings_sheet.dart';
 import '../../../locales/app_translations.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 
@@ -25,7 +24,8 @@ class SettingController extends GetxController {
   var appVersion = ''.obs; // e.g. '1.0.0'
   var meetingAlertsEnabled = true.obs; // Meeting alerts on/off
   var meetingAlertLeadMinutes = 30.obs; // minutes before the meeting
-  var deviceCalendarConnected = false.obs; // native calendar permission granted
+  var deviceCalendarConnected = false.obs; // per-account calendar connected
+  var selectedCalendarsCount = 0.obs; // number of synced calendars
 
   // ===== THEME MODE =====
   ThemeMode get themeMode =>
@@ -62,15 +62,23 @@ class SettingController extends GetxController {
     meetingAlertsEnabled.value = _storage.getMeetingAlertsEnabled();
     meetingAlertLeadMinutes.value = _storage.getMeetingAlertLeadMinutes();
     _loadAppVersion();
-    unawaited(_refreshDeviceCalendarPermission());
+    unawaited(refreshDeviceCalendarStatus());
     unawaited(syncPreferencesFromServer());
   }
 
-  Future<void> _refreshDeviceCalendarPermission() async {
+  /// Syncs reactive connection status and selected calendar count from storage + OS.
+  Future<void> refreshDeviceCalendarStatus() async {
     if (!Get.isRegistered<DeviceCalendarService>()) return;
     final device = Get.find<DeviceCalendarService>();
-    if (!device.isSupported) return;
-    deviceCalendarConnected.value = await device.hasPermissions();
+    if (!device.isSupported) {
+      deviceCalendarConnected.value = false;
+      selectedCalendarsCount.value = 0;
+      return;
+    }
+    final connected = await device.isConnected();
+    deviceCalendarConnected.value = connected;
+    selectedCalendarsCount.value =
+        connected ? device.selectedCalendarIds.length : 0;
   }
 
   /// Applies server preference values locally and re-arms meeting alerts.
@@ -181,32 +189,15 @@ class SettingController extends GetxController {
 
   // ===== DEVICE CALENDAR =====
   Future<void> connectDeviceCalendar() async {
-    if (!Get.isRegistered<DeviceCalendarService>()) return;
-    final device = Get.find<DeviceCalendarService>();
-    final granted = await device.requestPermissions();
-    deviceCalendarConnected.value = granted;
-    if (granted) {
-      await _reminders.refresh();
-      if (Get.isRegistered<HomeController>()) {
-        unawaited(Get.find<HomeController>().loadMeetings());
-      }
-      if (Get.isRegistered<AgendaController>()) {
-        unawaited(Get.find<AgendaController>().load());
-      }
-      final count = _reminders.armedCount;
-      AppSnackbar.success(
-        count > 0
-            ? AppLocales.calendar.connectDone.trParams({'count': '$count'})
-            : AppLocales.calendar.connectedSub.tr,
-      );
-    } else {
-      AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
-    }
+    await connectDeviceCalendarFlow();
   }
 
-  Future<void> openDeviceCalendarApp() async {
-    if (!Get.isRegistered<DeviceCalendarService>()) return;
-    await Get.find<DeviceCalendarService>().openCalendarApp();
+  Future<void> openCalendarSettings() async {
+    await showCalendarSettingsSheet();
+  }
+
+  Future<void> disconnectDeviceCalendar() async {
+    await disconnectDeviceCalendarFlow();
   }
 
   // ===== MEETING ALERTS =====

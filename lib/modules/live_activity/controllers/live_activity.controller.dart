@@ -100,6 +100,11 @@ class LiveActivityController extends GetxController {
   String get activeLanguageLabel =>
       recordingLanguageLabel(_speech.activeRecordingLanguage);
 
+  /// Optional calendar event context attached when recording starts from a
+  /// scheduled meeting or auto-matched to a live calendar event.
+  String? _calendarTitle;
+  List<Map<String, dynamic>> _calendarContacts = const [];
+
   /// Completes after the next rendered frame - defers UI side effects that
   /// would otherwise run while the page is still building (onInit).
   Future<void> _waitForPostFrame() {
@@ -111,6 +116,7 @@ class LiveActivityController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _readInitialMeetingArgs();
     // Mirror the shared live-STT stream into this screen's transcript panel.
     _transcriptWorker = ever<String>(
       _speech.liveText,
@@ -195,6 +201,48 @@ class LiveActivityController extends GetxController {
     selectedSurface.value = value;
   }
 
+  void _readInitialMeetingArgs() {
+    final args = Get.arguments;
+    if (args is! Map) return;
+    final rawTitle = args['title']?.toString().trim();
+    if (rawTitle != null && rawTitle.isNotEmpty) {
+      _calendarTitle = rawTitle;
+    }
+    final rawContacts = args['contacts'];
+    if (rawContacts is List) {
+      _calendarContacts = rawContacts
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(growable: false);
+    }
+  }
+
+  Future<void> _resolveActiveCalendarContextIfNeeded() async {
+    if (_calendarTitle != null && _calendarContacts.isNotEmpty) return;
+    if (!Get.isRegistered<DeviceCalendarService>()) return;
+
+    try {
+      final calendar = Get.find<DeviceCalendarService>();
+      if (!calendar.isSupported || !await calendar.isConnected()) return;
+      final upcoming = await calendar
+          .upcomingEvents(horizon: const Duration(hours: 2))
+          .timeout(const Duration(seconds: 2));
+      final matched = CalendarMeeting.findActiveMeeting(upcoming);
+      if (matched == null) return;
+
+      _calendarTitle ??= matched.title.trim().isNotEmpty
+          ? matched.title.trim()
+          : null;
+      if (_calendarContacts.isEmpty && matched.contacts.isNotEmpty) {
+        _calendarContacts = matched.contacts
+            .map((contact) => contact.toApiJson())
+            .toList(growable: false);
+      }
+    } catch (_) {
+      // Best-effort context enrichment; never block mic startup.
+    }
+  }
+
   Future<void> startRecording() async {
     if (_started) return;
     _started = true;
@@ -204,6 +252,8 @@ class LiveActivityController extends GetxController {
     // ("visitChildElements() called during build"). Wait one frame first.
     await _waitForPostFrame();
 
+    await _resolveActiveCalendarContextIfNeeded();
+
     // Ask which language to transcribe before the mic goes live; dismissing
     // keeps the current selection.
     await showRecordingLanguageSheet();
@@ -211,7 +261,11 @@ class LiveActivityController extends GetxController {
     isRecording.value = true;
     _startTicker();
 
-    final result = await _recording.start(AppLocales.recording.liveMeeting.tr);
+    final effectiveTitle = _calendarTitle ?? AppLocales.recording.liveMeeting.tr;
+    final result = await _recording.start(
+      effectiveTitle,
+      contacts: _calendarContacts.isNotEmpty ? _calendarContacts : null,
+    );
     if (result.success && (result.data?.id ?? '').isNotEmpty) {
       recordingId.value = result.data!.id;
     }
@@ -223,7 +277,7 @@ class LiveActivityController extends GetxController {
     // dropped connection would otherwise stop the transcript.
     _speech.allowBackgroundListening = true;
     _socket.allowBackgroundReconnect = true;
-    await _background.start(title: AppLocales.recording.liveMeeting.tr);
+    await _background.start(title: effectiveTitle);
 
     await _startLiveTranscript();
   }
@@ -420,6 +474,8 @@ class LiveActivityController extends GetxController {
             // silently sent an empty transcript and skipped the summary.
             transcript: _speech.liveText.value.trim(),
             note: noteController.text.trim(),
+            contacts:
+                _calendarContacts.isNotEmpty ? _calendarContacts : null,
           )
           .timeout(const Duration(seconds: 60));
       if (result.success) {

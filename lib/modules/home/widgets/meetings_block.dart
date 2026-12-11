@@ -736,7 +736,17 @@ class _NextUpHeroState extends State<_NextUpHero> {
                         text: AppLocales.home.startRecordingNow.tr,
                         onPressed: () {
                           if (!requireOnline()) return;
-                          AppRoutes.toLiveActivity();
+                          final rawContacts = widget.event['contacts'];
+                          final contacts = rawContacts is List
+                              ? rawContacts
+                                    .whereType<Map>()
+                                    .map((e) => Map<String, dynamic>.from(e))
+                                    .toList(growable: false)
+                              : null;
+                          AppRoutes.toLiveActivity(
+                            title: title.trim().isNotEmpty ? title : null,
+                            contacts: contacts,
+                          );
                         },
                       ),
                       SizedBox(width: Design.spacing.sm),

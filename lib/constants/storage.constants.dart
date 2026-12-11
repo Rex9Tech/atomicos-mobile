@@ -31,6 +31,9 @@ class StorageKeys {
   // Device-calendar sync
   static const calendarTarget = 'calendar_target';
   static const calendarLinks = 'calendar_event_links';
+  static const calendarConnected = 'calendar_connected';
+  static const calendarSelectedIds = 'calendar_selected_ids';
+  static const calendarOwnerUserId = 'calendar_owner_user_id';
 
   // Meeting reminders & onboarding
   static const welcomeIntroSeen = 'welcome_intro_seen';

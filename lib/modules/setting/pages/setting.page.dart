@@ -210,12 +210,19 @@ class SettingPage extends GetView<SettingController> {
     );
   }
 
-  /// Device Calendar connect - grants native calendar permission (Android
-  /// CalendarContract / iOS EventKit) or opens the native calendar app once
-  /// permission is already granted.
+  /// Device Calendar connect - grants per-account calendar access and manages
+  /// synced calendars (plus an Open Calendar App shortcut inside the sheet).
   Widget _buildDeviceCalendarTile(BuildContext context) {
     return Obx(() {
       final connected = controller.deviceCalendarConnected.value;
+      final syncedCount = controller.selectedCalendarsCount.value;
+      final connectedSubtitle = syncedCount == 1
+          ? AppLocales.calendar.syncedSingle.tr
+          : (syncedCount > 0
+                ? AppLocales.calendar.syncedCount.trParams({
+                    'count': '$syncedCount',
+                  })
+                : AppLocales.calendar.manageCalendars.tr);
 
       return AppCard(
         borderRadius: Design.spacing.radiusLarge,
@@ -225,7 +232,7 @@ class SettingPage extends GetView<SettingController> {
           title: Text(AppLocales.calendar.connectTitle.tr),
           subtitle: Text(
             connected
-                ? AppLocales.calendar.openCalendarApp.tr
+                ? connectedSubtitle
                 : AppLocales.calendar.connectSubtitle.tr,
           ),
           trailing: connected
@@ -235,7 +242,7 @@ class SettingPage extends GetView<SettingController> {
                   color: context.colors.textSecondary,
                 ),
           onTap: () => connected
-              ? controller.openDeviceCalendarApp()
+              ? controller.openCalendarSettings()
               : controller.connectDeviceCalendar(),
         ),
       );

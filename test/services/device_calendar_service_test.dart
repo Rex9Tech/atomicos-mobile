@@ -6,6 +6,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/services/device_calendar.service.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
 
@@ -27,6 +28,8 @@ void main() {
   setUp(() {
     Get.testMode = true;
     storage = FakeStorageService();
+    storage.setCalendarConnected(true);
+    storage.setCalendarSelectedIds(const ['1', '2']);
     Get.put<StorageService>(storage);
     service = DeviceCalendarService();
     service.debugSupportedOverride = true;
@@ -316,5 +319,207 @@ void main() {
 
     expect(events.map((e) => e.eventId), equals(['evt-meeting']));
     expect(events.single.title, 'Product Sync');
+  });
+
+  test('parses meeting contacts and matches active meeting windows', () async {
+    final now = DateTime(2026, 12, 11, 10, 0);
+    upcomingRawEvents = [
+      {
+        'eventId': 'evt-later',
+        'calendarId': '1',
+        'title': 'Afternoon Planning',
+        'startMillis': now.add(const Duration(hours: 3)).millisecondsSinceEpoch,
+        'endMillis': now.add(const Duration(hours: 4)).millisecondsSinceEpoch,
+        'allDay': false,
+        'contacts': const [],
+      },
+      {
+        'eventId': 'evt-now',
+        'calendarId': '1',
+        'title': 'Guts 1:1',
+        'startMillis': now.add(const Duration(minutes: 5)).millisecondsSinceEpoch,
+        'endMillis': now.add(const Duration(minutes: 35)).millisecondsSinceEpoch,
+        'allDay': false,
+        'contacts': [
+          {
+            'email': '  GUTS@Example.COM ',
+            'name': 'Guts',
+            'rsvp_status': 'accepted',
+            'is_current_user': false,
+          },
+          {
+            'email': 'invalid-room',
+            'name': 'Room 4',
+          },
+        ],
+      },
+    ];
+
+    final events = await service.upcomingEvents();
+    final active = CalendarMeeting.findActiveMeeting(events, now: now);
+
+    expect(active?.eventId, 'evt-now');
+    expect(active?.contacts.length, 1);
+    expect(active?.contacts.single.email, 'guts@example.com');
+    expect(active?.contacts.single.toApiJson()['name'], 'Guts');
+  });
+
+  group('Per-account calendar isolation and selection', () {
+    test('isConnected is false by default even when OS permission is granted',
+        () async {
+      storage.clearCalendarConnection();
+      permissionGranted = true;
+
+      expect(await service.hasPermissions(), isTrue);
+      expect(await service.isConnected(), isFalse);
+      expect(await service.upcomingEvents(), isEmpty);
+    });
+
+    test(
+        'cross-account isolation hides previous user calendar on account switch',
+        () async {
+      storage.clearCalendarConnection();
+      calendars = [
+        {
+          'id': 'cal-alice',
+          'name': 'Alice Calendar',
+          'accountName': 'alice@example.com',
+          'isReadOnly': false,
+        },
+      ];
+      final now = DateTime(2026, 12, 11, 10, 0);
+      upcomingRawEvents = [
+        {
+          'eventId': 'evt-alice',
+          'calendarId': 'cal-alice',
+          'title': 'Alice Private Meeting',
+          'startMillis': now.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+          'endMillis': now.add(const Duration(hours: 2)).millisecondsSinceEpoch,
+          'allDay': false,
+        },
+      ];
+
+      storage.setUserData(
+        UserModel(id: 'user-a', email: 'alice@example.com'),
+      );
+      final outcome = await service.connectForCurrentUser();
+      expect(outcome, CalendarConnectOutcome.connectedAutoMatched);
+      expect(await service.isConnected(), isTrue);
+      expect(
+        (await service.upcomingEvents()).map((e) => e.eventId),
+        equals(['evt-alice']),
+      );
+
+      storage.setUserData(
+        UserModel(id: 'user-b', email: 'bob@example.com'),
+      );
+      expect(await service.isConnected(), isFalse);
+      expect(await service.upcomingEvents(), isEmpty);
+    });
+
+    test(
+        'connectForCurrentUser auto-matches only calendars matching signed-in email',
+        () async {
+      storage.clearCalendarConnection();
+      calendars = [
+        {
+          'id': 'cal-other',
+          'name': 'Other Account',
+          'accountName': 'owner@phone.com',
+          'isReadOnly': false,
+        },
+        {
+          'id': 'cal-match-account',
+          'name': 'Work',
+          'accountName': 'rex@atomicos.io',
+          'isReadOnly': false,
+        },
+        {
+          'id': 'cal-match-name',
+          'name': 'rex@atomicos.io',
+          'accountName': 'Google',
+          'isReadOnly': true,
+        },
+      ];
+      storage.setUserData(
+        UserModel(id: 'user-rex', email: 'REX@atomicos.io'),
+      );
+
+      final outcome = await service.connectForCurrentUser();
+
+      expect(outcome, CalendarConnectOutcome.connectedAutoMatched);
+      expect(await service.isConnected(), isTrue);
+      expect(
+        service.selectedCalendarIds,
+        equals(['cal-match-account', 'cal-match-name']),
+      );
+    });
+
+    test(
+        'connectForCurrentUser returns needsCalendarPicker and stays disconnected on borrowed phone',
+        () async {
+      storage.clearCalendarConnection();
+      calendars = [
+        {
+          'id': 'cal-owner',
+          'name': 'Owner Personal',
+          'accountName': 'owner@phone.com',
+          'isReadOnly': false,
+        },
+      ];
+      storage.setUserData(
+        UserModel(id: 'user-guest', email: 'guest@example.com'),
+      );
+
+      final outcome = await service.connectForCurrentUser();
+
+      expect(outcome, CalendarConnectOutcome.needsCalendarPicker);
+      expect(await service.isConnected(), isFalse);
+      expect(service.selectedCalendarIds, isEmpty);
+    });
+
+    test('upcomingEvents filters strictly to selectedCalendarIds', () async {
+      storage.clearCalendarConnection();
+      storage.setUserData(
+        UserModel(id: 'user-a', email: 'alice@example.com'),
+      );
+      await service.setSelectedCalendarIds(const ['cal-selected']);
+
+      final now = DateTime(2026, 12, 11, 10, 0);
+      upcomingRawEvents = [
+        {
+          'eventId': 'evt-kept',
+          'calendarId': 'cal-selected',
+          'title': 'Synced Meeting',
+          'startMillis': now.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+          'endMillis': now.add(const Duration(hours: 2)).millisecondsSinceEpoch,
+          'allDay': false,
+        },
+        {
+          'eventId': 'evt-hidden',
+          'calendarId': 'cal-unselected',
+          'title': 'Hidden Personal Event',
+          'startMillis': now.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+          'endMillis': now.add(const Duration(hours: 2)).millisecondsSinceEpoch,
+          'allDay': false,
+        },
+      ];
+
+      final events = await service.upcomingEvents();
+      expect(events.map((e) => e.eventId), equals(['evt-kept']));
+    });
+
+    test('disconnectForCurrentUser clears connection state and selected IDs',
+        () async {
+      await service.setSelectedCalendarIds(const ['1', '2']);
+      expect(await service.isConnected(), isTrue);
+
+      await service.disconnectForCurrentUser();
+
+      expect(await service.isConnected(), isFalse);
+      expect(service.selectedCalendarIds, isEmpty);
+      expect(storage.getCalendarConnected(), isFalse);
+      expect(storage.getCalendarOwnerUserId(), isNull);
+    });
   });
 }

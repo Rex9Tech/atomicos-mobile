@@ -36,15 +36,15 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Open quick actions'));
     await tester.pumpAndSettle();
 
-    // Tap New Atom
-    await tester.tap(find.text('New Atom'));
+    // Tap New Note
+    await tester.tap(find.text('New Note'));
     await tester.pumpAndSettle();
     expect(newAtomCalls, 1);
 
-    // Re-open and tap Ask Atom
+    // Re-open and tap Ask AtomicOS
     await tester.tap(find.bySemanticsLabel('Open quick actions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ask Atom'));
+    await tester.tap(find.text('Ask AtomicOS'));
     await tester.pumpAndSettle();
     expect(askAtomCalls, 1);
 

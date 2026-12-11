@@ -12,7 +12,7 @@ import 'package:atomicos_mobile/modules/payment/payment.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import '../../../routes/app.routes.dart';
 import '../../../services/services.dart';
-import '../../setting/controllers/setting.controller.dart';
+import '../../setting/setting.dart';
 import '../auth.dart';
 
 class AuthController extends GetxController {
@@ -685,6 +685,10 @@ class AuthController extends GetxController {
     if (Get.isRegistered<OfflineCacheService>()) {
       Get.find<OfflineCacheService>().clearAll();
     }
+    if (Get.isRegistered<DeviceCalendarService>()) {
+      await Get.find<DeviceCalendarService>().disconnectForCurrentUser();
+    }
+    await refreshCalendarConsumers();
     await _clearOfflineMediaOnLogout();
   }
 

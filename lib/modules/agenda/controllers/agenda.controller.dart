@@ -6,6 +6,7 @@ import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
+import 'package:atomicos_mobile/modules/setting/setting.dart';
 import '../../home/data/models/models.dart';
 import '../../home/services/home.service.dart';
 import '../../home/widgets/meetings_block.dart';
@@ -15,12 +16,16 @@ class PersonMeetingsGroup {
     required this.name,
     required this.normalizedKey,
     required this.meetings,
+    this.email,
+    this.avatarUrl,
     this.lastMetAt,
   });
 
   final String name;
   final String normalizedKey;
   final List<AtomModel> meetings;
+  final String? email;
+  final String? avatarUrl;
   final DateTime? lastMetAt;
 }
 
@@ -153,8 +158,30 @@ class AgendaController extends GetxController {
   List<PersonMeetingsGroup> get peopleGroups {
     final byKey = <String, List<AtomModel>>{};
     final displayNames = <String, String>{};
+    final emails = <String, String>{};
+    final avatars = <String, String>{};
 
     for (final atom in previous) {
+      if (atom.contacts.isNotEmpty) {
+        for (final contact in atom.contacts) {
+          final key = contact.identityKey;
+          if (key.isEmpty) continue;
+          displayNames.putIfAbsent(key, () => contact.displayName);
+          if (contact.email.isNotEmpty) {
+            emails.putIfAbsent(key, () => contact.email);
+          }
+          final avatar = contact.avatarUrl?.trim();
+          if (avatar != null && avatar.isNotEmpty) {
+            avatars.putIfAbsent(key, () => avatar);
+          }
+          final bucket = byKey.putIfAbsent(key, () => <AtomModel>[]);
+          if (!bucket.any((existing) => existing.id == atom.id)) {
+            bucket.add(atom);
+          }
+        }
+        continue;
+      }
+
       for (final rawName in atom.peopleNames) {
         final key = rawName.toLowerCase();
         displayNames.putIfAbsent(key, () => rawName);
@@ -181,6 +208,8 @@ class AgendaController extends GetxController {
           name: displayNames[key] ?? key,
           normalizedKey: key,
           meetings: atoms,
+          email: emails[key],
+          avatarUrl: avatars[key],
           lastMetAt: latest,
         ),
       );
@@ -214,19 +243,11 @@ class AgendaController extends GetxController {
   }
 
   Future<void> connectDeviceCalendar() async {
-    if (!Get.isRegistered<DeviceCalendarService>()) return;
-    final device = Get.find<DeviceCalendarService>();
-    final granted = await device.requestPermissions();
-    calendarConnected.value = granted;
-    if (granted) {
-      await _loadUpcoming();
-      if (Get.isRegistered<MeetingReminderService>()) {
-        await Get.find<MeetingReminderService>().refresh();
-      }
-    } else {
-      AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
-    }
+    await connectDeviceCalendarFlow();
   }
+
+  /// Refreshes only the upcoming device-calendar slice without hitting remote APIs.
+  Future<void> refreshUpcomingMeetings() => _loadUpcoming();
 
   Future<void> load() async {
     isLoading.value = true;
@@ -395,9 +416,9 @@ class AgendaController extends GetxController {
       return;
     }
     try {
-      final hasPerm = await device.hasPermissions();
-      calendarConnected.value = hasPerm;
-      if (!hasPerm) {
+      final connected = await device.isConnected();
+      calendarConnected.value = connected;
+      if (!connected) {
         upcoming.clear();
         return;
       }
@@ -413,6 +434,9 @@ class AgendaController extends GetxController {
                 'start': m.start.toIso8601String(),
                 'end': m.end.toIso8601String(),
                 'all_day': m.allDay,
+                'contacts': m.contacts
+                    .map((c) => c.toApiJson())
+                    .toList(growable: false),
               },
             )
             .toList(),

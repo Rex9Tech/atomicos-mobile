@@ -850,6 +850,20 @@ class _CalendarLocales {
   final nextMeetingEventDescription = 'calendar.next_meeting_event_description';
   final nextMeetingAdded = 'calendar.next_meeting_added';
   final nextMeetingConnectMessage = 'calendar.next_meeting_connect_message';
+  final manageCalendars = 'calendar.manage_calendars';
+  final chooseCalendarsTitle = 'calendar.choose_calendars_title';
+  final chooseCalendarsSubtitle = 'calendar.choose_calendars_subtitle';
+  final settingsSubtitle = 'calendar.settings_subtitle';
+  final syncedCalendarsSection = 'calendar.synced_calendars_section';
+  final syncedCount = 'calendar.synced_count';
+  final syncedSingle = 'calendar.synced_single';
+  final noCalendarsFound = 'calendar.no_calendars_found';
+  final selectAtLeastOne = 'calendar.select_at_least_one';
+  final readOnlyLabel = 'calendar.read_only_label';
+  final saveCalendars = 'calendar.save_calendars';
+  final connectSelected = 'calendar.connect_selected';
+  final reconnect = 'calendar.reconnect';
+  final deviceAccountFallback = 'calendar.device_account_fallback';
 }
 
 class _PermissionLocales {

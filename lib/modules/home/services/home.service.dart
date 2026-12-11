@@ -249,14 +249,14 @@ class HomeService extends GetxService {
   /// POST /v1/atoms/prep-brief - 30-second pre-meeting prep brief.
   Future<ApiResponse<PrepBriefModel>> getPrepBrief({
     required String title,
-    List<String> attendees = const [],
+    List<String> contacts = const [],
     String? startAt,
   }) async {
     final response = await _api.post(
       ServerRoutes.atomPrepBrief,
       {
         AtomKeys.title: title,
-        if (attendees.isNotEmpty) AtomKeys.attendees: attendees,
+        if (contacts.isNotEmpty) AtomKeys.contacts: contacts,
         if (startAt != null && startAt.isNotEmpty) AtomKeys.startAt: startAt,
       },
       showLoading: false,

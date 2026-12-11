@@ -1,6 +1,7 @@
 // test/mocks/test_services.dart
 // ignore_for_file: must_call_super
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
@@ -115,6 +116,7 @@ class FakeStorageService extends StorageService {
     memory.remove(StorageKeys.pendingWelcomeIntro);
     memory.remove(StorageKeys.meetingAlertsEnabled);
     memory.remove(StorageKeys.meetingAlertLeadMinutes);
+    clearCalendarConnection();
   }
 
   @override
@@ -171,6 +173,58 @@ class FakeStorageService extends StorageService {
   @override
   void setCalendarEventLinks(Map<String, dynamic> links) =>
       memory[StorageKeys.calendarLinks] = links;
+
+  @override
+  bool getCalendarConnected() =>
+      (memory[StorageKeys.calendarConnected] as bool?) ?? false;
+
+  @override
+  void setCalendarConnected(bool connected) =>
+      memory[StorageKeys.calendarConnected] = connected;
+
+  @override
+  List<String> getCalendarSelectedIds() {
+    final value = memory[StorageKeys.calendarSelectedIds];
+    if (value is! List) return const [];
+    return value
+        .map((e) => e?.toString().trim() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+  }
+
+  @override
+  void setCalendarSelectedIds(List<String> ids) =>
+      memory[StorageKeys.calendarSelectedIds] = ids
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+
+  @override
+  String? getCalendarOwnerUserId() {
+    final value = memory[StorageKeys.calendarOwnerUserId]?.toString().trim();
+    return (value != null && value.isNotEmpty) ? value : null;
+  }
+
+  @override
+  void setCalendarOwnerUserId(String? userId) {
+    final clean = userId?.trim() ?? '';
+    if (clean.isEmpty) {
+      memory.remove(StorageKeys.calendarOwnerUserId);
+    } else {
+      memory[StorageKeys.calendarOwnerUserId] = clean;
+    }
+  }
+
+  @override
+  void clearCalendarConnection() {
+    memory.remove(StorageKeys.calendarConnected);
+    memory.remove(StorageKeys.calendarSelectedIds);
+    memory.remove(StorageKeys.calendarOwnerUserId);
+    memory.remove(StorageKeys.calendarTarget);
+    memory.remove(StorageKeys.calendarLinks);
+  }
 
   @override
   Map<String, dynamic> getMeetingReminders() {
@@ -1255,7 +1309,7 @@ class FakeHomeService extends GetxService implements HomeService {
   @override
   Future<ApiResponse<PrepBriefModel>> getPrepBrief({
     required String title,
-    List<String> attendees = const [],
+    List<String> contacts = const [],
     String? startAt,
   }) async => ApiResponse.success(
     message: 'Prep brief loaded',
@@ -1383,7 +1437,10 @@ class FakeRecordingService extends GetxService implements RecordingService {
   ApiResponse<RecordingModel>? finishResponse;
 
   @override
-  Future<ApiResponse<RecordingModel>> start(String title) async =>
+  Future<ApiResponse<RecordingModel>> start(
+    String title, {
+    List<Map<String, dynamic>>? contacts,
+  }) async =>
       ApiResponse.success(
         message: 'Recording started',
         statusCode: 201,
@@ -1420,6 +1477,7 @@ class FakeRecordingService extends GetxService implements RecordingService {
     String? transcript,
     String? note,
     List<Map<String, dynamic>>? segments,
+    List<Map<String, dynamic>>? contacts,
   }) async {
     lastFinishDurationSecs = durationSecs;
     return finishResponse ??
@@ -1513,6 +1571,12 @@ class FakeSpeechService extends GetxService
 
   @override
   Future<void> ensureLiveStreamHealthy() async {}
+
+  @override
+  Future<void> runWatchdogCheck({DateTime? now}) async {}
+
+  @override
+  void processAudioChunkForTest(Uint8List chunk) {}
 
   /// Path returned by [finishCapture] - tests set it to a real temp WAV file
   /// so the captured-length logic can be exercised.

@@ -39,7 +39,14 @@ class AtomKeys {
   static const subject = 'subject';
   static const body = 'body';
   static const period = 'period';
-  static const attendees = 'attendees';
+  static const contacts = 'contacts';
+  static const contactId = 'contact_id';
+  static const displayName = 'display_name';
+  static const email = 'email';
+  static const avatarUrl = 'avatar_url';
+  static const rsvpStatus = 'rsvp_status';
+  static const speakerLabel = 'speaker_label';
+  static const isCurrentUser = 'is_current_user';
   static const startAt = 'start_at';
   static const reminderId = 'reminder_id';
   static const remindAt = 'remind_at';

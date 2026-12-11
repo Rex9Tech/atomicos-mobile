@@ -187,7 +187,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1 atom'), findsOneWidget);
+    expect(find.text('1 note'), findsOneWidget);
     expect(find.text('0 meetings'), findsNothing);
     expect(find.text('0 minutes'), findsNothing);
     expect(find.textContaining('busiest day'), findsNothing);

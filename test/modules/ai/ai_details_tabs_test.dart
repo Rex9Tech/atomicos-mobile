@@ -79,7 +79,7 @@ void main() {
     expect(tab('Summary'), findsNothing);
     expect(tab('Transcript'), findsNothing);
     expect(tab('Note'), findsOneWidget);
-    expect(tab('Assets'), findsOneWidget);
+    expect(tab('Files'), findsOneWidget);
   });
 
   testWidgets('an atom with a real summary and transcript keeps its tabs', (
@@ -105,6 +105,6 @@ void main() {
     expect(tab('Summary'), findsOneWidget);
     expect(tab('Transcript'), findsOneWidget);
     expect(tab('Note'), findsOneWidget);
-    expect(tab('Assets'), findsOneWidget);
+    expect(tab('Files'), findsOneWidget);
   });
 }

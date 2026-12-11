@@ -38,6 +38,8 @@ void main() {
   setUp(() {
     Get.testMode = true;
     storage = FakeStorageService();
+    storage.setCalendarConnected(true);
+    storage.setCalendarSelectedIds(const ['1']);
     Get.put<StorageService>(storage);
 
     final device = DeviceCalendarService();

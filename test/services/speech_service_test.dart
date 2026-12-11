@@ -1,7 +1,62 @@
 // test/services/speech_service_test.dart
-import 'package:flutter_test/flutter_test.dart';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/services/permission.service.dart';
+import 'package:atomicos_mobile/services/socket.service.dart';
+import 'package:atomicos_mobile/services/speech.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+
+import '../mocks/test_services.dart';
+
+class _NoopApiService extends ApiService {
+  @override
+  void onInit() {}
+}
+
+class _TrackingSocketService extends FakeSocketService {
+  int subscribeCalls = 0;
+  int unsubscribeCalls = 0;
+
+  @override
+  Future<bool> subscribe(
+    String channel, {
+    Map<String, dynamic>? params,
+  }) async {
+    subscribeCalls++;
+    return true;
+  }
+
+  @override
+  void unsubscribe(String channel) {
+    unsubscribeCalls++;
+  }
+
+  @override
+  void perform(
+    String channel,
+    String action, [
+    Map<String, dynamic>? data,
+  ]) {}
+}
+
+Uint8List _audibleTone({int durationMs = 1000}) {
+  const sampleRate = AppConstants.speechSampleRate;
+  final sampleCount = (sampleRate * durationMs) ~/ 1000;
+  final out = Uint8List(sampleCount * 2);
+  for (var i = 0; i < sampleCount; i++) {
+    final theta = 2.0 * math.pi * 440.0 * i / sampleRate;
+    final sample = (1200.0 * math.sin(theta)).round().clamp(-32768, 32767);
+    out[i * 2] = sample & 0xFF;
+    out[i * 2 + 1] = (sample >> 8) & 0xFF;
+  }
+  return out;
+}
 
 void main() {
   group('Speech Constants & Routes', () {
@@ -44,6 +99,80 @@ void main() {
       expect(ESpeechListenResult.disconnected, isA<ESpeechListenResult>());
       expect(ESpeechListenResult.permissionDenied, isA<ESpeechListenResult>());
       expect(ESpeechListenResult.failed, isA<ESpeechListenResult>());
+    });
+  });
+
+  group('SpeechService stale-caption watchdog', () {
+    late _TrackingSocketService socket;
+    late SpeechService speech;
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      Get.testMode = true;
+      Get.reset();
+      socket = _TrackingSocketService();
+      socket.isConnected.value = true;
+      Get.put<ApiService>(_NoopApiService());
+      Get.put<SocketService>(socket);
+      Get.put<PermissionService>(FakePermissionService());
+      Get.put<StorageService>(FakeStorageService());
+      speech = SpeechService()..onInit();
+    });
+
+    tearDown(() async {
+      await speech.stopListening();
+      Get.reset();
+    });
+
+    test('re-attaches dropped caption channel and recovers stale streams without stopping mic', () async {
+      speech.allowBackgroundListening = true;
+      speech.isListening.value = true;
+
+      // 1. Watchdog notices unsubscribed caption channel and re-attaches.
+      await speech.runWatchdogCheck();
+      expect(socket.subscribeCalls, 1);
+      expect(speech.isReconnectingCaptions.value, isFalse);
+
+      // 2. Feed 36s of audible classroom speech with no caption events arriving.
+      final chunk = _audibleTone(durationMs: 1000);
+      for (var i = 0; i < 36; i++) {
+        speech.processAudioChunkForTest(chunk);
+      }
+
+      // 3. Watchdog detects stale captions after threshold and rotates subscription
+      // while leaving the microphone session alive.
+      await speech.runWatchdogCheck(
+        now: DateTime.now().add(const Duration(seconds: 40)),
+      );
+      expect(socket.unsubscribeCalls, 1);
+      expect(speech.isReconnectingCaptions.value, isTrue);
+      expect(speech.isListening.value, isTrue);
+    });
+
+    test('does not rotate healthy stream when partial/final captions arrive', () async {
+      speech.allowBackgroundListening = true;
+      speech.isListening.value = true;
+      await speech.runWatchdogCheck();
+
+      final chunk = _audibleTone(durationMs: 1000);
+      for (var i = 0; i < 36; i++) {
+        speech.processAudioChunkForTest(chunk);
+      }
+
+      speech.onSpeechEvent(
+        SocketMessage(
+          channel: SpeechKeys.channel,
+          type: SpeechKeys.partial,
+          message: 'Welcome everyone to class today',
+        ),
+        ESpeechEventType.partial,
+      );
+
+      await speech.runWatchdogCheck(
+        now: DateTime.now().add(const Duration(seconds: 40)),
+      );
+      expect(socket.unsubscribeCalls, 0);
+      expect(speech.isReconnectingCaptions.value, isFalse);
     });
   });
 }

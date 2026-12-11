@@ -84,4 +84,56 @@ void main() {
       expect(controller.completedRemindersCount, 1);
     },
   );
+
+  test('AgendaController merges people across meetings by verified participant email', () {
+    final controller = Get.find<AgendaController>();
+    controller.previous.assignAll([
+      AtomModel.fromJson({
+        'id': 'a-1',
+        'title': 'First Sync',
+        'source': 'meeting',
+        'status': 'completed',
+        'meeting_started_at': '2026-12-09T09:00:00Z',
+        'contacts': [
+          {
+            'id': 'p-1',
+            'contact_id': 'c-guts',
+            'display_name': 'guts',
+            'email': 'guts@example.com',
+            'source': 'calendar',
+          },
+        ],
+        'entities': {
+          'people': ['Noisy Transcript Name'],
+        },
+        'created_at': '2026-12-09T09:00:00Z',
+        'updated_at': '2026-12-09T09:00:00Z',
+      }),
+      AtomModel.fromJson({
+        'id': 'a-2',
+        'title': 'Second Sync',
+        'source': 'meeting',
+        'status': 'completed',
+        'meeting_started_at': '2026-12-10T09:00:00Z',
+        'contacts': [
+          {
+            'id': 'p-2',
+            'contact_id': 'c-guts',
+            'display_name': 'Guts Band',
+            'email': 'GUTS@Example.COM',
+            'source': 'calendar',
+          },
+        ],
+        'created_at': '2026-12-10T09:00:00Z',
+        'updated_at': '2026-12-10T09:00:00Z',
+      }),
+    ]);
+
+    final groups = controller.peopleGroups;
+
+    expect(groups.length, 1);
+    expect(groups.single.email, 'guts@example.com');
+    expect(groups.single.meetings.length, 2);
+    expect(controller.previous.first.peopleNames, equals(['guts']));
+  });
 }

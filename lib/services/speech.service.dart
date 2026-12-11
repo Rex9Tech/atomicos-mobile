@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audio_session/audio_session.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
@@ -14,6 +15,7 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/services/audio_gain_processor.dart';
 import 'package:atomicos_mobile/services/permission.service.dart';
 import 'package:atomicos_mobile/services/socket.service.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
@@ -23,10 +25,15 @@ import 'package:atomicos_mobile/services/storage.service.dart';
 /// Owns the microphone, SpeechLiveChannel PCM stream, TTS HTTP queue, and
 /// URL playback. Feature controllers keep their own text fields and message UI.
 class SpeechService extends GetxService with WidgetsBindingObserver {
+  static const MethodChannel _audioSessionChannel = MethodChannel(
+    'atomicos/audio_session',
+  );
+
   late final ApiService _api;
   late final SocketService _socket;
   late final PermissionService _permissions;
   final AudioRecorder _recorder = AudioRecorder();
+  final AudioGainProcessor _gainProcessor = AudioGainProcessor();
   AudioPlayer? _player;
 
   final RxBool isListening = false.obs;
@@ -81,8 +88,17 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   bool _isReattaching = false;
   int _listenEpoch = 0;
   int _speechRetryCount = 0;
+  int _micRestartAttempts = 0;
+  bool _isRestartingMic = false;
   Timer? _retryTimer;
+  Timer? _watchdogTimer;
+  DateTime _lastTranscriptEventAt = DateTime.now();
+  double _audibleSpeechSeconds = 0.0;
   static const List<int> _retryBackoffSeconds = [2, 4, 8, 15, 30];
+  static const Duration _watchdogInterval = Duration(seconds: 10);
+  static const Duration _staleCaptionThreshold = Duration(seconds: 35);
+  static const double _audibleRmsThreshold = 260.0;
+  static const int _maxMicRestartAttempts = 5;
   String _committedText = '';
   String _partialText = '';
   StreamSubscription<Amplitude>? _amplitudeSub;
@@ -150,6 +166,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   @override
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
+    _watchdogTimer?.cancel();
+    _watchdogTimer = null;
     unawaited(stopListening());
     unawaited(finishCapture());
     unawaited(stopPlayback());
@@ -290,9 +308,16 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
 
       _isStartingListen = true;
       _isReattaching = false;
+      _isRestartingMic = false;
       _speechRetryCount = 0;
+      _micRestartAttempts = 0;
+      _audibleSpeechSeconds = 0.0;
+      _lastTranscriptEventAt = DateTime.now();
+      _gainProcessor.reset();
       _retryTimer?.cancel();
       _retryTimer = null;
+      _watchdogTimer?.cancel();
+      _watchdogTimer = null;
       isReconnectingCaptions.value = false;
       final epoch = ++_listenEpoch;
     try {
@@ -331,34 +356,10 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
 
       await _configureFarFieldAudioSession();
 
-      final stream = await _recorder.startStream(
-        const RecordConfig(
-          encoder: AudioEncoder.pcm16bits,
-          sampleRate: AppConstants.speechSampleRate,
-          numChannels: AppConstants.speechNumChannels,
-          streamBufferSize: AppConstants.speechChunkBytes,
-          // Far-field classroom/room capture: amplify distant speakers with
-          // auto-gain and suppress steady background noise, while keeping
-          // near-field echo cancellation off so distant voices aren't gated.
-          autoGain: true,
-          noiseSuppress: true,
-          echoCancel: false,
-          androidConfig: AndroidRecordConfig(
-            audioSource: AndroidAudioSource.voiceRecognition,
-          ),
-          iosConfig: IosRecordConfig(
-            categoryOptions: [
-              IosAudioCategoryOption.defaultToSpeaker,
-              IosAudioCategoryOption.allowBluetooth,
-              IosAudioCategoryOption.allowBluetoothA2DP,
-            ],
-          ),
-          // The default (pause) stops the mic whenever another app takes audio
-          // focus - joining the meeting in Zoom, media playback, a call. A
-          // recorder must keep capturing through that.
-          audioInterruption: AudioInterruptionMode.none,
-        ),
-      );
+      final stream = await _recorder.startStream(_buildRecordConfig());
+      // Re-apply far-field measurement mode and input gain after recorder
+      // startup so record_darwin cannot reset AVAudioSession properties.
+      await _configureFarFieldAudioSession();
       if (epoch != _listenEpoch) {
         try {
           if (await _recorder.isRecording()) {
@@ -372,14 +373,9 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
 
       isListening.value = true;
       voiceLevel.value = 0;
+      _lastTranscriptEventAt = DateTime.now();
 
-      _pcmSub = stream.listen(
-        _onPcmChunk,
-        onError: (Object e) {
-          debugPrint('🎤 [SpeechService] PCM stream error: $e');
-          unawaited(stopListening());
-        },
-      );
+      _attachRecorderStream(stream, epoch);
 
       await _amplitudeSub?.cancel();
       _amplitudeSub = _recorder
@@ -387,6 +383,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
           .listen((amplitude) {
             voiceLevel.value = _normalizeAmplitude(amplitude.current);
           });
+
+      _startWatchdogTimer();
 
       await _connSub?.cancel();
       _connSub = _socket.isConnected.listen((connected) {
@@ -438,6 +436,11 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     try {
       _retryTimer?.cancel();
       _retryTimer = null;
+      _watchdogTimer?.cancel();
+      _watchdogTimer = null;
+      _isRestartingMic = false;
+      _audibleSpeechSeconds = 0.0;
+      _gainProcessor.reset();
       isReconnectingCaptions.value = false;
       await _pcmSub?.cancel();
       _pcmSub = null;
@@ -490,6 +493,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         final nextPartial = (event.message ?? '').trim();
         if (nextPartial.isEmpty) return;
         _speechRetryCount = 0;
+        _lastTranscriptEventAt = DateTime.now();
+        _audibleSpeechSeconds = 0.0;
         if (_sameSpeechHypothesis(_partialText, nextPartial)) {
           // Spacing-only / growing-prefix churn - keep the longer form and
           // skip a liveText rewrite when nothing visible changed.
@@ -506,6 +511,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       case ESpeechEventType.finalPhrase:
         final nextFinal = (event.message ?? '').trim();
         _speechRetryCount = 0;
+        _lastTranscriptEventAt = DateTime.now();
+        _audibleSpeechSeconds = 0.0;
         // Final supersedes the in-flight partial. Prefer the final text; if
         // the server sent an empty final, promote whatever partial we have.
         final phrase = nextFinal.isNotEmpty ? nextFinal : _partialText;
@@ -514,6 +521,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         _committedText = _joinSpeech(_committedText, phrase);
         liveText.value = _committedText;
       case ESpeechEventType.diarized:
+        _lastTranscriptEventAt = DateTime.now();
+        _audibleSpeechSeconds = 0.0;
         _ingestDiarized(event);
       case ESpeechEventType.error:
         if (shouldAutoRecoverSpeechError) {
@@ -560,11 +569,175 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   }
 
   void _onPcmChunk(Uint8List chunk) {
-    _writeCapture(chunk);
+    final boosted = _gainProcessor.process(chunk);
+    if (_speechSubscribed &&
+        !isReconnectingCaptions.value &&
+        _gainProcessor.lastOutputRms >= _audibleRmsThreshold) {
+      final chunkSeconds =
+          chunk.length /
+          (AppConstants.speechSampleRate * AppConstants.speechNumChannels * 2);
+      _audibleSpeechSeconds += chunkSeconds;
+    }
+
+    _writeCapture(boosted);
     if (_captureOnly) return;
-    _pcmBuffer.add(chunk);
+    _pcmBuffer.add(boosted);
     if (_pcmBuffer.length >= AppConstants.speechChunkBytes) {
       _flushPcm();
+    }
+  }
+
+  /// Exposed for unit testing of classroom DSP + stale-caption watchdog flow.
+  @visibleForTesting
+  void processAudioChunkForTest(Uint8List chunk) => _onPcmChunk(chunk);
+
+  RecordConfig _buildRecordConfig() {
+    final isIos = Platform.isIOS;
+    return RecordConfig(
+      encoder: AudioEncoder.pcm16bits,
+      sampleRate: AppConstants.speechSampleRate,
+      numChannels: AppConstants.speechNumChannels,
+      streamBufferSize: AppConstants.speechChunkBytes,
+      // On iOS, disable VoiceProcessingIO autoGain/noiseSuppress so distant
+      // classroom voices are not gated; software AudioGainProcessor boosts range.
+      autoGain: !isIos,
+      noiseSuppress: !isIos,
+      echoCancel: false,
+      androidConfig: const AndroidRecordConfig(
+        audioSource: AndroidAudioSource.voiceRecognition,
+      ),
+      iosConfig: const IosRecordConfig(
+        categoryOptions: [
+          IosAudioCategoryOption.defaultToSpeaker,
+          IosAudioCategoryOption.allowBluetooth,
+          IosAudioCategoryOption.allowBluetoothA2DP,
+        ],
+      ),
+      // The default (pause) stops the mic whenever another app takes audio
+      // focus - joining the meeting in Zoom, media playback, a call. A
+      // recorder must keep capturing through that.
+      audioInterruption: AudioInterruptionMode.none,
+    );
+  }
+
+  void _attachRecorderStream(Stream<Uint8List> stream, int epoch) {
+    _pcmSub?.cancel();
+    _pcmSub = stream.listen(
+      _onPcmChunk,
+      onError: (Object e) {
+        debugPrint('🎤 [SpeechService] PCM stream error: $e');
+        if (allowBackgroundListening &&
+            isListening.value &&
+            !_isTearingDown &&
+            epoch == _listenEpoch) {
+          unawaited(_restartRecorderStream(epoch));
+        } else {
+          unawaited(stopListening());
+        }
+      },
+      onDone: () {
+        if (allowBackgroundListening &&
+            isListening.value &&
+            !_isTearingDown &&
+            epoch == _listenEpoch) {
+          debugPrint('🎤 [SpeechService] PCM stream ended unexpectedly - recovering mic');
+          unawaited(_restartRecorderStream(epoch));
+        }
+      },
+    );
+  }
+
+  Future<void> _restartRecorderStream(int epoch) async {
+    if (_isRestartingMic || epoch != _listenEpoch || !isListening.value || _isTearingDown) {
+      return;
+    }
+    if (_micRestartAttempts >= _maxMicRestartAttempts) {
+      debugPrint('🎤 [SpeechService] Max mic restarts reached ($_maxMicRestartAttempts)');
+      unawaited(stopListening());
+      return;
+    }
+
+    _isRestartingMic = true;
+    _micRestartAttempts++;
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (epoch != _listenEpoch || !isListening.value || _isTearingDown) return;
+
+      try {
+        if (await _recorder.isRecording()) {
+          await _recorder.stop();
+        }
+      } catch (_) {
+        // Ignore stop error on broken stream before re-opening.
+      }
+
+      await _configureFarFieldAudioSession();
+      final stream = await _recorder.startStream(_buildRecordConfig());
+      await _configureFarFieldAudioSession();
+      if (epoch != _listenEpoch || !isListening.value || _isTearingDown) return;
+
+      _attachRecorderStream(stream, epoch);
+      await _amplitudeSub?.cancel();
+      _amplitudeSub = _recorder
+          .onAmplitudeChanged(const Duration(milliseconds: 100))
+          .listen((amplitude) {
+            voiceLevel.value = _normalizeAmplitude(amplitude.current);
+          });
+      debugPrint('🎤 [SpeechService] Recorder stream recovered (attempt $_micRestartAttempts)');
+    } catch (e) {
+      debugPrint('🎤 [SpeechService] Mic recovery attempt $_micRestartAttempts failed: $e');
+      if (epoch == _listenEpoch && isListening.value && !_isTearingDown) {
+        _isRestartingMic = false;
+        unawaited(_restartRecorderStream(epoch));
+      }
+    } finally {
+      _isRestartingMic = false;
+    }
+  }
+
+  void _startWatchdogTimer() {
+    _watchdogTimer?.cancel();
+    if (!allowBackgroundListening) return;
+
+    _watchdogTimer = Timer.periodic(_watchdogInterval, (_) {
+      unawaited(runWatchdogCheck());
+    });
+  }
+
+  /// Periodic health check for multi-hour recordings:
+  /// re-attaches dropped caption subscriptions and rotates stalled upstream
+  /// STT streams when audible speech produces no transcript for 35s+.
+  @visibleForTesting
+  Future<void> runWatchdogCheck({DateTime? now}) async {
+    if (!allowBackgroundListening ||
+        !isListening.value ||
+        !_liveSttDesired ||
+        _isTearingDown) {
+      _watchdogTimer?.cancel();
+      _watchdogTimer = null;
+      return;
+    }
+
+    if (!_speechSubscribed &&
+        !_isReattaching &&
+        (_retryTimer == null || !_retryTimer!.isActive)) {
+      if (_socket.isConnected.value) {
+        await _reattachSpeechChannel();
+      }
+      return;
+    }
+
+    if (_speechSubscribed && !isReconnectingCaptions.value) {
+      final elapsed = (now ?? DateTime.now()).difference(_lastTranscriptEventAt);
+      if (_audibleSpeechSeconds >= 35.0 && elapsed >= _staleCaptionThreshold) {
+        debugPrint(
+          '🎤 [SpeechService] Stale captions detected (${_audibleSpeechSeconds.toStringAsFixed(0)}s speech with no events) - recovering live STT',
+        );
+        _audibleSpeechSeconds = 0.0;
+        await _recoverFromSpeechError();
+      } else if (!_isRestartingMic && _micRestartAttempts > 0) {
+        _micRestartAttempts = 0;
+      }
     }
   }
 
@@ -758,6 +931,8 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         _speechSubscribed = true;
         _captureOnly = false;
         _speechRetryCount = 0;
+        _audibleSpeechSeconds = 0.0;
+        _lastTranscriptEventAt = DateTime.now();
         _retryTimer?.cancel();
         _retryTimer = null;
         isReconnectingCaptions.value = false;
@@ -853,6 +1028,15 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> _configureFarFieldAudioSession() async {
+    if (Platform.isIOS) {
+      try {
+        await _audioSessionChannel.invokeMethod<bool>('configureFarField');
+        return;
+      } catch (error) {
+        debugPrint('🎤 [SpeechService] Native iOS audio session skipped: $error');
+      }
+    }
+
     try {
       final session = await AudioSession.instance;
       await session.configure(
@@ -862,7 +1046,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
               AVAudioSessionCategoryOptions.defaultToSpeaker |
               AVAudioSessionCategoryOptions.allowBluetooth |
               AVAudioSessionCategoryOptions.allowBluetoothA2dp,
-          avAudioSessionMode: AVAudioSessionMode.videoRecording,
+          avAudioSessionMode: AVAudioSessionMode.measurement,
         ),
       );
     } catch (error) {

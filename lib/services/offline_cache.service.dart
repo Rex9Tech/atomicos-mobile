@@ -76,6 +76,8 @@ class OfflineCacheService extends GetxService {
           ? incoming.metadata
           : existing.metadata,
       assets: incoming.assets.isNotEmpty ? incoming.assets : existing.assets,
+      contacts:
+          incoming.contacts.isNotEmpty ? incoming.contacts : existing.contacts,
       categoryId: incoming.categoryId ?? existing.categoryId,
       meetingStartedAt: incoming.meetingStartedAt ?? existing.meetingStartedAt,
       meetingEndedAt: incoming.meetingEndedAt ?? existing.meetingEndedAt,

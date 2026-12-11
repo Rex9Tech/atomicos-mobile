@@ -84,6 +84,7 @@ class StorageService extends GetxService {
     _box.remove(StorageKeys.pendingWelcomeIntro);
     _box.remove(StorageKeys.meetingAlertsEnabled);
     _box.remove(StorageKeys.meetingAlertLeadMinutes);
+    clearCalendarConnection();
   }
 
   // ============================================================
@@ -159,6 +160,49 @@ class StorageService extends GetxService {
 
   void setCalendarEventLinks(Map<String, dynamic> links) =>
       _box.write(StorageKeys.calendarLinks, links);
+
+  bool getCalendarConnected() =>
+      (_box.read(StorageKeys.calendarConnected) as bool?) ?? false;
+
+  void setCalendarConnected(bool connected) =>
+      _box.write(StorageKeys.calendarConnected, connected);
+
+  List<String> getCalendarSelectedIds() {
+    final value = _box.read(StorageKeys.calendarSelectedIds);
+    if (value is! List) return const [];
+    return value
+        .map((e) => e?.toString().trim() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+  }
+
+  void setCalendarSelectedIds(List<String> ids) => _box.write(
+    StorageKeys.calendarSelectedIds,
+    ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList(),
+  );
+
+  String? getCalendarOwnerUserId() {
+    final value = _box.read(StorageKeys.calendarOwnerUserId)?.toString().trim();
+    return (value != null && value.isNotEmpty) ? value : null;
+  }
+
+  void setCalendarOwnerUserId(String? userId) {
+    final clean = userId?.trim() ?? '';
+    if (clean.isEmpty) {
+      _box.remove(StorageKeys.calendarOwnerUserId);
+    } else {
+      _box.write(StorageKeys.calendarOwnerUserId, clean);
+    }
+  }
+
+  void clearCalendarConnection() {
+    _box.remove(StorageKeys.calendarConnected);
+    _box.remove(StorageKeys.calendarSelectedIds);
+    _box.remove(StorageKeys.calendarOwnerUserId);
+    _box.remove(StorageKeys.calendarTarget);
+    _box.remove(StorageKeys.calendarLinks);
+  }
 
   // ===== MEETING REMINDERS =====
   Map<String, dynamic> getMeetingReminders() {

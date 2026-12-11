@@ -17,13 +17,34 @@ Future<void> showPrepBriefSheet(
   if (title.trim().isEmpty) return;
 
   final startAt = event['start']?.toString();
-  final rawAttendees = event['attendees'];
-  final attendees = rawAttendees is List
-      ? rawAttendees.map((e) => e.toString()).toList(growable: false)
+  final rawContacts = event['contacts'];
+  final contactLabels = rawContacts is List
+      ? rawContacts
+            .map((e) {
+              if (e is Map) {
+                final name = e['name']?.toString().trim() ?? '';
+                final email = e['email']?.toString().trim() ?? '';
+                return name.isNotEmpty ? name : email;
+              }
+              return e.toString().trim();
+            })
+            .where((entry) => entry.isNotEmpty)
+            .toList(growable: false)
       : const <String>[];
+  final structuredContacts = rawContacts is List
+      ? rawContacts
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList(growable: false)
+      : const <Map<String, dynamic>>[];
 
   await Get.bottomSheet<void>(
-    _PrepBriefSheet(title: title, attendees: attendees, startAt: startAt),
+    _PrepBriefSheet(
+      title: title,
+      contacts: contactLabels,
+      structuredContacts: structuredContacts,
+      startAt: startAt,
+    ),
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
   );
@@ -32,12 +53,14 @@ Future<void> showPrepBriefSheet(
 class _PrepBriefSheet extends StatefulWidget {
   const _PrepBriefSheet({
     required this.title,
-    required this.attendees,
+    required this.contacts,
+    this.structuredContacts = const [],
     this.startAt,
   });
 
   final String title;
-  final List<String> attendees;
+  final List<String> contacts;
+  final List<Map<String, dynamic>> structuredContacts;
   final String? startAt;
 
   @override
@@ -66,7 +89,7 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
       final home = Get.find<HomeService>();
       final result = await home.getPrepBrief(
         title: widget.title,
-        attendees: widget.attendees,
+        contacts: widget.contacts,
         startAt: widget.startAt,
       );
       if (mounted) {
@@ -287,7 +310,12 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
             onPressed: () {
               Get.back();
               if (!requireOnline()) return;
-              AppRoutes.toLiveActivity();
+              AppRoutes.toLiveActivity(
+                title: widget.title.trim().isNotEmpty ? widget.title : null,
+                contacts: widget.structuredContacts.isNotEmpty
+                    ? widget.structuredContacts
+                    : null,
+              );
             },
           ),
         ],

@@ -14,6 +14,7 @@ import 'package:atomicos_mobile/services/services.dart';
 
 import '../../ai/services/recording.service.dart';
 import '../../auth/auth.dart';
+import 'package:atomicos_mobile/modules/setting/setting.dart';
 import '../../home/controllers/home.controller.dart';
 import '../../home/data/models/models.dart';
 import '../../home/services/home.service.dart';
@@ -537,7 +538,7 @@ class AtomDetailsController extends GetxController {
     if (!device.isSupported) return;
     if (device.nextMeetingLinkFor(next.id) != null) return;
 
-    if (await device.hasPermissions()) {
+    if (await device.isConnected()) {
       await _createNextMeetingEvent(next, start, device);
       return;
     }
@@ -569,11 +570,11 @@ class AtomDetailsController extends GetxController {
     );
     if (!shouldConnect) return;
 
-    final granted = await device.requestPermissions();
-    if (granted) {
+    final connected = await connectDeviceCalendarFlow(
+      showSuccessSnackbar: false,
+    );
+    if (connected) {
       await _createNextMeetingEvent(next, start, device);
-    } else {
-      AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
     }
   }
 
@@ -697,13 +698,20 @@ class AtomDetailsController extends GetxController {
       }
     }
 
+    // 0. Synced contacts attached from calendar / workspace contacts
+    final current = atom.value;
+    if (current != null) {
+      for (final contact in current.contacts) {
+        addCandidate(contact.displayName);
+      }
+    }
+
     // 1. AI-extracted names/roles directly from the transcript
     for (final name in aiSpeakerSuggestions) {
       addCandidate(name);
     }
 
     // 2. Already-renamed custom speakers in this transcript (helps merge turns)
-    final current = atom.value;
     if (current != null) {
       for (final seg in current.transcriptSegments) {
         if (seg is Map) {

@@ -69,6 +69,62 @@ class AtomAssetModel {
   }
 }
 
+class AtomContactModel {
+  final String id;
+  final String contactId;
+  final String displayName;
+  final String email;
+  final String? avatarUrl;
+  final String source;
+  final String? rsvpStatus;
+  final String? speakerLabel;
+
+  const AtomContactModel({
+    required this.id,
+    required this.contactId,
+    required this.displayName,
+    required this.email,
+    this.avatarUrl,
+    this.source = 'calendar',
+    this.rsvpStatus,
+    this.speakerLabel,
+  });
+
+  String get identityKey => email.trim().isNotEmpty
+      ? email.trim().toLowerCase()
+      : contactId.isNotEmpty
+      ? contactId
+      : displayName.trim().toLowerCase();
+
+  factory AtomContactModel.fromJson(Map<String, dynamic> json) {
+    final email = (json[AtomKeys.email]?.toString() ?? '').trim().toLowerCase();
+    final rawName = (json[AtomKeys.displayName]?.toString() ?? '').trim();
+    return AtomContactModel(
+      id: json[ApiKeys.id]?.toString() ?? '',
+      contactId: json[AtomKeys.contactId]?.toString() ?? '',
+      displayName: rawName.isNotEmpty ? rawName : email,
+      email: email,
+      avatarUrl: json[AtomKeys.avatarUrl]?.toString(),
+      source: json[AtomKeys.source]?.toString() ?? 'calendar',
+      rsvpStatus: json[AtomKeys.rsvpStatus]?.toString(),
+      speakerLabel: json[AtomKeys.speakerLabel]?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      ApiKeys.id: id,
+      AtomKeys.contactId: contactId,
+      AtomKeys.displayName: displayName,
+      AtomKeys.email: email,
+      if (avatarUrl != null) AtomKeys.avatarUrl: avatarUrl,
+      AtomKeys.source: source,
+      if (rsvpStatus != null) AtomKeys.rsvpStatus: rsvpStatus,
+      if (speakerLabel != null) AtomKeys.speakerLabel: speakerLabel,
+    };
+  }
+}
+
 class AtomModel {
   final String id;
   final String title;
@@ -88,6 +144,7 @@ class AtomModel {
   final String? recordingId;
   final Map<String, dynamic> metadata;
   final List<AtomAssetModel> assets;
+  final List<AtomContactModel> contacts;
   final String? categoryId;
 
   /// When this meeting started (ISO-8601, server-persisted) - auto-populated
@@ -139,8 +196,8 @@ class AtomModel {
       metadata[AtomKeys.diarizationQueued] == true &&
       !isDiarized;
 
-  /// Extracted person names from entities and labeled transcript segments,
-  /// ignoring generic labels (Speaker 1, Unknown, Host, etc.) and short noise.
+  /// Extracted person names prioritizing synced contacts before falling
+  /// back to entities and labeled transcript segments, ignoring generic labels.
   List<String> get peopleNames {
     final seen = <String>{};
     final result = <String>[];
@@ -156,6 +213,13 @@ class AtomModel {
       if (seen.add(lower)) {
         result.add(clean);
       }
+    }
+
+    if (contacts.isNotEmpty) {
+      for (final contact in contacts) {
+        consider(contact.displayName);
+      }
+      return result;
     }
 
     final rawPeople = entities['people'];
@@ -200,6 +264,7 @@ class AtomModel {
     this.recordingId,
     this.metadata = const {},
     this.assets = const [],
+    this.contacts = const [],
     this.categoryId,
     this.meetingStartedAt,
     this.meetingEndedAt,
@@ -218,6 +283,15 @@ class AtomModel {
               .map((e) => AtomAssetModel.fromJson(Map<String, dynamic>.from(e)))
               .toList()
         : <AtomAssetModel>[];
+    final rawContacts = json[AtomKeys.contacts];
+    final contacts = rawContacts is List
+        ? rawContacts
+              .whereType<Map>()
+              .map(
+                (e) => AtomContactModel.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList(growable: false)
+        : const <AtomContactModel>[];
 
     return AtomModel(
       id: json[ApiKeys.id]?.toString() ?? '',
@@ -243,6 +317,7 @@ class AtomModel {
           ? Map<String, dynamic>.from(json[AtomKeys.metadata] as Map)
           : const {},
       assets: assets,
+      contacts: contacts,
       categoryId: json[CategoryKeys.categoryId]?.toString(),
       meetingStartedAt: json[AtomKeys.meetingStartedAt]?.toString(),
       meetingEndedAt: json[AtomKeys.meetingEndedAt]?.toString(),
@@ -275,6 +350,8 @@ class AtomModel {
       if (recordingId != null) AtomKeys.recordingId: recordingId,
       AtomKeys.metadata: metadata,
       AtomKeys.assets: assets.map((a) => a.toJson()).toList(growable: false),
+      if (contacts.isNotEmpty)
+        AtomKeys.contacts: contacts.map((c) => c.toJson()).toList(growable: false),
       if (categoryId != null) CategoryKeys.categoryId: categoryId,
       if (meetingStartedAt != null) AtomKeys.meetingStartedAt: meetingStartedAt,
       if (meetingEndedAt != null) AtomKeys.meetingEndedAt: meetingEndedAt,
@@ -308,6 +385,7 @@ class AtomModel {
       recordingId: recordingId,
       metadata: metadata,
       assets: assets,
+      contacts: contacts,
       categoryId: identical(categoryId, _unset)
           ? this.categoryId
           : categoryId as String?,
@@ -346,6 +424,7 @@ class AtomModel {
       recordingId: recordingId,
       metadata: {...metadata, AtomKeys.reminders: nextReminders},
       assets: assets,
+      contacts: contacts,
       categoryId: categoryId,
       meetingStartedAt: meetingStartedAt,
       meetingEndedAt: meetingEndedAt,

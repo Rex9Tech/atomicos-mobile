@@ -685,6 +685,110 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             ],
           );
         }),
+        if (atom.contacts.isNotEmpty) ...[
+          SizedBox(height: Design.spacing.sm),
+          Wrap(
+            spacing: Design.spacing.sm,
+            runSpacing: Design.spacing.xs,
+            children: [
+              for (final contact in atom.contacts.take(8))
+                AppNeumoPressable(
+                  onTap: () {
+                    if (!requireOnline()) return;
+                    AppRoutes.toAi(
+                      mode: 'ask',
+                      initialPrompt: AppLocales.ai.recapPersonPrompt.trParams({
+                        'name': contact.displayName,
+                      }),
+                      autoSend: true,
+                    );
+                  },
+                  soft: true,
+                  height: 36,
+                  radius: 999,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm + 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: ClipOval(
+                          child: contact.avatarUrl != null &&
+                                  contact.avatarUrl!.isNotEmpty
+                              ? Image.network(
+                                  contact.avatarUrl!,
+                                  width: 20,
+                                  height: 20,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Center(
+                                    child: Text(
+                                      contact.displayName.isNotEmpty
+                                          ? contact.displayName[0]
+                                                .toUpperCase()
+                                          : '?',
+                                      style: context.typo.caption.copyWith(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Center(
+                                  child: Text(
+                                    contact.displayName.isNotEmpty
+                                        ? contact.displayName[0]
+                                              .toUpperCase()
+                                        : '?',
+                                    style: context.typo.caption.copyWith(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.primary,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 148),
+                        child: Text(
+                          contact.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.typo.caption.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (contact.rsvpStatus == 'accepted' ||
+                          contact.rsvpStatus == 'tentative') ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: contact.rsvpStatus == 'accepted'
+                                ? colors.primary
+                                : colors.warning,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

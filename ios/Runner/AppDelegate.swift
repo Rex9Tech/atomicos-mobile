@@ -1,3 +1,4 @@
+import AVFoundation
 import BackgroundTasks
 import EventKit
 import Flutter
@@ -95,6 +96,34 @@ import UIKit
     CalendarWatcher.shared.attach(
       FlutterMethodChannel(name: "atomicos/calendar_events", binaryMessenger: messenger)
     )
+
+    FlutterMethodChannel(name: "atomicos/audio_session", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "configureFarField":
+          result(self.configureFarFieldAudioSession())
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+  }
+
+  private func configureFarFieldAudioSession() -> Bool {
+    let session = AVAudioSession.sharedInstance()
+    do {
+      try session.setCategory(
+        .playAndRecord,
+        mode: .measurement,
+        options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP, .mixWithOthers]
+      )
+      try session.setActive(true)
+      if session.isInputGainSettable {
+        try session.setInputGain(1.0)
+      }
+      return true
+    } catch {
+      return false
+    }
   }
 }
 
@@ -198,8 +227,55 @@ final class CalendarBridge {
           "startMillis": Int(event.startDate.timeIntervalSince1970 * 1000),
           "endMillis": Int(event.endDate.timeIntervalSince1970 * 1000),
           "allDay": event.isAllDay,
+          "contacts": extractContacts(from: event),
         ]
       }
+  }
+
+  private func extractContacts(from event: EKEvent) -> [[String: Any]] {
+    guard let rawAttendees = event.attendees, !rawAttendees.isEmpty else {
+      return []
+    }
+
+    var results: [[String: Any]] = []
+    for participant in rawAttendees {
+      if participant.participantType != .person && participant.participantType != .unknown {
+        continue
+      }
+      let email = extractEmail(from: participant)
+      guard !email.isEmpty else { continue }
+
+      results.append([
+        "email": email,
+        "name": participant.name ?? "",
+        "rsvp_status": mapParticipantStatus(participant.participantStatus),
+        "is_current_user": participant.isCurrentUser,
+      ])
+    }
+    return results
+  }
+
+  private func extractEmail(from participant: EKParticipant) -> String {
+    let rawUrl = participant.url.absoluteString
+    guard rawUrl.lowercased().hasPrefix("mailto:") else { return "" }
+    let stripped = String(rawUrl.dropFirst("mailto:".count))
+    let decoded = (stripped.removingPercentEncoding ?? stripped)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+    return decoded.contains("@") ? decoded : ""
+  }
+
+  private func mapParticipantStatus(_ status: EKParticipantStatus) -> String {
+    switch status {
+    case .accepted:
+      return "accepted"
+    case .tentative:
+      return "tentative"
+    case .declined:
+      return "declined"
+    default:
+      return "needs_action"
+    }
   }
 
   private func upsertEvent(call: FlutterMethodCall) -> String? {

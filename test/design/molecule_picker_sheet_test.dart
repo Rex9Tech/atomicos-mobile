@@ -79,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result, isNull);
-    expect(find.text('Select Neuron'), findsNothing);
+    expect(find.text('Move to Space'), findsNothing);
   });
 
   group('ask chooser (showMoleculePickerForAsk)', () {
@@ -96,7 +96,7 @@ void main() {
       showMoleculePickerForAsk().then((value) => picked = value);
       await tester.pumpAndSettle();
 
-      expect(find.text('Select Neuron'), findsOneWidget);
+      expect(find.text('Move to Space'), findsOneWidget);
       await tester.tap(find.text('Nova'));
       await tester.pumpAndSettle();
 
@@ -111,8 +111,8 @@ void main() {
       showMoleculePickerForAsk().then((value) => picked = value);
       await tester.pumpAndSettle();
 
-      expect(find.text('No Neurons Yet'), findsOneWidget);
-      expect(find.text('Create New Neuron'), findsOneWidget);
+      expect(find.text('No Spaces Yet'), findsOneWidget);
+      expect(find.text('Create New Space'), findsOneWidget);
 
       // Dismissing cancels the ask - no molecule chosen, no route.
       await tester.tapAt(const Offset(10, 10));
@@ -127,7 +127,7 @@ void main() {
       showMoleculePickerForAsk().then((value) => picked = value);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Create New Neuron'));
+      await tester.tap(find.text('Create New Space'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'Deep Work');

@@ -44,7 +44,7 @@ void main() {
     askWithNeuronPicker();
     await tester.pumpAndSettle();
 
-    expect(find.text('Unlocks With Your First Atom'), findsOneWidget);
+    expect(find.text('Unlocks With Your First Note'), findsOneWidget);
     expect(find.text('Ask Unlocks With Your First Capture'), findsOneWidget);
   });
 
@@ -75,7 +75,7 @@ void main() {
       await askWithNeuronPicker(initialPrompt: 'Shared meeting notes');
       await tester.pumpAndSettle();
 
-      expect(find.text('Unlocks With Your First Atom'), findsNothing);
+      expect(find.text('Unlocks With Your First Note'), findsNothing);
       expect(capturedArgs, {
         'mode': 'ask',
         'initial_prompt': 'Shared meeting notes',

@@ -573,16 +573,37 @@ class AgendaPage extends GetView<AgendaController> {
                                 color: colors.primary.withValues(alpha: 0.25),
                               ),
                             ),
-                            child: Center(
-                              child: Text(
-                                group.name.isNotEmpty
-                                    ? group.name[0].toUpperCase()
-                                    : '?',
-                                style: context.typo.labelLarge.copyWith(
-                                  color: colors.primary,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
+                            child: ClipOval(
+                              child: group.avatarUrl != null &&
+                                      group.avatarUrl!.isNotEmpty
+                                  ? Image.network(
+                                      group.avatarUrl!,
+                                      width: 44,
+                                      height: 44,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => Center(
+                                        child: Text(
+                                          group.name.isNotEmpty
+                                              ? group.name[0].toUpperCase()
+                                              : '?',
+                                          style: context.typo.labelLarge.copyWith(
+                                            color: colors.primary,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : Center(
+                                      child: Text(
+                                        group.name.isNotEmpty
+                                            ? group.name[0].toUpperCase()
+                                            : '?',
+                                        style: context.typo.labelLarge.copyWith(
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
                             ),
                           ),
                           SizedBox(width: Design.spacing.md),
@@ -598,6 +619,18 @@ class AgendaPage extends GetView<AgendaController> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
+                                if (group.email != null &&
+                                    group.email!.isNotEmpty) ...[
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    group.email!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.typo.caption.copyWith(
+                                      color: colors.textMuted,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 2),
                                 Text(
                                   lastMetLabel.isNotEmpty

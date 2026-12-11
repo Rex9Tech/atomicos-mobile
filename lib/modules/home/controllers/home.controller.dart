@@ -8,6 +8,7 @@ import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
+import 'package:atomicos_mobile/modules/setting/setting.dart';
 import '../data/models/models.dart';
 import '../services/home.service.dart';
 import '../../notification/controllers/notification.controller.dart';
@@ -294,20 +295,12 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     await Future.wait([_loadPreviousMeetings(), _loadUpcomingMeetings()]);
   }
 
+  /// Refreshes only the upcoming device-calendar slice without hitting remote APIs.
+  Future<void> refreshUpcomingMeetings() => _loadUpcomingMeetings();
+
   /// Requests native device calendar permission and refreshes meetings + reminders.
   Future<void> connectDeviceCalendar() async {
-    if (!Get.isRegistered<DeviceCalendarService>()) return;
-    final device = Get.find<DeviceCalendarService>();
-    final granted = await device.requestPermissions();
-    calendarConnected.value = granted;
-    if (granted) {
-      await _loadUpcomingMeetings();
-      if (Get.isRegistered<MeetingReminderService>()) {
-        await Get.find<MeetingReminderService>().refresh();
-      }
-    } else {
-      AppSnackbar.error(AppLocales.calendar.permissionDenied.tr);
-    }
+    await connectDeviceCalendarFlow();
   }
 
   Future<void> _loadPreviousMeetings() async {
@@ -341,9 +334,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
     isLoadingUpcoming.value = true;
     try {
-      final hasPerm = await device.hasPermissions();
-      calendarConnected.value = hasPerm;
-      if (!hasPerm) {
+      final connected = await device.isConnected();
+      calendarConnected.value = connected;
+      if (!connected) {
         upcomingMeetings.clear();
         return;
       }
@@ -360,6 +353,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
                 'start': m.start.toIso8601String(),
                 'end': m.end.toIso8601String(),
                 'all_day': m.allDay,
+                'contacts': m.contacts
+                    .map((c) => c.toApiJson())
+                    .toList(growable: false),
               },
             )
             .toList(),

@@ -151,7 +151,8 @@ object CalendarBridge {
         val allowedCalendarIds = writableMeetingCalendarIds(context)
         if (allowedCalendarIds.isEmpty()) return emptyList()
 
-        val events = mutableListOf<Map<String, Any?>>()
+        val events = mutableListOf<MutableMap<String, Any?>>()
+        val eventIds = mutableListOf<Long>()
         val projection = arrayOf(
             CalendarContract.Instances.EVENT_ID,
             CalendarContract.Instances.CALENDAR_ID,
@@ -183,9 +184,14 @@ object CalendarBridge {
                 if (selfAttendeeStatus == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) {
                     continue
                 }
+                val rawEventId = cursor.getString(0) ?: continue
+                val numericEventId = rawEventId.toLongOrNull()
+                if (numericEventId != null && !eventIds.contains(numericEventId)) {
+                    eventIds.add(numericEventId)
+                }
                 events.add(
-                    mapOf(
-                        "eventId" to cursor.getString(0),
+                    mutableMapOf(
+                        "eventId" to rawEventId,
                         "calendarId" to cursor.getString(1),
                         "title" to (cursor.getString(2) ?: ""),
                         "startMillis" to cursor.getLong(3),
@@ -195,7 +201,77 @@ object CalendarBridge {
                 )
             }
         }
+
+        val contactsByEvent = queryContacts(context, eventIds)
+        for (event in events) {
+            val idKey = event["eventId"]?.toString()?.toLongOrNull()
+            event["contacts"] = if (idKey != null) {
+                contactsByEvent[idKey] ?: emptyList<Map<String, Any>>()
+            } else {
+                emptyList<Map<String, Any>>()
+            }
+        }
         return events
+    }
+
+    private fun queryContacts(
+        context: Context,
+        eventIds: List<Long>,
+    ): Map<Long, List<Map<String, Any>>> {
+        if (eventIds.isEmpty()) return emptyMap()
+
+        val result = mutableMapOf<Long, MutableList<Map<String, Any>>>()
+        val projection = arrayOf(
+            CalendarContract.Attendees.EVENT_ID,
+            CalendarContract.Attendees.ATTENDEE_NAME,
+            CalendarContract.Attendees.ATTENDEE_EMAIL,
+            CalendarContract.Attendees.ATTENDEE_STATUS,
+            CalendarContract.Attendees.ATTENDEE_TYPE,
+        )
+        val placeholders = eventIds.joinToString(",") { "?" }
+        val selection = CalendarContract.Attendees.EVENT_ID + " IN (" + placeholders + ")"
+        val selectionArgs = eventIds.map { it.toString() }.toTypedArray()
+
+        try {
+            context.contentResolver.query(
+                CalendarContract.Attendees.CONTENT_URI,
+                projection,
+                selection,
+                selectionArgs,
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val attendeeType = cursor.getInt(4)
+                    if (attendeeType == CalendarContract.Attendees.TYPE_RESOURCE) {
+                        continue
+                    }
+                    val email = (cursor.getString(2) ?: "").trim().lowercase()
+                    if (email.isEmpty() || !email.contains("@")) {
+                        continue
+                    }
+                    val eventId = cursor.getLong(0)
+                    val name = (cursor.getString(1) ?: "").trim()
+                    val status = when (cursor.getInt(3)) {
+                        CalendarContract.Attendees.ATTENDEE_STATUS_ACCEPTED -> "accepted"
+                        CalendarContract.Attendees.ATTENDEE_STATUS_TENTATIVE -> "tentative"
+                        CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED -> "declined"
+                        else -> "needs_action"
+                    }
+                    val list = result.getOrPut(eventId) { mutableListOf() }
+                    list.add(
+                        mapOf(
+                            "email" to email,
+                            "name" to name,
+                            "rsvp_status" to status,
+                            "is_current_user" to false,
+                        ),
+                    )
+                }
+            }
+        } catch (ignored: Exception) {
+            // Returning partial or empty participants is safer than failing calendar reads.
+        }
+        return result
     }
 
     private fun upsertEvent(context: Context, call: MethodCall): String? {

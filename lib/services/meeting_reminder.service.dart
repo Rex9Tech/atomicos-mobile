@@ -95,7 +95,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   /// is already granted.
   Future<void> refreshFromStartup() async {
     if (!_deviceCalendar.isSupported) return;
-    if (!await _deviceCalendar.hasPermissions()) return;
+    if (!await _deviceCalendar.isConnected()) return;
     await refresh();
     await ensureLiveSync();
   }
@@ -103,7 +103,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   /// Keeps the native calendar watchers armed when permissions are granted.
   Future<void> ensureLiveSync() async {
     if (!_deviceCalendar.isSupported) return;
-    if (!await _deviceCalendar.hasPermissions()) return;
+    if (!await _deviceCalendar.isConnected()) return;
     await _deviceCalendar.startWatching();
     await _deviceCalendar.scheduleBackgroundSync();
   }
@@ -122,7 +122,7 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
         await _cancelArmed();
         return;
       }
-      if (!await _deviceCalendar.hasPermissions()) {
+      if (!await _deviceCalendar.isConnected()) {
         await cancelAll();
         return;
       }

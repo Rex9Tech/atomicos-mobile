@@ -204,7 +204,20 @@ class AppRoutes {
             'molecule_name': moleculeName,
         },
       );
-  static void toLiveActivity() => Get.toNamed(liveActivity);
+  static void toLiveActivity({
+    String? title,
+    List<Map<String, dynamic>>? contacts,
+  }) => Get.toNamed(
+    liveActivity,
+    arguments: (title != null && title.isNotEmpty) ||
+            (contacts != null && contacts.isNotEmpty)
+        ? {
+            if (title != null && title.isNotEmpty) 'title': title,
+            if (contacts != null && contacts.isNotEmpty)
+              'contacts': contacts,
+          }
+        : null,
+  );
 
   /// Dedicated search screen; the fade keeps the eye on the search bar, which
   /// morphs across via its hero tag.
