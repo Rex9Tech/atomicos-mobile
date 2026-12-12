@@ -209,50 +209,39 @@ class AgendaPage extends GetView<AgendaController> {
           children: [
             Row(
               children: [
-                Text(
-                  monthLabel,
-                  style: context.typo.labelLarge.copyWith(
-                    fontWeight: FontWeight.w700,
+                Flexible(
+                  child: Text(
+                    monthLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.typo.labelLarge.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                SizedBox(width: Design.spacing.sm),
-                if (selected != null)
-                  AppNeumoPressable(
-                    onTap: () => controller.selectDate(null),
-                    soft: true,
-                    height: 30,
-                    radius: 999,
-                    color: colors.neumoTinted,
-                    padding: EdgeInsets.symmetric(horizontal: Design.spacing.sm),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(
-                        AppLocales.home.showAllDates.tr,
-                        style: context.typo.caption.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
+                SizedBox(width: Design.spacing.xs),
+                AppNeumoSurface(
+                  depth: ENeumoDepth.inset,
+                  soft: true,
+                  radius: 999,
+                  padding: const EdgeInsets.all(2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _FilterPillOption(
+                        label: AppLocales.home.showAllDates.tr,
+                        active: selected == null,
+                        onTap: controller.showAllDates,
                       ),
-                    ),
-                  )
-                else
-                  AppNeumoPressable(
-                    onTap: controller.goToTodayWeek,
-                    soft: true,
-                    height: 30,
-                    radius: 999,
-                    padding: EdgeInsets.symmetric(horizontal: Design.spacing.sm),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(
-                        AppLocales.home.today.tr,
-                        style: context.typo.caption.copyWith(
-                          color: colors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      const SizedBox(width: 2),
+                      _FilterPillOption(
+                        label: AppLocales.home.today.tr,
+                        active: selectedKey == todayKey,
+                        onTap: controller.selectToday,
                       ),
-                    ),
+                    ],
                   ),
+                ),
                 const Spacer(),
                 _CompactIconBtn(
                   icon: Design.icons.calendar,
@@ -292,15 +281,13 @@ class AgendaPage extends GetView<AgendaController> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? colors.primary
-                            : isToday
-                            ? colors.neumoTinted
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(
                           Design.spacing.radiusMedium,
                         ),
                         border: isToday && !isSelected
                             ? Border.all(
-                                color: colors.primary.withValues(alpha: 0.35),
+                                color: colors.primary.withValues(alpha: 0.45),
                               )
                             : null,
                       ),
@@ -312,6 +299,8 @@ class AgendaPage extends GetView<AgendaController> {
                             style: context.typo.caption.copyWith(
                               color: isSelected
                                   ? colors.onPrimary.withValues(alpha: 0.85)
+                                  : isToday
+                                  ? colors.primary
                                   : colors.textMuted,
                               fontWeight: FontWeight.w600,
                             ),
@@ -322,6 +311,8 @@ class AgendaPage extends GetView<AgendaController> {
                             style: context.typo.labelMedium.copyWith(
                               color: isSelected
                                   ? colors.onPrimary
+                                  : isToday
+                                  ? colors.primary
                                   : colors.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontFeatures: const [
@@ -1137,5 +1128,49 @@ class _CompactIconBtn extends StatelessWidget {
       return Tooltip(message: tooltip!, child: button);
     }
     return button;
+  }
+}
+
+class _FilterPillOption extends StatelessWidget {
+  const _FilterPillOption({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: Design.timers.short,
+        curve: Curves.easeOutCubic,
+        height: 28,
+        padding: EdgeInsets.symmetric(horizontal: Design.spacing.sm),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: active ? colors.neumoTinted : Colors.transparent,
+          boxShadow: active ? colors.neumoShadowSoft : null,
+        ),
+        child: Text(
+          label,
+          style: context.typo.caption.copyWith(
+            color: active ? colors.primary : colors.textSecondary,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
+      ),
+    );
   }
 }

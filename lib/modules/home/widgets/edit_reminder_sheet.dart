@@ -50,8 +50,8 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
       lastDate: DateTime(2100),
     );
     if (pickedDate == null || !mounted) return;
-    final pickedTime = await showTimePicker(
-      context: context,
+    final pickedTime = await showAppTimePicker(
+      context,
       initialTime: TimeOfDay.fromDateTime(base),
     );
     if (pickedTime == null || !mounted) return;

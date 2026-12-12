@@ -114,6 +114,14 @@ class AgendaController extends GetxController {
     selectedDate.value = DateTime(now.year, now.month, now.day);
   }
 
+  /// Selects Today in the current week and filters timeline items to today.
+  void selectToday() => goToTodayWeek();
+
+  /// Clears date filtering so the timeline displays all upcoming & past meetings.
+  void showAllDates() {
+    selectedDate.value = null;
+  }
+
   Set<String> get activeDateKeys {
     final keys = <String>{};
     for (final event in upcoming) {

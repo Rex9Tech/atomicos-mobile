@@ -126,6 +126,15 @@ class AiController extends GetxController {
 
   // UI controllers - owned here so no StatefulWidget is needed in AiPage.
   final textController = TextEditingController();
+  final RxList<String> selectedSlashCommands = <String>[].obs;
+  late final SlashCommandInputHelper slashInput = SlashCommandInputHelper(
+    textController: textController,
+    draft: askDraft,
+    selectedCommands: selectedSlashCommands,
+  );
+  late final FocusNode composerFocusNode = FocusNode(
+    onKeyEvent: (_, event) => slashInput.handleKeyEvent(event),
+  );
   final scrollController = ScrollController();
   final RxBool showScrollToBottom = false.obs;
 
@@ -166,11 +175,7 @@ class AiController extends GetxController {
     }
 
     if (entryInitialPrompt.isNotEmpty) {
-      textController.text = entryInitialPrompt;
-      textController.selection = TextSelection.collapsed(
-        offset: entryInitialPrompt.length,
-      );
-      askDraft.value = entryInitialPrompt;
+      slashInput.setText(entryInitialPrompt);
     }
 
     final combinedAsk = entryAtomId.isNotEmpty && entryMoleculeId.isNotEmpty;
@@ -325,27 +330,14 @@ class AiController extends GetxController {
 
   void selectSlashPreset(AiPresetModel preset) {
     forceShowSlashPalette.value = false;
-    final current = textController.text;
-    final trimmedLeft = current.trimLeft();
-    String nextText;
-
-    if (trimmedLeft.startsWith('/')) {
-      final firstSpace = trimmedLeft.indexOf(RegExp(r'\s'));
-      final tail = firstSpace == -1
-          ? ''
-          : trimmedLeft.substring(firstSpace).trimLeft();
-      nextText = tail.isEmpty ? '${preset.command} ' : '${preset.command} $tail';
-    } else if (current.trim().isEmpty) {
-      nextText = '${preset.command} ';
-    } else {
-      nextText = '${preset.command} ${current.trimLeft()}';
-    }
-
-    askDraft.value = nextText;
-    textController.value = TextEditingValue(
-      text: nextText,
-      selection: TextSelection.collapsed(offset: nextText.length),
+    slashInput.toggleCommand(
+      preset.command,
+      stripLeadingSlashQuery: true,
     );
+  }
+
+  void removeSlashCommand(String command) {
+    slashInput.removeCommand(command);
   }
 
   @override
@@ -357,6 +349,7 @@ class AiController extends GetxController {
     _stopProcessingWatchdog();
     unawaited(_speech.stopListening());
     unawaited(_speech.stopPlayback());
+    composerFocusNode.dispose();
     textController.dispose();
     scrollController.removeListener(_onScroll);
     scrollController.dispose();
@@ -1104,20 +1097,18 @@ class AiController extends GetxController {
   void handleSend() {
     if (isRecording.value || activeTtsMessageId.value != null) return;
     if (!requireOnline()) return;
-    final text = textController.text.trim();
+    final text = slashInput.buildOutgoingPrompt();
     if (text.isEmpty || isProcessing.value) return;
     if (isMeetingWorkspace) {
-      askDraft.value = text;
-      _setInputText(text);
+      slashInput.setText(text);
       return;
     }
     askSubmittedPrompt.value = text;
     askStage.value = 'prompt_result';
-    askDraft.value = '';
     // A new turn clears the previous action result - actions are explicit now.
     askActionData.value = null;
     askActionLines.clear();
-    textController.clear();
+    slashInput.clearAll();
     sendMessage(text);
     scrollToBottom(force: true);
   }
@@ -1243,16 +1234,12 @@ class AiController extends GetxController {
 
   void applyPromptSuggestion(String prompt) {
     askStage.value = 'landing';
-    askDraft.value = prompt;
-    textController.value = TextEditingValue(
-      text: prompt,
-      selection: TextSelection.collapsed(offset: prompt.length),
-    );
+    slashInput.setText(prompt);
   }
 
   void updateAskDraft(String value) {
-    askDraft.value = value;
-    final trimmedLeft = value.trimLeft();
+    slashInput.handleTextChanged(value);
+    final trimmedLeft = askDraft.value.trimLeft();
     if (trimmedLeft.startsWith('/') && trimmedLeft.contains(RegExp(r'\s'))) {
       forceShowSlashPalette.value = false;
     }
@@ -1282,7 +1269,7 @@ class AiController extends GetxController {
     final promptText = prompt?.trim() ?? '';
     final submittedText = askSubmittedPrompt.value?.trim() ?? '';
     final draftText = askDraft.value.trim();
-    final inputText = textController.text.trim();
+    final inputText = slashInput.cleanText.trim();
     // Prefer what the assistant just said - actions operate on the answer.
     final lastReply = _lastAssistantContent();
     final sourceText = promptText.isNotEmpty
@@ -1560,11 +1547,11 @@ class AiController extends GetxController {
   Future<void> startListening() async {
     if (isProcessing.value || activeTtsMessageId.value != null) return;
 
-    _textBeforeListen = textController.text;
+    _textBeforeListen = slashInput.cleanText;
     _liveTextWorker?.dispose();
     _liveTextWorker = ever(_speech.liveText, _setInputText);
 
-    final result = await _speech.startListening(seed: textController.text);
+    final result = await _speech.startListening(seed: slashInput.cleanText);
     if (result == ESpeechListenResult.started) {
       recordingStage.value = 'recording';
       return;
@@ -1603,10 +1590,7 @@ class AiController extends GetxController {
   }
 
   void _setInputText(String text) {
-    textController.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
+    slashInput.setText(text);
   }
 
   // ============================================================

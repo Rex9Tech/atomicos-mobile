@@ -1,0 +1,167 @@
+// lib/helpers/slash_command_input.helper.dart
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+
+/// Coordinates selected `/command` pills with a [TextEditingController] so:
+/// - selecting a command toggles it as an atomic pill (never raw editable text)
+/// - typing `/` still works normally when filtering the command palette
+/// - tapping Backspace in an empty input removes the last selected pill in one step
+///   across both iOS/Android soft keyboards (via a zero-width-space sentinel)
+///   and hardware keyboards.
+class SlashCommandInputHelper {
+  SlashCommandInputHelper({
+    required this.textController,
+    required this.draft,
+    required this.selectedCommands,
+  });
+
+  static const String sentinel = '\u200B';
+
+  final TextEditingController textController;
+  final RxString draft;
+  final RxList<String> selectedCommands;
+
+  bool _hadVisibleText = false;
+  bool _syncing = false;
+
+  /// Pure user-visible text stripped of the soft-keyboard backspace sentinel.
+  String get cleanText => textController.text.replaceAll(sentinel, '');
+
+  /// Strips the sentinel and keeps [draft] in sync. Returns `true` if an
+  /// empty-field Backspace popped a command pill.
+  bool handleTextChanged(String rawValue) {
+    if (_syncing) return false;
+    final clean = rawValue.replaceAll(sentinel, '');
+    final hasSentinel = rawValue.contains(sentinel);
+
+    if (clean.isEmpty && selectedCommands.isNotEmpty) {
+      if (_hadVisibleText) {
+        _hadVisibleText = false;
+        draft.value = '';
+        _writeRaw(sentinel, offset: 1);
+        return false;
+      }
+      if (!hasSentinel) {
+        selectedCommands.removeLast();
+        draft.value = '';
+        if (selectedCommands.isNotEmpty) {
+          _writeRaw(sentinel, offset: 1);
+        } else {
+          _writeRaw('', offset: 0);
+        }
+        return true;
+      }
+      draft.value = '';
+      return false;
+    }
+
+    _hadVisibleText = clean.isNotEmpty;
+    draft.value = clean;
+    if (hasSentinel) {
+      _writeRaw(clean, offset: clean.length);
+    }
+    return false;
+  }
+
+  /// Handles hardware keyboard Backspace on empty input.
+  KeyEventResult handleKeyEvent(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.backspace &&
+        cleanText.isEmpty &&
+        selectedCommands.isNotEmpty) {
+      selectedCommands.removeLast();
+      syncAfterPillChange();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// Toggles [command] as a pill, stripping any leading `/query` filter text
+  /// that opened the palette when [stripLeadingSlashQuery] is true.
+  void toggleCommand(String command, {bool stripLeadingSlashQuery = false}) {
+    final cleanCmd = command.trim();
+    if (cleanCmd.isEmpty) return;
+
+    if (selectedCommands.contains(cleanCmd)) {
+      selectedCommands.remove(cleanCmd);
+    } else {
+      selectedCommands.add(cleanCmd);
+    }
+
+    var current = cleanText;
+    if (stripLeadingSlashQuery) {
+      final trimmedLeft = current.trimLeft();
+      if (trimmedLeft.startsWith('/') && !trimmedLeft.contains(RegExp(r'\s'))) {
+        current = '';
+      }
+    }
+
+    _hadVisibleText = current.isNotEmpty;
+    draft.value = current;
+    if (current.isEmpty) {
+      _writeRaw(
+        selectedCommands.isNotEmpty ? sentinel : '',
+        offset: selectedCommands.isNotEmpty ? 1 : 0,
+      );
+    } else {
+      _writeRaw(current, offset: current.length);
+    }
+  }
+
+  void removeCommand(String command) {
+    if (!selectedCommands.remove(command)) return;
+    syncAfterPillChange();
+  }
+
+  void syncAfterPillChange() {
+    final current = cleanText;
+    _hadVisibleText = current.isNotEmpty;
+    draft.value = current;
+    if (current.isEmpty) {
+      _writeRaw(
+        selectedCommands.isNotEmpty ? sentinel : '',
+        offset: selectedCommands.isNotEmpty ? 1 : 0,
+      );
+    }
+  }
+
+  /// Combines selected command pills and typed prompt into a clean payload.
+  String buildOutgoingPrompt() {
+    final commands = selectedCommands.join(' ').trim();
+    final typed = cleanText.trim();
+    if (commands.isEmpty) return typed;
+    if (typed.isEmpty) return commands;
+    return '$commands $typed';
+  }
+
+  void clearAll() {
+    selectedCommands.clear();
+    _hadVisibleText = false;
+    draft.value = '';
+    _writeRaw('', offset: 0);
+  }
+
+  void setText(String text) {
+    final clean = text.replaceAll(sentinel, '');
+    _hadVisibleText = clean.isNotEmpty;
+    draft.value = clean;
+    if (clean.isEmpty && selectedCommands.isNotEmpty) {
+      _writeRaw(sentinel, offset: 1);
+    } else {
+      _writeRaw(clean, offset: clean.length);
+    }
+  }
+
+  void _writeRaw(String text, {required int offset}) {
+    _syncing = true;
+    try {
+      textController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: offset),
+      );
+    } finally {
+      _syncing = false;
+    }
+  }
+}

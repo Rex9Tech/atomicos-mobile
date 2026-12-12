@@ -25,6 +25,8 @@ class AppBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final media = MediaQuery.of(context);
+    final keyboardInset = avoidKeyboard ? media.viewInsets.bottom : 0.0;
     final topRadius = Radius.circular(Design.spacing.radiusXLarge);
     final borderRadius = BorderRadius.vertical(top: topRadius);
     final contentPadding = padding ?? EdgeInsets.all(Design.spacing.lg);
@@ -51,29 +53,30 @@ class AppBottomSheet extends StatelessWidget {
       ],
     );
 
-    if (maxHeightFraction != null) {
+    final effectiveFraction = maxHeightFraction ?? (avoidKeyboard ? 0.90 : null);
+    if (effectiveFraction != null) {
+      final availableAboveKeyboard =
+          media.size.height - keyboardInset - media.padding.top - 24;
+      final capHeight = media.size.height * effectiveFraction;
+      final maxHeight = availableAboveKeyboard < 180.0
+          ? 180.0
+          : (availableAboveKeyboard < capHeight
+                ? availableAboveKeyboard
+                : capHeight);
+
       content = ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * maxHeightFraction!,
-        ),
+        constraints: BoxConstraints(maxHeight: maxHeight),
         child: content,
       );
     }
 
-    content = SafeArea(top: false, child: content);
+    content = SafeArea(
+      top: false,
+      bottom: keyboardInset == 0,
+      child: content,
+    );
 
-    if (avoidKeyboard) {
-      content = AnimatedPadding(
-        duration: Design.timers.short,
-        curve: Design.timers.easeInOut,
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: content,
-      );
-    }
-
-    return Container(
+    final sheet = Container(
       decoration: BoxDecoration(
         color: colors.neumo,
         borderRadius: borderRadius,
@@ -97,6 +100,15 @@ class AppBottomSheet extends StatelessWidget {
         borderRadius: borderRadius,
         child: content,
       ),
+    );
+
+    if (!avoidKeyboard) return sheet;
+
+    return AnimatedPadding(
+      duration: Design.timers.short,
+      curve: Design.timers.easeInOut,
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: sheet,
     );
   }
 }

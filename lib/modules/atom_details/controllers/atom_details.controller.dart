@@ -57,6 +57,15 @@ class AtomDetailsController extends GetxController {
   // ===== Inline Ask composer =====
   final TextEditingController inlineAskController = TextEditingController();
   final RxString inlineAskDraft = ''.obs;
+  final RxList<String> selectedInlineSlashCommands = <String>[].obs;
+  late final SlashCommandInputHelper inlineSlashInput = SlashCommandInputHelper(
+    textController: inlineAskController,
+    draft: inlineAskDraft,
+    selectedCommands: selectedInlineSlashCommands,
+  );
+  late final FocusNode inlineAskFocusNode = FocusNode(
+    onKeyEvent: (_, event) => inlineSlashInput.handleKeyEvent(event),
+  );
 
   static const List<double> _speedSteps = [1.0, 1.25, 1.5, 2.0];
 
@@ -296,6 +305,7 @@ class AtomDetailsController extends GetxController {
     _player.dispose();
     noteController.dispose();
     transcriptSearchController.dispose();
+    inlineAskFocusNode.dispose();
     inlineAskController.dispose();
     super.onClose();
   }
@@ -898,39 +908,42 @@ class AtomDetailsController extends GetxController {
   }
 
   void updateInlineAskDraft(String value) {
-    inlineAskDraft.value = value;
+    inlineSlashInput.handleTextChanged(value);
+  }
+
+  void removeInlineSlashCommand(String command) {
+    inlineSlashInput.removeCommand(command);
   }
 
   void appendInlineAskSuggestion(String suggestion) {
     final clean = suggestion.trim();
     if (clean.isEmpty) return;
-    final current = inlineAskController.text.trim();
+
+    if (clean.startsWith('/')) {
+      inlineSlashInput.toggleCommand(clean);
+      return;
+    }
+
+    final current = inlineSlashInput.cleanText.trim();
     String next;
     if (current.isEmpty) {
       next = clean;
     } else if (current.toLowerCase().contains(clean.toLowerCase())) {
       return;
-    } else if (clean.startsWith('/')) {
-      next = '$clean $current';
     } else {
       next = '$current\n$clean';
     }
 
-    inlineAskDraft.value = next;
-    inlineAskController.value = TextEditingValue(
-      text: next,
-      selection: TextSelection.collapsed(offset: next.length),
-    );
+    inlineSlashInput.setText(next);
   }
 
   void submitInlineAsk() {
     if (!requireOnline()) return;
     final current = atom.value;
-    final prompt = inlineAskController.text.trim();
+    final prompt = inlineSlashInput.buildOutgoingPrompt();
     if (current == null || prompt.isEmpty) return;
 
-    inlineAskController.clear();
-    inlineAskDraft.value = '';
+    inlineSlashInput.clearAll();
 
     AppRoutes.toAi(
       mode: 'ask',

@@ -1065,8 +1065,10 @@ class _AiPageState extends State<AiPage> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         child: Obx(() {
+          final selectedSlash = controller.selectedSlashCommands.toSet();
           final hasContent =
               controller.askDraft.value.trim().isNotEmpty ||
+              selectedSlash.isNotEmpty ||
               (controller.attachmentName.value?.isNotEmpty ?? false);
           final presets = controller.filteredSlashPresets;
           final showPalette =
@@ -1079,6 +1081,7 @@ class _AiPageState extends State<AiPage> {
               if (showPalette) ...[
                 _SlashPresetPalette(
                   presets: presets,
+                  selectedCommands: selectedSlash,
                   onSelect: controller.selectSlashPreset,
                   onClose: controller.closeSlashPalette,
                 ),
@@ -1105,10 +1108,12 @@ class _AiPageState extends State<AiPage> {
                       final atom = controller.contextAtom.value;
                       final molecule = controller.contextMolecule.value;
                       final attachment = controller.attachmentName.value;
+                      final slashCmds = controller.selectedSlashCommands;
                       final hasContext =
                           molecule != null ||
                           atom != null ||
-                          (attachment != null && attachment.isNotEmpty);
+                          (attachment != null && attachment.isNotEmpty) ||
+                          slashCmds.isNotEmpty;
 
                       if (!hasContext) return const SizedBox.shrink();
 
@@ -1117,6 +1122,22 @@ class _AiPageState extends State<AiPage> {
                         padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                         child: Row(
                           children: [
+                            for (var i = 0; i < slashCmds.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 6),
+                              _ComposerChip(
+                                icon: Design.icons.sparkles,
+                                label: slashCmds[i],
+                                accent: true,
+                                onRemove: () =>
+                                    controller.removeSlashCommand(slashCmds[i]),
+                              ),
+                            ],
+                            if (slashCmds.isNotEmpty &&
+                                (molecule != null ||
+                                    atom != null ||
+                                    (attachment != null &&
+                                        attachment.isNotEmpty)))
+                              const SizedBox(width: 6),
                             if (molecule != null) ...[
                               _ComposerChip(
                                 icon: Design.icons.molecule,
@@ -1155,80 +1176,77 @@ class _AiPageState extends State<AiPage> {
                             onTap: _showAttachSheet,
                             circle: true,
                             soft: true,
-                            width: 38,
-                            height: 38,
+                            width: 42,
+                            height: 42,
                             padding: EdgeInsets.zero,
                             child: Icon(
                               Design.icons.add,
-                              size: 18,
+                              size: 20,
                               color: colors.textSecondary,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          AppNeumoPressable(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              controller.toggleSlashPalette();
-                            },
-                            circle: true,
-                            soft: true,
-                            width: 38,
-                            height: 38,
-                            padding: EdgeInsets.zero,
-                            color: controller.showSlashPalette
-                                ? colors.neumoTinted
-                                : null,
-                            child: Text(
-                              '/',
-                              style: context.typo.labelLarge.copyWith(
-                                color: controller.showSlashPalette
-                                    ? colors.primary
-                                    : colors.textSecondary,
-                                fontWeight: FontWeight.w800,
-                                height: 1.0,
-                              ),
-                            ),
-                          ),
+                          const SizedBox(width: 10),
                           Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 8,
-                              ),
-                              child: TextField(
-                                controller: controller.textController,
-                                onChanged: controller.updateAskDraft,
-                                onTapOutside: (_) =>
-                                    FocusScope.of(context).unfocus(),
-                                textCapitalization: TextCapitalization.sentences,
-                                cursorColor: colors.primary,
-                                minLines: 1,
-                                maxLines: 5,
-                                style: context.typo.bodyMedium.copyWith(
-                                  color: colors.textPrimary,
-                                  height: 1.4,
-                                ),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  isCollapsed: true,
-                                  filled: true,
-                                  fillColor: Colors.transparent,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  hintText: AppLocales.ai.composerHint.tr,
-                                  hintStyle: context.typo.bodyMedium.copyWith(
-                                    color: colors.textMuted,
-                                    height: 1.4,
-                                  ),
-                                ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 42),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Obx(() {
+                                  final draftEmpty =
+                                      controller.askDraft.value.isEmpty;
+                                  return Stack(
+                                    alignment: Alignment.centerLeft,
+                                    children: [
+                                      if (draftEmpty)
+                                        IgnorePointer(
+                                          child: Text(
+                                            AppLocales.ai.composerHint.tr,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.typo.bodyMedium
+                                                .copyWith(
+                                                  color: colors.textMuted,
+                                                  height: 1.4,
+                                                ),
+                                          ),
+                                        ),
+                                      TextField(
+                                        controller: controller.textController,
+                                        focusNode: controller.composerFocusNode,
+                                        onChanged: controller.updateAskDraft,
+                                        onTapOutside: (_) =>
+                                            FocusScope.of(context).unfocus(),
+                                        textCapitalization:
+                                            TextCapitalization.sentences,
+                                        cursorColor: colors.primary,
+                                        minLines: 1,
+                                        maxLines: 5,
+                                        style: context.typo.bodyMedium.copyWith(
+                                          color: colors.textPrimary,
+                                          height: 1.4,
+                                        ),
+                                        decoration: const InputDecoration(
+                                          isDense: true,
+                                          isCollapsed: true,
+                                          filled: true,
+                                          fillColor: Colors.transparent,
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }),
                               ),
                             ),
                           ),
+                          const SizedBox(width: 10),
                           Obx(() {
                             final busy = controller.isProcessing.value;
                             final ready =
                                 controller.askDraft.value.trim().isNotEmpty ||
+                                controller.selectedSlashCommands.isNotEmpty ||
                                 (controller.attachmentName.value?.isNotEmpty ??
                                     false);
 
@@ -1237,8 +1255,8 @@ class _AiPageState extends State<AiPage> {
                                 onTap: controller.stopProcessing,
                                 circle: true,
                                 soft: true,
-                                width: 38,
-                                height: 38,
+                                width: 42,
+                                height: 42,
                                 padding: const EdgeInsets.all(3),
                                 child: Container(
                                   decoration: BoxDecoration(
@@ -1250,7 +1268,7 @@ class _AiPageState extends State<AiPage> {
                                   ),
                                   child: Icon(
                                     Design.icons.stop,
-                                    size: 15,
+                                    size: 16,
                                     color: colors.error,
                                   ),
                                 ),
@@ -1261,12 +1279,12 @@ class _AiPageState extends State<AiPage> {
                               return AppNeumoSurface(
                                 circle: true,
                                 soft: true,
-                                width: 38,
-                                height: 38,
+                                width: 42,
+                                height: 42,
                                 padding: EdgeInsets.zero,
                                 child: Icon(
-                                  Design.icons.arrowUp,
-                                  size: 16,
+                                  Design.icons.send,
+                                  size: 18,
                                   color: colors.textMuted,
                                 ),
                               );
@@ -1278,16 +1296,16 @@ class _AiPageState extends State<AiPage> {
                                 controller.handleSend();
                               },
                               child: Container(
-                                height: 38,
-                                width: 38,
+                                height: 42,
+                                width: 42,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: colors.neumoPrimaryGradient(),
                                   boxShadow: colors.neumoPrimaryShadowSoft,
                                 ),
                                 child: Icon(
-                                  Design.icons.arrowUp,
-                                  size: 17,
+                                  Design.icons.send,
+                                  size: 18,
                                   color: colors.onPrimary,
                                 ),
                               ),
@@ -3099,11 +3117,13 @@ class _AskAttachSheet extends StatelessWidget {
 class _SlashPresetPalette extends StatefulWidget {
   const _SlashPresetPalette({
     required this.presets,
+    required this.selectedCommands,
     required this.onSelect,
     required this.onClose,
   });
 
   final List<AiPresetModel> presets;
+  final Set<String> selectedCommands;
   final ValueChanged<AiPresetModel> onSelect;
   final VoidCallback onClose;
 
@@ -3189,6 +3209,9 @@ class _SlashPresetPaletteState extends State<_SlashPresetPalette> {
                       ? preset.key
                       : preset.command;
                   final isExpanded = _expanded.contains(rowKey);
+                  final isSelected = widget.selectedCommands.contains(
+                    preset.command,
+                  );
 
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -3199,12 +3222,16 @@ class _SlashPresetPaletteState extends State<_SlashPresetPalette> {
                     child: Container(
                       padding: EdgeInsets.all(Design.spacing.md),
                       decoration: BoxDecoration(
-                        color: colors.surface.withValues(alpha: 0.45),
+                        color: isSelected
+                            ? colors.neumoTinted.withValues(alpha: 0.45)
+                            : colors.surface.withValues(alpha: 0.45),
                         borderRadius: BorderRadius.circular(
                           Design.spacing.radiusMedium,
                         ),
                         border: Border.all(
-                          color: colors.border.withValues(alpha: 0.25),
+                          color: isSelected
+                              ? colors.primary.withValues(alpha: 0.5)
+                              : colors.border.withValues(alpha: 0.25),
                         ),
                       ),
                       child: Column(
@@ -3435,11 +3462,13 @@ class _ComposerChip extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onRemove,
+    this.accent = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onRemove;
+  final bool accent;
 
   @override
   Widget build(BuildContext context) {
@@ -3453,9 +3482,13 @@ class _ComposerChip extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 210),
         padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
         decoration: BoxDecoration(
-          color: colors.primary.withValues(alpha: 0.10),
+          color: accent
+              ? colors.neumoTinted
+              : colors.primary.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
+          border: Border.all(
+            color: colors.primary.withValues(alpha: accent ? 0.4 : 0.25),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -3469,8 +3502,8 @@ class _ComposerChip extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: context.typo.caption.copyWith(
                   fontSize: 12,
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w600,
+                  color: accent ? colors.primary : colors.textPrimary,
+                  fontWeight: accent ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
             ),

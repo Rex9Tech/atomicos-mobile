@@ -241,7 +241,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
     Get.bottomSheet<void>(
       AppBottomSheet(
-        maxHeightFraction: 0.6,
+        maxHeightFraction: 0.65,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,9 +252,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            SizedBox(height: Design.spacing.lg),
+            SizedBox(height: Design.spacing.sm),
             Flexible(
               child: AppScrollView(
+                padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
                 child: Obx(
                   () => Column(
                     mainAxisSize: MainAxisSize.min,
@@ -363,47 +364,52 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     final processing = controller.isAiProcessing;
     final summaryPending = controller.isSummaryPending;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            Design.spacing.screenPadding,
-            Design.spacing.lg,
-            Design.spacing.screenPadding,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildMeta(context, atom),
-              if (hasAudio) ...[
-                SizedBox(height: Design.spacing.lg),
-                _buildPlayerCard(context),
+    return Obx(() {
+      final editingNote = controller.isEditingNote.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              Design.spacing.screenPadding,
+              Design.spacing.lg,
+              Design.spacing.screenPadding,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!editingNote) ...[
+                  _buildMeta(context, atom),
+                  if (hasAudio) ...[
+                    SizedBox(height: Design.spacing.lg),
+                    _buildPlayerCard(context),
+                  ],
+                  if (failed) ...[
+                    SizedBox(height: Design.spacing.lg),
+                    _buildFailedCard(context),
+                  ] else if (processing) ...[
+                    SizedBox(height: Design.spacing.lg),
+                    _buildProcessingCard(context),
+                  ] else if (summaryPending) ...[
+                    SizedBox(height: Design.spacing.lg),
+                    _buildSummaryPendingCard(context),
+                  ],
+                  SizedBox(height: Design.spacing.lg),
+                ],
+                _buildTabs(context, atom),
               ],
-              if (failed) ...[
-                SizedBox(height: Design.spacing.lg),
-                _buildFailedCard(context),
-              ] else if (processing) ...[
-                SizedBox(height: Design.spacing.lg),
-                _buildProcessingCard(context),
-              ] else if (summaryPending) ...[
-                SizedBox(height: Design.spacing.lg),
-                _buildSummaryPendingCard(context),
-              ],
-              SizedBox(height: Design.spacing.lg),
-              _buildTabs(context, atom),
-            ],
+            ),
           ),
-        ),
-        SizedBox(height: Design.spacing.md),
-        Expanded(
-          // Full-width viewport: each tab's scroll view carries its own
-          // horizontal padding so neumorphic side shadows are never clipped.
-          child: _buildTabBody(context, atom),
-        ),
-      ],
-    );
+          SizedBox(height: Design.spacing.md),
+          Expanded(
+            // Full-width viewport: each tab's scroll view carries its own
+            // horizontal padding so neumorphic side shadows are never clipped.
+            child: _buildTabBody(context, atom),
+          ),
+        ],
+      );
+    });
   }
 
   /// Shown while summary/transcript are still being generated - keeps the
@@ -1564,8 +1570,8 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
       lastDate: DateTime(2100),
     );
     if (pickedDate == null || !context.mounted) return;
-    final pickedTime = await showTimePicker(
-      context: context,
+    final pickedTime = await showAppTimePicker(
+      context,
       initialTime: TimeOfDay.fromDateTime(current),
     );
     if (pickedTime == null) return;
@@ -2464,44 +2470,59 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
         children: [
           SizedBox(
             height: 44,
-            child: ShadowSafeScrollClip(
-              scrollDirection: Axis.horizontal,
-              child: ListView.separated(
-                clipBehavior: Clip.none,
+            child: Obx(() {
+              final selectedSlash =
+                  controller.selectedInlineSlashCommands.toSet();
+              return ShadowSafeScrollClip(
                 scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(
-                  horizontal: Design.spacing.screenPadding,
-                  vertical: 5,
-                ),
-                itemCount: chips.length,
-                separatorBuilder: (_, _) => SizedBox(width: Design.spacing.sm),
-                itemBuilder: (context, index) {
-                  final (label, prompt) = chips[index];
-                  final isSlash = label.startsWith('/');
-                  return AppNeumoPressable(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      controller.appendInlineAskSuggestion(prompt);
-                    },
-                    soft: true,
-                    height: 34,
-                    radius: 999,
-                    color: isSlash ? colors.neumoTinted : null,
-                    padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(
-                        label,
-                        style: context.typo.caption.copyWith(
-                          color: isSlash ? colors.primary : colors.textPrimary,
-                          fontWeight: isSlash ? FontWeight.w700 : FontWeight.w600,
+                child: ListView.separated(
+                  clipBehavior: Clip.none,
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.screenPadding,
+                    vertical: 5,
+                  ),
+                  itemCount: chips.length,
+                  separatorBuilder: (_, _) =>
+                      SizedBox(width: Design.spacing.sm),
+                  itemBuilder: (context, index) {
+                    final (label, prompt) = chips[index];
+                    final isSlash = label.startsWith('/');
+                    final isSelected =
+                        isSlash && selectedSlash.contains(label);
+                    return AppNeumoPressable(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        controller.appendInlineAskSuggestion(prompt);
+                      },
+                      soft: true,
+                      height: 34,
+                      radius: 999,
+                      color: isSelected
+                          ? colors.primary.withValues(alpha: 0.22)
+                          : (isSlash ? colors.neumoTinted : null),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.md,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          label,
+                          style: context.typo.caption.copyWith(
+                            color: isSlash
+                                ? colors.primary
+                                : colors.textPrimary,
+                            fontWeight: isSlash || isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ),
+                    );
+                  },
+                ),
+              );
+            }),
           ),
           SizedBox(height: Design.spacing.sm),
           Padding(
@@ -2509,7 +2530,11 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               horizontal: Design.spacing.screenPadding,
             ),
             child: Obx(() {
-              final ready = controller.inlineAskDraft.value.trim().isNotEmpty;
+              final selectedSlash = controller.selectedInlineSlashCommands;
+              final draftEmpty = controller.inlineAskDraft.value.isEmpty;
+              final ready =
+                  controller.inlineAskDraft.value.trim().isNotEmpty ||
+                  selectedSlash.isNotEmpty;
               return Container(
                 decoration: BoxDecoration(
                   color: colors.neumo,
@@ -2521,80 +2546,165 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                   ),
                   boxShadow: colors.neumoShadow,
                 ),
-                padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: TextField(
-                          controller: controller.inlineAskController,
-                          onChanged: controller.updateInlineAskDraft,
-                          onSubmitted: (_) {
-                            if (ready) controller.submitInlineAsk();
-                          },
-                          onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                          textCapitalization: TextCapitalization.sentences,
-                          cursorColor: colors.primary,
-                          minLines: 1,
-                          maxLines: 3,
-                          style: context.typo.bodyMedium.copyWith(
-                            color: colors.textPrimary,
-                            height: 1.4,
-                          ),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            isCollapsed: true,
-                            filled: true,
-                            fillColor: Colors.transparent,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            hintText: AppLocales.ai.askAboutAtomHint.tr,
-                            hintStyle: context.typo.bodyMedium.copyWith(
-                              color: colors.textMuted,
-                              height: 1.4,
+                    if (selectedSlash.isNotEmpty)
+                      AppScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < selectedSlash.length; i++) ...[
+                              if (i > 0) SizedBox(width: Design.spacing.xs),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  controller.removeInlineSlashCommand(
+                                    selectedSlash[i],
+                                  );
+                                },
+                                child: Container(
+                                  height: 28,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    10,
+                                    4,
+                                    8,
+                                    4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.neumoTinted,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: colors.primary.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        selectedSlash[i],
+                                        style: context.typo.caption.copyWith(
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        Design.icons.close,
+                                        size: 13,
+                                        color: colors.primary,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 42),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Stack(
+                                  alignment: Alignment.centerLeft,
+                                  children: [
+                                    if (draftEmpty)
+                                      IgnorePointer(
+                                        child: Text(
+                                          AppLocales.ai.askAboutAtomHint.tr,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.typo.bodyMedium
+                                              .copyWith(
+                                                color: colors.textMuted,
+                                                height: 1.4,
+                                              ),
+                                        ),
+                                      ),
+                                    TextField(
+                                      controller:
+                                          controller.inlineAskController,
+                                      focusNode: controller.inlineAskFocusNode,
+                                      onChanged: controller.updateInlineAskDraft,
+                                      onSubmitted: (_) {
+                                        if (ready) controller.submitInlineAsk();
+                                      },
+                                      onTapOutside: (_) =>
+                                          FocusScope.of(context).unfocus(),
+                                      textCapitalization:
+                                          TextCapitalization.sentences,
+                                      cursorColor: colors.primary,
+                                      minLines: 1,
+                                      maxLines: 3,
+                                      style: context.typo.bodyMedium.copyWith(
+                                        color: colors.textPrimary,
+                                        height: 1.4,
+                                      ),
+                                      decoration: const InputDecoration(
+                                        isDense: true,
+                                        isCollapsed: true,
+                                        filled: true,
+                                        fillColor: Colors.transparent,
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          if (!ready)
+                            AppNeumoSurface(
+                              circle: true,
+                              soft: true,
+                              width: 42,
+                              height: 42,
+                              padding: EdgeInsets.zero,
+                              child: Icon(
+                                Design.icons.send,
+                                size: 18,
+                                color: colors.textMuted,
+                              ),
+                            )
+                          else
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                controller.submitInlineAsk();
+                              },
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: colors.neumoPrimaryGradient(),
+                                  boxShadow: colors.neumoPrimaryShadowSoft,
+                                ),
+                                child: Icon(
+                                  Design.icons.send,
+                                  size: 18,
+                                  color: colors.onPrimary,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    if (!ready)
-                      AppNeumoSurface(
-                        circle: true,
-                        soft: true,
-                        width: 44,
-                        height: 44,
-                        padding: EdgeInsets.zero,
-                        child: Icon(
-                          Design.icons.arrowUp,
-                          size: 18,
-                          color: colors.textMuted,
-                        ),
-                      )
-                    else
-                      GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          controller.submitInlineAsk();
-                        },
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: colors.neumoPrimaryGradient(),
-                            boxShadow: colors.neumoPrimaryShadowSoft,
-                          ),
-                          child: Icon(
-                            Design.icons.arrowUp,
-                            size: 18,
-                            color: colors.onPrimary,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               );
@@ -3126,6 +3236,7 @@ class _SheetAction extends StatelessWidget {
         HapticFeedback.selectionClick();
         onTap();
       },
+      soft: true,
       height: 54,
       radius: Design.spacing.radiusLarge,
       padding: EdgeInsets.symmetric(
@@ -3230,23 +3341,32 @@ class _FollowUpDraftSheetState extends State<_FollowUpDraftSheet> {
               footer: AppButton(text: AppLocales.atom.retry.tr, onPressed: _load),
             )
           else ...[
-            AppInputField(
-              label: AppLocales.atom.followUpSubject.tr,
-              hint: AppLocales.atom.followUpSubject.tr,
-              controller: _subjectController,
-              textCapitalization: TextCapitalization.sentences,
-            ),
-            SizedBox(height: Design.spacing.md),
             Flexible(
               child: AppScrollView(
                 physics: const ClampingScrollPhysics(),
-                child: AppInputField(
-                  label: AppLocales.atom.followUpBody.tr,
-                  hint: AppLocales.atom.followUpBody.tr,
-                  controller: _bodyController,
-                  minLines: 5,
-                  maxLines: 12,
-                  textCapitalization: TextCapitalization.sentences,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppInputField(
+                      label: AppLocales.atom.followUpSubject.tr,
+                      hint: AppLocales.atom.followUpSubject.tr,
+                      controller: _subjectController,
+                      textCapitalization: TextCapitalization.sentences,
+                    ),
+                    SizedBox(height: Design.spacing.md),
+                    AppInputField(
+                      label: AppLocales.atom.followUpBody.tr,
+                      hint: AppLocales.atom.followUpBody.tr,
+                      controller: _bodyController,
+                      minLines: 4,
+                      maxLines: 10,
+                      textCapitalization: TextCapitalization.sentences,
+                    ),
+                  ],
                 ),
               ),
             ),

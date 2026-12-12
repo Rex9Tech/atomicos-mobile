@@ -75,6 +75,7 @@ void main() {
     final violations = <String>[];
     final scsvPattern = RegExp(r'\bSingleChildScrollView\s*\(');
     final rawSwitchPattern = RegExp(r'\b(?:CupertinoSwitch|Switch)\s*\(');
+    final rawTimePickerPattern = RegExp(r'\bshowTimePicker\s*\(');
     final listViewPattern = RegExp(r'\bListView(?:\.(?:separated|builder))?\s*\(');
     final clipNoneArg = RegExp(r'^\s*clipBehavior\s*:\s*Clip\.none\b');
     final shadowSafeWrap = RegExp(r'ShadowSafeScrollClip\s*\([^)]*child\s*:\s*$');
@@ -103,6 +104,13 @@ void main() {
         final line = '\n'.allMatches(content.substring(0, match.start)).length + 1;
         violations.add(
           '$rel:$line uses raw Switch/CupertinoSwitch (use AppToggle instead)',
+        );
+      }
+
+      for (final match in rawTimePickerPattern.allMatches(content)) {
+        final line = '\n'.allMatches(content.substring(0, match.start)).length + 1;
+        violations.add(
+          '$rel:$line uses raw showTimePicker (use showAppTimePicker instead)',
         );
       }
 
