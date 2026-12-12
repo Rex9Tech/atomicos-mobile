@@ -49,6 +49,8 @@ class _CategoryLocales {
   final none = 'category.none';
   final selectTitle = 'category.selectTitle';
   final updated = 'category.updated';
+  final rename = 'category.rename';
+  final renameHint = 'category.renameHint';
 }
 
 class _MoleculeLocales {
@@ -303,6 +305,8 @@ class _CommonLocales {
   final noInternet = 'common.no_internet';
   final offlineFeatureAlert = 'common.offline_feature_alert';
   final noFilePath = 'common.no_file_path';
+  final vpnHint = 'common.vpn_hint';
+  final startingUp = 'common.starting_up';
 }
 
 class _SettingLocales {
@@ -420,6 +424,7 @@ class _AiLocales {
   final title = 'ai.title';
   final rooms = 'ai.rooms';
   final newChat = 'ai.new_chat';
+  final newChatInSpace = 'ai.new_chat_in_space';
   final defaultGreeting = 'ai.default_greeting';
   final messagesCount = 'ai.messages_count';
   final listen = 'ai.listen';
@@ -682,6 +687,11 @@ class _AtomLocales {
   final renameAllTurns = 'atom.renameAllTurns';
   final speakerRenamed = 'atom.speakerRenamed';
   final meLabel = 'atom.meLabel';
+  final thatsMe = 'atom.thatsMe';
+  final emailOptional = 'atom.emailOptional';
+  final emailOptionalHint = 'atom.emailOptionalHint';
+  final voiceMatched = 'atom.voiceMatched';
+  final atomicUserBadge = 'atom.atomicUserBadge';
   final searchTranscript = 'atom.searchTranscript';
   final inPlanner = 'atom.inPlanner';
   final addFilesHint = 'atom.addFilesHint';

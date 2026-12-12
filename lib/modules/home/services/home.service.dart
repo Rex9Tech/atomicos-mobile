@@ -173,6 +173,38 @@ class HomeService extends GetxService {
     });
   }
 
+  /// POST /v1/atoms/:id/speakers/assign - relabels speaker, binds owner or
+  /// contact identity, and learns voice profile from the recording audio.
+  Future<ApiResponse<AtomModel>> assignSpeaker({
+    required String atomId,
+    required String oldSpeaker,
+    required String newSpeaker,
+    bool isOwner = false,
+    String? email,
+    String? contactId,
+    int? segmentIndex,
+    bool applyToAll = true,
+  }) async {
+    final cleanEmail = email?.trim();
+    final cleanContactId = contactId?.trim();
+    final body = <String, dynamic>{
+      AtomKeys.oldSpeaker: oldSpeaker,
+      AtomKeys.newSpeaker: newSpeaker,
+      AtomKeys.isOwner: isOwner,
+      AtomKeys.applyToAll: applyToAll,
+      if (cleanEmail != null && cleanEmail.isNotEmpty) AtomKeys.email: cleanEmail,
+      if (cleanContactId != null && cleanContactId.isNotEmpty)
+        AtomKeys.contactId: cleanContactId,
+      AtomKeys.segmentIndex: ?segmentIndex,
+    };
+    final response = await _api.post(
+      ServerRoutes.atomAssignSpeaker(atomId),
+      body,
+      showLoading: false,
+    );
+    return _parseAtomResponse(response);
+  }
+
   /// PUT /v1/atoms/:id - sets (or clears, with a null [categoryId]) this
   /// atom's category. Explicit null is sent so the server sees the change.
   Future<ApiResponse<AtomModel>> setCategory({

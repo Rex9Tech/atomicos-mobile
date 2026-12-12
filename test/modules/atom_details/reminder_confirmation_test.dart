@@ -107,4 +107,66 @@ void main() {
       '2026-12-09T10:00:00.000Z',
     );
   });
+
+  test('AtomModel filters Adjective+Animal placeholders and parses contact voice/linked flags', () {
+    expect(AtomModel.isPlaceholderSpeaker('Blazing Fox'), isTrue);
+    expect(AtomModel.isPlaceholderSpeaker('Swift Falcon 2'), isTrue);
+    expect(AtomModel.isPlaceholderSpeaker('Speaker 1'), isTrue);
+    expect(AtomModel.isPlaceholderSpeaker('Kyaw Kyaw'), isFalse);
+
+    final model = AtomModel.fromJson(const {
+      'id': 'atom-3',
+      'title': 'Planning',
+      'contacts': [
+        {
+          'id': 'ac-1',
+          'contact_id': 'c-1',
+          'display_name': 'Htet Aung',
+          'email': 'htet@example.com',
+          'linked': true,
+          'has_voice_profile': true,
+        },
+      ],
+      'transcript_segments': [
+        {'speaker': 'Blazing Fox', 'text': 'Hi'},
+        {'speaker': 'Su Su', 'text': 'Hello'},
+      ],
+    });
+
+    expect(model.contacts.first.isLinked, isTrue);
+    expect(model.contacts.first.hasVoiceProfile, isTrue);
+    expect(model.peopleNames, ['Htet Aung']);
+  });
+
+  test('AtomDetailsController.renameSpeaker calls assignSpeaker with owner/email flags', () async {
+    final controller = AtomDetailsController();
+    controller.atomId.value = 'atom-4';
+    controller.atom.value = AtomModel.fromJson(const {
+      'id': 'atom-4',
+      'title': 'Call',
+      'transcript_segments': [
+        {'speaker': 'Blazing Fox', 'text': 'Let us start.'},
+      ],
+    });
+
+    final ok = await controller.renameSpeaker(
+      oldSpeaker: 'Blazing Fox',
+      newSpeaker: 'Harris',
+      isOwner: true,
+    );
+    expect(ok, isTrue);
+    expect(home.speakerAssignCalls.length, 1);
+    expect(home.speakerAssignCalls.first[AtomKeys.isOwner], isTrue);
+    expect(home.speakerAssignCalls.first[AtomKeys.newSpeaker], 'Harris');
+
+    final okContact = await controller.renameSpeaker(
+      oldSpeaker: 'Burning Tiger',
+      newSpeaker: 'Min Min',
+      isOwner: false,
+      email: 'min@example.com',
+    );
+    expect(okContact, isTrue);
+    expect(home.speakerAssignCalls.last[AtomKeys.isOwner], isFalse);
+    expect(home.speakerAssignCalls.last[AtomKeys.email], 'min@example.com');
+  });
 }

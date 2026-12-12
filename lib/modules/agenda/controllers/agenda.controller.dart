@@ -1,4 +1,6 @@
 // lib/modules/agenda/controllers/agenda.controller.dart
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
@@ -7,6 +9,8 @@ import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
 import 'package:atomicos_mobile/modules/setting/setting.dart';
+import '../../auth/auth.dart';
+import '../../home/controllers/home.controller.dart';
 import '../../home/data/models/models.dart';
 import '../../home/services/home.service.dart';
 import '../../home/widgets/meetings_block.dart';
@@ -19,6 +23,8 @@ class PersonMeetingsGroup {
     this.email,
     this.avatarUrl,
     this.lastMetAt,
+    this.isAtomicUser = false,
+    this.hasVoiceProfile = false,
   });
 
   final String name;
@@ -27,6 +33,8 @@ class PersonMeetingsGroup {
   final String? email;
   final String? avatarUrl;
   final DateTime? lastMetAt;
+  final bool isAtomicUser;
+  final bool hasVoiceProfile;
 }
 
 /// Full meetings & knowledge agenda: Calendar Timeline | People | Reminders.
@@ -168,12 +176,31 @@ class AgendaController extends GetxController {
     final displayNames = <String, String>{};
     final emails = <String, String>{};
     final avatars = <String, String>{};
+    final linkedFlags = <String, bool>{};
+    final voiceFlags = <String, bool>{};
+
+    final owner = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>().currentUser.value
+        : null;
+    final ownerEmail = owner?.email.trim().toLowerCase() ?? '';
+    final ownerName = owner?.name?.trim().toLowerCase() ?? '';
+
+    bool isOwnerIdentity({String? email, String? name}) {
+      final cleanEmail = (email ?? '').trim().toLowerCase();
+      if (ownerEmail.isNotEmpty && cleanEmail == ownerEmail) return true;
+      final cleanName = (name ?? '').trim().toLowerCase();
+      if (ownerName.isNotEmpty && cleanName == ownerName) return true;
+      return false;
+    }
 
     for (final atom in previous) {
       if (atom.contacts.isNotEmpty) {
         for (final contact in atom.contacts) {
           final key = contact.identityKey;
           if (key.isEmpty) continue;
+          if (isOwnerIdentity(email: contact.email, name: contact.displayName)) {
+            continue;
+          }
           displayNames.putIfAbsent(key, () => contact.displayName);
           if (contact.email.isNotEmpty) {
             emails.putIfAbsent(key, () => contact.email);
@@ -182,6 +209,9 @@ class AgendaController extends GetxController {
           if (avatar != null && avatar.isNotEmpty) {
             avatars.putIfAbsent(key, () => avatar);
           }
+          if (contact.isLinked) linkedFlags[key] = true;
+          if (contact.hasVoiceProfile) voiceFlags[key] = true;
+
           final bucket = byKey.putIfAbsent(key, () => <AtomModel>[]);
           if (!bucket.any((existing) => existing.id == atom.id)) {
             bucket.add(atom);
@@ -191,6 +221,8 @@ class AgendaController extends GetxController {
       }
 
       for (final rawName in atom.peopleNames) {
+        if (AtomModel.isPlaceholderSpeaker(rawName)) continue;
+        if (isOwnerIdentity(name: rawName)) continue;
         final key = rawName.toLowerCase();
         displayNames.putIfAbsent(key, () => rawName);
         final bucket = byKey.putIfAbsent(key, () => <AtomModel>[]);
@@ -219,6 +251,8 @@ class AgendaController extends GetxController {
           email: emails[key],
           avatarUrl: avatars[key],
           lastMetAt: latest,
+          isAtomicUser: linkedFlags[key] == true,
+          hasVoiceProfile: voiceFlags[key] == true,
         ),
       );
     });
@@ -273,7 +307,9 @@ class AgendaController extends GetxController {
   Future<void> loadReminders() async {
     isLoadingReminders.value = true;
     try {
-      final result = await _home.getReminders(status: 'confirmed');
+      final result = await _home.getReminders(
+        status: AtomReminderStatuses.confirmed,
+      );
       if (result.success && result.data != null) {
         reminders.assignAll(result.data!);
       }
@@ -309,7 +345,11 @@ class AgendaController extends GetxController {
         reminderId: reminderId,
         completed: completed,
       );
-      if (!result.success) {
+      if (result.success) {
+        if (result.data != null) {
+          await _syncCalendarAfterReminderMutation(result.data!);
+        }
+      } else {
         reminders[idx] = previousItem;
         AppSnackbar.error(
           result.message.isNotEmpty
@@ -358,6 +398,9 @@ class AgendaController extends GetxController {
             AtomKeys.dueAt: ?dueUtc,
           };
         }
+        if (result.data != null) {
+          await _syncCalendarAfterReminderMutation(result.data!);
+        }
         AppSnackbar.success(AppLocales.atom.remindersConfirmed.tr);
         return true;
       }
@@ -388,6 +431,16 @@ class AgendaController extends GetxController {
               r[AtomKeys.atomId]?.toString() == atomId &&
               r[ApiKeys.id]?.toString() == reminderId,
         );
+        if (Get.isRegistered<DeviceCalendarService>()) {
+          await Get.find<DeviceCalendarService>().removeReminderEvent(
+            atomId,
+            reminderId,
+          );
+        }
+        if (result.data != null) {
+          syncAtomLocal(result.data!);
+        }
+        _notifyExternalSchedules();
         AppSnackbar.success(AppLocales.atom.remindersDismissed.tr);
       } else {
         AppSnackbar.error(
@@ -451,6 +504,57 @@ class AgendaController extends GetxController {
       );
     } catch (error) {
       debugPrint('📅 [AgendaController] upcoming error: $error');
+    }
+  }
+
+  /// Syncs an updated atom into Agenda's in-memory meeting and reminder lists.
+  void syncAtomLocal(AtomModel updated) {
+    final prevIdx = previous.indexWhere((a) => a.id == updated.id);
+    if (prevIdx >= 0) {
+      previous[prevIdx] = updated;
+    }
+
+    if (!updated.metadata.containsKey(AtomKeys.reminders)) return;
+
+    final remaining = reminders
+        .where((r) => r[AtomKeys.atomId]?.toString() != updated.id)
+        .toList();
+    for (final item in updated.confirmedReminders) {
+      remaining.add({
+        ...item,
+        AtomKeys.atomId: updated.id,
+        AtomKeys.atomTitle: updated.title,
+      });
+    }
+    reminders.assignAll(remaining);
+  }
+
+  /// Removes a deleted atom's meetings and reminders from Agenda in-place.
+  void removeAtomLocal(String atomId) {
+    previous.removeWhere((a) => a.id == atomId);
+    reminders.removeWhere((r) => r[AtomKeys.atomId]?.toString() == atomId);
+  }
+
+  Future<void> _syncCalendarAfterReminderMutation(AtomModel updated) async {
+    syncAtomLocal(updated);
+    if (Get.isRegistered<DeviceCalendarService>()) {
+      final device = Get.find<DeviceCalendarService>();
+      if (device.isSupported && await device.isConnected()) {
+        await device.syncRemindersForAtom(
+          atomId: updated.id,
+          atomTitle: updated.title,
+          reminders: updated.reminders,
+          description: AppLocales.calendar.nextMeetingEventDescription.tr,
+        );
+      }
+    }
+    _notifyExternalSchedules();
+  }
+
+  void _notifyExternalSchedules() {
+    unawaited(_loadUpcoming());
+    if (Get.isRegistered<HomeController>()) {
+      unawaited(Get.find<HomeController>().refreshUpcomingMeetings());
     }
   }
 }

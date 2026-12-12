@@ -3,8 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/controllers/socket.controller.dart';
+import 'package:atomicos_mobile/modules/ai/ai.dart';
+import 'package:atomicos_mobile/modules/atom_details/atom_details.dart';
 import 'package:atomicos_mobile/modules/auth/auth.dart';
+import 'package:atomicos_mobile/modules/home/home.dart';
 import 'package:atomicos_mobile/modules/notification/notification.dart';
+import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 import '../mocks/test_services.dart';
 
@@ -156,6 +160,87 @@ void main() {
 
     test('cancels subscription on close', () {
       expect(() => socketController.onClose(), returnsNormally);
+    });
+
+    test('suppresses background compression and active-room AI response toasts',
+        () {
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(type: SocketKeys.notification, message: 'Compressing'),
+          EWsEventType.assetCompressing,
+        ),
+        isTrue,
+      );
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(type: SocketKeys.notification, message: 'Compressed'),
+          EWsEventType.assetCompressed,
+        ),
+        isTrue,
+      );
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(
+            type: SocketKeys.notification,
+            message: 'Compression failed',
+          ),
+          EWsEventType.assetCompressionFailed,
+        ),
+        isFalse,
+      );
+
+      Get.put<AiService>(FakeAiService());
+      Get.put<PermissionService>(FakePermissionService());
+      Get.put<RecordingService>(FakeRecordingService());
+      Get.put<HomeService>(FakeHomeService());
+      Get.put<CategoryService>(FakeCategoryService());
+      final ai = Get.put(AiController());
+      ai.currentRoomId.value = 'room-1';
+      AiController.active = ai;
+      Get.routing.current = AppRoutes.ai;
+
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(
+            type: SocketKeys.notification,
+            message: 'Ready',
+            data: {AiKeys.roomId: 'room-1'},
+          ),
+          EWsEventType.aiResponseReady,
+        ),
+        isTrue,
+      );
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(
+            type: SocketKeys.notification,
+            message: 'Ready',
+            data: {AiKeys.roomId: 'room-other'},
+          ),
+          EWsEventType.aiResponseReady,
+        ),
+        isFalse,
+      );
+
+      Get.put<MediaService>(FakeMediaService());
+      final details = Get.put(AtomDetailsController());
+      details.atomId.value = 'atom-42';
+      AtomDetailsController.active = details;
+      Get.routing.current = AppRoutes.atomDetail;
+
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(
+            type: SocketKeys.notification,
+            message: 'Updated',
+            data: {AtomKeys.atomId: 'atom-42'},
+          ),
+          EWsEventType.atomUpdated,
+        ),
+        isTrue,
+      );
+      AiController.active = null;
+      AtomDetailsController.active = null;
     });
   });
 }

@@ -183,6 +183,39 @@ class CategoryService extends GetxService {
     return parsed;
   }
 
+  /// PUT /v1/categories/:id - renames an existing Space in-place (Law M10).
+  Future<ApiResponse<CategoryModel>> rename(String id, String name) async {
+    final response = await _api.put(
+      ServerRoutes.category(id),
+      {
+        CategoryKeys.category: {CategoryKeys.name: name},
+      },
+      showLoading: false,
+    );
+    final parsed = _api.parseResponse<CategoryModel>(response, (data) {
+      final record = data is Map && data[CategoryKeys.category] is Map
+          ? data[CategoryKeys.category]
+          : data;
+      return ApiHelper.parseRecord<CategoryModel>(
+            record,
+            CategoryModel.fromJson,
+          ) ??
+          CategoryModel(id: id, name: name);
+    });
+    if (parsed.success && parsed.data != null) {
+      final index = categories.indexWhere((c) => c.id == id);
+      if (index != -1) {
+        final existing = categories[index];
+        categories[index] = existing.copyWith(
+          name: parsed.data!.name.isNotEmpty ? parsed.data!.name : name,
+          slug: parsed.data!.slug.isNotEmpty ? parsed.data!.slug : existing.slug,
+        );
+        _cache?.cacheCategories(categories.toList(growable: false));
+      }
+    }
+    return parsed;
+  }
+
   /// DELETE /v1/categories/:id (soft discard server-side).
   Future<ApiResponse<CategoryModel>> delete(String id) async {
     final response = await _api.delete(

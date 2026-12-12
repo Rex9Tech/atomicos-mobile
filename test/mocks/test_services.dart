@@ -1276,6 +1276,43 @@ class FakeHomeService extends GetxService implements HomeService {
     );
   }
 
+  final List<Map<String, dynamic>> speakerAssignCalls = [];
+
+  @override
+  Future<ApiResponse<AtomModel>> assignSpeaker({
+    required String atomId,
+    required String oldSpeaker,
+    required String newSpeaker,
+    bool isOwner = false,
+    String? email,
+    String? contactId,
+    int? segmentIndex,
+    bool applyToAll = true,
+  }) async {
+    speakerAssignCalls.add({
+      AtomKeys.atomId: atomId,
+      AtomKeys.oldSpeaker: oldSpeaker,
+      AtomKeys.newSpeaker: newSpeaker,
+      AtomKeys.isOwner: isOwner,
+      AtomKeys.email: ?email,
+      AtomKeys.contactId: ?contactId,
+      AtomKeys.segmentIndex: ?segmentIndex,
+      AtomKeys.applyToAll: applyToAll,
+    });
+    return ApiResponse.success(
+      message: 'Speaker assigned',
+      statusCode: 200,
+      data: AtomModel.fromJson({
+        ApiKeys.id: atomId,
+        AtomKeys.transcriptSegments: [
+          {'speaker': newSpeaker, 'text': 'Hello'},
+        ],
+        AtomKeys.createdAt: '2026-10-01T08:00:00Z',
+        AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
+      }),
+    );
+  }
+
   /// Every atom id sent to [deleteAtom], in call order.
   final List<String> deletedAtomIds = [];
 

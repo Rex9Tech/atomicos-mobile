@@ -159,4 +159,37 @@ void main() {
     expect(controller.contextAtom.value, isNull);
     expect(controller.contextMolecule.value?.id, 'cat-2');
   });
+
+  test('createNewRoom in a Space requests a separate thread via create_new',
+      () async {
+    controller.contextMolecule.value =
+        const CategoryModel(id: 'cat-1', name: 'Product');
+    controller.currentMoleculeName.value = 'Product';
+    fakeAi.createRoomResponse = ApiResponse.success(
+      message: 'ok',
+      statusCode: 201,
+      data: AiRoomModel.fromJson({
+        'id': 'room-cat-new',
+        'title': 'Product',
+        'message_count': 0,
+        'created_at': '2026-10-06T00:00:00Z',
+        'updated_at': '2026-10-06T00:00:00Z',
+        'processing': false,
+        'category_id': 'cat-1',
+        'category_name': 'Product',
+        'topic_key': 'contact:harris@example.com',
+      }),
+    );
+
+    await controller.createNewRoom();
+
+    expect(fakeAi.lastCreateRoomRequest?.categoryId, 'cat-1');
+    expect(fakeAi.lastCreateRoomRequest?.createNew, isTrue);
+    expect(controller.currentRoomId.value, 'room-cat-new');
+    expect(fakeAi.lastCreateRoomRequest?.toJson()['create_new'], isTrue);
+    final renamed = controller.rooms.first.copyWith(title: 'Renamed Thread');
+    expect(renamed.categoryId, 'cat-1');
+    expect(renamed.categoryName, 'Product');
+    expect(renamed.topicKey, 'contact:harris@example.com');
+  });
 }

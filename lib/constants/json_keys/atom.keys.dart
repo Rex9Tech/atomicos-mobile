@@ -46,6 +46,14 @@ class AtomKeys {
   static const avatarUrl = 'avatar_url';
   static const rsvpStatus = 'rsvp_status';
   static const speakerLabel = 'speaker_label';
+  static const linked = 'linked';
+  static const hasVoiceProfile = 'has_voice_profile';
+  static const oldSpeaker = 'old_speaker';
+  static const newSpeaker = 'new_speaker';
+  static const isOwner = 'is_owner';
+  static const segmentIndex = 'segment_index';
+  static const applyToAll = 'apply_to_all';
+  static const kind = 'kind';
   static const isCurrentUser = 'is_current_user';
   static const startAt = 'start_at';
   static const reminderId = 'reminder_id';
@@ -97,4 +105,12 @@ class AtomReminderStatuses {
   static const proposed = 'proposed';
   static const confirmed = 'confirmed';
   static const dismissed = 'dismissed';
+}
+
+/// Canonical kinds for AI-extracted reminders.
+class AtomReminderKinds {
+  const AtomReminderKinds._();
+
+  static const meeting = 'meeting';
+  static const task = 'task';
 }

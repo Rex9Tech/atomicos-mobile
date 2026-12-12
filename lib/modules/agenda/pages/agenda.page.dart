@@ -607,13 +607,44 @@ class AgendaPage extends GetView<AgendaController> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    group.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.typo.bodyMedium.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          group.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.typo.bodyMedium
+                                              .copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                      if (group.isAtomicUser) ...[
+                                        const SizedBox(width: 5),
+                                        Tooltip(
+                                          message:
+                                              AppLocales.atom.atomicUserBadge.tr,
+                                          child: Icon(
+                                            Design.icons.checkCircle,
+                                            size: 14,
+                                            color: colors.primary,
+                                          ),
+                                        ),
+                                      ],
+                                      if (group.hasVoiceProfile) ...[
+                                        const SizedBox(width: 4),
+                                        Tooltip(
+                                          message:
+                                              AppLocales.atom.voiceMatched.tr,
+                                          child: Icon(
+                                            Design.icons.audioWave,
+                                            size: 14,
+                                            color: colors.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                   if (group.email != null &&
                                       group.email!.isNotEmpty) ...[
@@ -645,8 +676,16 @@ class AgendaPage extends GetView<AgendaController> {
                             AppNeumoPressable(
                               onTap: () {
                                 if (!requireOnline()) return;
+                                final contactKey =
+                                    (group.email ?? group.name)
+                                        .trim()
+                                        .toLowerCase();
                                 AppRoutes.toAi(
                                   mode: 'ask',
+                                  profileKey: 'one_on_one',
+                                  topicKey: 'contact:$contactKey',
+                                  contactName: group.name,
+                                  roomTitle: group.name,
                                   initialPrompt: AppLocales
                                       .ai
                                       .recapPersonPrompt

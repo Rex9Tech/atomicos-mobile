@@ -95,12 +95,27 @@ class PaymentController extends GetxController with PagyControllerMixin<ProductM
       case EWsEventType.subscriptionCreated:
       case EWsEventType.subscriptionUpdated:
       case EWsEventType.paymentIntentSucceeded:
-      case EWsEventType.paymentFailed:
-      case EWsEventType.paymentIntentPaymentFailed:
         // Pop the checkout screen (Stripe WebView or MMQR page) back to the
-        // payment page.
+        // payment page on completion.
         if (Get.currentRoute == AppRoutes.checkout ||
             Get.currentRoute == AppRoutes.mmpayCheckout) {
+          Get.until(
+            (route) =>
+                route.settings.name != AppRoutes.checkout &&
+                route.settings.name != AppRoutes.mmpayCheckout,
+          );
+        }
+        if (Get.isRegistered<AuthController>()) {
+          unawaited(Get.find<AuthController>().getCurrentUser());
+        }
+        await fetchData();
+        break;
+      case EWsEventType.paymentFailed:
+      case EWsEventType.paymentIntentPaymentFailed:
+        // Keep Stripe Hosted Checkout open so the user can read the decline
+        // reason and retry with another card without freezing; only close the
+        // one-shot MMQR sheet if open.
+        if (Get.currentRoute == AppRoutes.mmpayCheckout) {
           Get.back();
         }
         if (Get.isRegistered<AuthController>()) {

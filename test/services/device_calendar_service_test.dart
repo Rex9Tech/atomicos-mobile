@@ -522,4 +522,89 @@ void main() {
       expect(storage.getCalendarOwnerUserId(), isNull);
     });
   });
+
+  group('per-reminder calendar CRUD sync', () {
+    test('creates, updates in-place, and deletes reminder events on dismissal or atom removal', () async {
+      final futureDue = DateTime.now().add(const Duration(days: 2));
+      final updatedDue = futureDue.add(const Duration(hours: 3));
+
+      final res1 = await service.syncRemindersForAtom(
+        atomId: 'atom-r1',
+        atomTitle: 'Weekly Board',
+        reminders: [
+          {
+            'id': 'rem_1',
+            'title': 'Budget Follow-up',
+            'kind': 'meeting',
+            'status': 'confirmed',
+            'completed': false,
+            'due_at': futureDue.toUtc().toIso8601String(),
+          },
+          {
+            'id': 'rem_2',
+            'title': 'Send deck',
+            'kind': 'task',
+            'status': 'confirmed',
+            'completed': false,
+            'due_at': futureDue.toUtc().toIso8601String(),
+          },
+        ],
+      );
+
+      expect(res1, CalendarSyncResult.synced);
+      expect(service.reminderLinkFor('atom-r1', 'rem_1')?.eventId, 'evt-100');
+      expect(service.reminderLinkFor('atom-r1', 'rem_2'), isNull);
+
+      calls.clear();
+      await service.syncRemindersForAtom(
+        atomId: 'atom-r1',
+        atomTitle: 'Weekly Board',
+        reminders: [
+          {
+            'id': 'rem_1',
+            'title': 'Budget Follow-up v2',
+            'kind': 'meeting',
+            'status': 'confirmed',
+            'completed': false,
+            'due_at': updatedDue.toUtc().toIso8601String(),
+          },
+        ],
+      );
+
+      final updateCall = calls.lastWhere((c) => c.method == 'createOrUpdateEvent');
+      final updateArgs = Map<String, Object?>.from(updateCall.arguments as Map);
+      expect(updateArgs['eventId'], 'evt-100');
+      expect(updateArgs['title'], 'Budget Follow-up v2');
+
+      calls.clear();
+      await service.syncRemindersForAtom(
+        atomId: 'atom-r1',
+        atomTitle: 'Weekly Board',
+        reminders: [
+          {
+            'id': 'rem_1',
+            'title': 'Budget Follow-up v2',
+            'kind': 'meeting',
+            'status': 'dismissed',
+            'completed': false,
+            'due_at': updatedDue.toUtc().toIso8601String(),
+          },
+        ],
+      );
+
+      expect(calls.any((c) => c.method == 'deleteEvent'), isTrue);
+      expect(service.reminderLinkFor('atom-r1', 'rem_1'), isNull);
+
+      await service.syncReminderEvent(
+        atomId: 'atom-r1',
+        reminderId: 'rem_3',
+        title: 'Cleanup Check',
+        start: futureDue,
+      );
+      expect(service.reminderLinkFor('atom-r1', 'rem_3'), isNotNull);
+
+      await service.removeAllReminderEventsForAtom('atom-r1');
+      expect(service.reminderLinkFor('atom-r1', 'rem_3'), isNull);
+    });
+  });
 }

@@ -98,6 +98,7 @@ class ServerRoutes {
   static String atomAssets(String id) => api('/atoms/$id/assets');
   static String atomSpeakerSuggestions(String id) =>
       api('/atoms/$id/speaker-suggestions');
+  static String atomAssignSpeaker(String id) => api('/atoms/$id/speakers/assign');
   static String get atomRecap => api('/atoms/recap');
   static String get atomReminders => api('/atoms/reminders');
   static String get atomPrepBrief => api('/atoms/prep-brief');

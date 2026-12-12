@@ -116,8 +116,10 @@ class AiRoomModel {
   final String updatedAt;
   final bool processing;
 
-  /// The molecule this room belongs to - null for plain chats.
+  /// The Space this room belongs to - null for general chats.
   final String? categoryId;
+  final String? categoryName;
+  final String? topicKey;
 
   AiRoomModel({
     required this.id,
@@ -128,6 +130,8 @@ class AiRoomModel {
     required this.updatedAt,
     required this.processing,
     this.categoryId,
+    this.categoryName,
+    this.topicKey,
   });
 
   factory AiRoomModel.fromJson(Map<String, dynamic> json) {
@@ -142,6 +146,8 @@ class AiRoomModel {
       updatedAt: json[AiKeys.updatedAt]?.toString() ?? '',
       processing: json[AiKeys.processing] == true,
       categoryId: json[CategoryKeys.categoryId]?.toString(),
+      categoryName: json[CategoryKeys.categoryName]?.toString(),
+      topicKey: json[AiKeys.topicKey]?.toString(),
     );
   }
 
@@ -153,6 +159,9 @@ class AiRoomModel {
     String? createdAt,
     String? updatedAt,
     bool? processing,
+    String? categoryId,
+    String? categoryName,
+    String? topicKey,
   }) {
     return AiRoomModel(
       id: id ?? this.id,
@@ -162,6 +171,9 @@ class AiRoomModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       processing: processing ?? this.processing,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
+      topicKey: topicKey ?? this.topicKey,
     );
   }
 }

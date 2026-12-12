@@ -7,6 +7,7 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/modules/home/data/models/models.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../ai.dart';
 
@@ -2118,14 +2119,23 @@ class _AiPageState extends State<AiPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(AppLocales.ai.rooms.tr, style: context.typo.headline3),
-                AppButton(
-                  type: EButtonType.text,
-                  text: '+ ${AppLocales.ai.newChat.tr}',
-                  onPressed: () {
-                    Get.back();
-                    controller.createNewRoom();
-                  },
-                ),
+                Obx(() {
+                  final spaceName =
+                      controller.currentMoleculeName.value?.trim() ?? '';
+                  final label = spaceName.isNotEmpty
+                      ? AppLocales.ai.newChatInSpace.trParams({
+                          'name': spaceName,
+                        })
+                      : AppLocales.ai.newChat.tr;
+                  return AppButton(
+                    type: EButtonType.text,
+                    text: '+ $label',
+                    onPressed: () {
+                      Get.back();
+                      controller.createNewRoom();
+                    },
+                  );
+                }),
               ],
             ),
             SizedBox(height: Design.spacing.md),
@@ -2141,6 +2151,10 @@ class _AiPageState extends State<AiPage> {
                       final room = controller.rooms[index];
                       final isSelected =
                           controller.currentRoomId.value == room.id;
+                      final spaceLabel = _spaceLabelForRoom(room);
+                      final msgCountLabel = AppLocales.ai.messagesCount.trParams({
+                        'count': '${room.messageCount}',
+                      });
 
                       return AppListTile(
                         leading: Icon(
@@ -2163,9 +2177,9 @@ class _AiPageState extends State<AiPage> {
                           ),
                         ),
                         subtitle: Text(
-                          AppLocales.ai.messagesCount.trParams({
-                            'count': '${room.messageCount}',
-                          }),
+                          spaceLabel.isNotEmpty
+                              ? '$spaceLabel · $msgCountLabel'
+                              : msgCountLabel,
                           style: context.typo.caption,
                         ),
                         trailing: AppButton(
@@ -2202,6 +2216,14 @@ class _AiPageState extends State<AiPage> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
     );
+  }
+
+  String _spaceLabelForRoom(AiRoomModel room) {
+    final explicit = room.categoryName?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    final categoryId = room.categoryId?.trim() ?? '';
+    if (categoryId.isEmpty || !Get.isRegistered<CategoryService>()) return '';
+    return Get.find<CategoryService>().byId(categoryId)?.name.trim() ?? '';
   }
 }
 

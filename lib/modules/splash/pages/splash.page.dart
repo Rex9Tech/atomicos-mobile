@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
@@ -90,13 +91,134 @@ class SplashPage extends GetView<SplashController> {
                   ),
                 ),
               )
-            : const Center(
-                child: AppLoading(
-                  type: LoadingType.pulse,
-                  size: LoadingSize.xlarge,
-                ),
-              ),
+            : _buildSplashBody(context),
       );
     });
+  }
+
+  Widget _buildSplashBody(BuildContext context) {
+    final colors = context.colors;
+
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return AppScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: Design.spacing.screenPadding,
+              vertical: Design.spacing.lg,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - Design.spacing.lg * 2)
+                    .clamp(0.0, double.infinity),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const SizedBox(height: 16),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppNeumoSurface(
+                        circle: true,
+                        width: 112,
+                        height: 112,
+                        padding: EdgeInsets.all(Design.spacing.sm),
+                        child: AppNeumoSurface(
+                          circle: true,
+                          depth: ENeumoDepth.inset,
+                          padding: EdgeInsets.all(Design.spacing.xs),
+                          color: colors.neumoTinted,
+                          child: ClipOval(
+                            child: Image.asset(
+                              Design.media.mascotHero,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Center(
+                                child: Icon(
+                                  Design.icons.sparkles,
+                                  size: Design.spacing.iconXLarge,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: Design.spacing.lg),
+                      Text(
+                        AppConfig.appName,
+                        style: context.typo.headline2.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(height: Design.spacing.lg),
+                      AppNeumoSurface(
+                        depth: ENeumoDepth.inset,
+                        radius: 999,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Design.spacing.md,
+                          vertical: Design.spacing.sm,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppLoading(
+                              type: LoadingType.dots,
+                              size: LoadingSize.small,
+                              color: colors.primary,
+                            ),
+                            SizedBox(width: Design.spacing.sm),
+                            Text(
+                              AppLocales.common.startingUp.tr,
+                              style: context.typo.caption.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppNeumoSurface(
+                    soft: true,
+                    radius: Design.spacing.radiusLarge,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
+                      vertical: Design.spacing.sm + 4,
+                    ),
+                    color: colors.neumoTinted,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Icon(
+                            Design.icons.info,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                        ),
+                        SizedBox(width: Design.spacing.sm),
+                        Expanded(
+                          child: Text(
+                            AppLocales.common.vpnHint.tr,
+                            style: context.typo.caption.copyWith(
+                              color: colors.textSecondary,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }

@@ -13,6 +13,7 @@ import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
 import '../../ai/services/recording.service.dart';
+import '../../agenda/controllers/agenda.controller.dart';
 import '../../auth/auth.dart';
 import 'package:atomicos_mobile/modules/setting/setting.dart';
 import '../../home/controllers/home.controller.dart';
@@ -527,32 +528,79 @@ class AtomDetailsController extends GetxController {
     return DateTime.tryParse(iso)?.toLocal();
   }
 
-  /// When the AI summary mentions a follow-up meeting reminder, put it in the
-  /// user's calendar: create the event when Device Calendar permission is granted,
-  /// or offer to allow access (once per atom) when it is not.
+  /// Reconciles all confirmed reminders on [next] with the device calendar:
+  /// creates/updates events for active future meeting reminders, deletes any
+  /// dismissed/completed ones, and offers to connect once if disconnected.
   Future<void> _handleNextMeeting(AtomModel next) async {
-    final now = DateTime.now();
-    DateTime? start;
-    for (final reminder in next.confirmedReminders) {
-      if (reminder['kind']?.toString() != 'meeting') continue;
-      final dueIso = reminder['due_at']?.toString() ?? '';
-      final parsed = DateTime.tryParse(dueIso)?.toLocal();
-      if (parsed == null || !parsed.isAfter(now)) continue;
-      if (start == null || parsed.isBefore(start)) {
-        start = parsed;
-      }
-    }
-    if (start == null) return;
-
+    if (!Get.isRegistered<DeviceCalendarService>()) return;
     final device = Get.find<DeviceCalendarService>();
     if (!device.isSupported) return;
-    if (device.nextMeetingLinkFor(next.id) != null) return;
+
+    final now = DateTime.now();
+    DateTime? earliestStart;
+    var hasSyncedLink = device.nextMeetingLinkFor(next.id) != null;
+    for (final reminder in next.confirmedReminders) {
+      if (reminder[AtomKeys.completed] == true) continue;
+      final rid = reminder[ApiKeys.id]?.toString() ?? '';
+      if (rid.isNotEmpty && device.reminderLinkFor(next.id, rid) != null) {
+        hasSyncedLink = true;
+      }
+      if (reminder[AtomKeys.kind]?.toString() != AtomReminderKinds.meeting) {
+        continue;
+      }
+      final dueIso = reminder[AtomKeys.dueAt]?.toString() ?? '';
+      final parsed = DateTime.tryParse(dueIso)?.toLocal();
+      if (parsed == null || !parsed.isAfter(now)) continue;
+      if (earliestStart == null || parsed.isBefore(earliestStart)) {
+        earliestStart = parsed;
+      }
+    }
 
     if (await device.isConnected()) {
-      await _createNextMeetingEvent(next, start, device);
+      final firstStart = earliestStart;
+      final hadNoLinks = !hasSyncedLink && firstStart != null;
+      final result = await device.syncRemindersForAtom(
+        atomId: next.id,
+        atomTitle: next.title,
+        reminders: next.reminders,
+        description: AppLocales.calendar.nextMeetingEventDescription.tr,
+      );
+      if (hadNoLinks && result == CalendarSyncResult.synced) {
+        AppSnackbar.success(
+          AppLocales.calendar.nextMeetingAdded.trParams({
+            'date': _formatNextMeeting(firstStart),
+          }),
+        );
+      }
+      _refreshExternalSchedules(updatedAtom: next);
       return;
     }
-    await _promptNextMeetingConnect(next, start, device);
+
+    if (earliestStart != null && !hasSyncedLink) {
+      await _promptNextMeetingConnect(next, earliestStart, device);
+    }
+  }
+
+  void _refreshExternalSchedules({
+    AtomModel? updatedAtom,
+    String? deletedAtomId,
+  }) {
+    if (Get.isRegistered<HomeController>()) {
+      final homeCtrl = Get.find<HomeController>();
+      if (deletedAtomId != null && deletedAtomId.isNotEmpty) {
+        homeCtrl.removeAtomLocal(deletedAtomId);
+      }
+      unawaited(homeCtrl.refreshUpcomingMeetings());
+    }
+    if (Get.isRegistered<AgendaController>()) {
+      final agenda = Get.find<AgendaController>();
+      if (updatedAtom != null) {
+        agenda.syncAtomLocal(updatedAtom);
+      } else if (deletedAtomId != null && deletedAtomId.isNotEmpty) {
+        agenda.removeAtomLocal(deletedAtomId);
+      }
+      unawaited(agenda.refreshUpcomingMeetings());
+    }
   }
 
   Future<void> _promptNextMeetingConnect(
@@ -584,29 +632,18 @@ class AtomDetailsController extends GetxController {
       showSuccessSnackbar: false,
     );
     if (connected) {
-      await _createNextMeetingEvent(next, start, device);
-    }
-  }
-
-  Future<void> _createNextMeetingEvent(
-    AtomModel next,
-    DateTime start,
-    DeviceCalendarService device,
-  ) async {
-    final result = await device.syncNextMeeting(
-      atomId: next.id,
-      title: AppLocales.calendar.nextMeetingEventTitle.trParams({
-        'title': next.title,
-      }),
-      start: start,
-      description: AppLocales.calendar.nextMeetingEventDescription.tr,
-    );
-    if (result == CalendarSyncResult.synced) {
+      await device.syncRemindersForAtom(
+        atomId: next.id,
+        atomTitle: next.title,
+        reminders: next.reminders,
+        description: AppLocales.calendar.nextMeetingEventDescription.tr,
+      );
       AppSnackbar.success(
         AppLocales.calendar.nextMeetingAdded.trParams({
           'date': _formatNextMeeting(start),
         }),
       );
+      _refreshExternalSchedules(updatedAtom: next);
     }
   }
 
@@ -682,6 +719,13 @@ class AtomDetailsController extends GetxController {
     }
   }
 
+  /// Signed-in owner's display name for quick "That's me" speaker labeling.
+  String? get currentOwnerDisplayName {
+    if (!Get.isRegistered<AuthController>()) return null;
+    final name = Get.find<AuthController>().currentUser.value?.name?.trim();
+    return (name != null && name.isNotEmpty) ? name : null;
+  }
+
   /// Smart speaker-name suggestions: AI-extracted names/roles from the
   /// transcript, signed-in user's name + "Me", and existing custom speakers
   /// already present in this transcript.
@@ -689,19 +733,10 @@ class AtomDetailsController extends GetxController {
     final suggestions = <String>[];
     final seen = <String>{currentSpeaker.trim().toLowerCase()};
 
-    final animalFallback = RegExp(
-      r'^(Blazing Fox|Burning Tiger|Little Rabbit|Cosmic Panda|Swift Falcon|Gentle Bear|Golden Otter|Mighty Wolf|Clever Owl|Silver Dolphin|Brave Lion|Breezy Koala)(\s+\d+)?$',
-      caseSensitive: false,
-    );
-
-    bool isGenericSpeaker(String name) =>
-        RegExp(r'^speaker(\s*\d+)?$', caseSensitive: false).hasMatch(name) ||
-        animalFallback.hasMatch(name.trim());
-
     void addCandidate(String? raw) {
       final cleaned = raw?.trim() ?? '';
       if (cleaned.length < 2 || cleaned.length > 32) return;
-      if (isGenericSpeaker(cleaned)) return;
+      if (AtomModel.isPlaceholderSpeaker(cleaned)) return;
       final key = cleaned.toLowerCase();
       if (seen.add(key)) {
         suggestions.add(cleaned);
@@ -744,46 +779,37 @@ class AtomDetailsController extends GetxController {
     return suggestions.take(8).toList();
   }
 
-  /// Renames a speaker across all matching turns (or a single segment) and
-  /// persists the updated `transcript_segments` on the server.
+  /// Assigns a speaker across matching turns (or a single segment), persists
+  /// Contact/Owner identity on the server, and enrolls their voice sample.
   Future<bool> renameSpeaker({
     required String oldSpeaker,
     required String newSpeaker,
     int? segmentIndex,
     bool applyToAll = true,
+    bool isOwner = false,
+    String? email,
+    String? contactId,
   }) async {
     final current = atom.value;
     final trimmed = newSpeaker.trim();
     if (current == null || trimmed.isEmpty) return false;
 
-    final updatedSegments = <Map<String, dynamic>>[];
-    for (var i = 0; i < current.transcriptSegments.length; i++) {
-      final raw = current.transcriptSegments[i];
-      if (raw is Map) {
-        final map = Map<String, dynamic>.from(raw);
-        final segSpeaker = map['speaker']?.toString().trim() ?? '';
-        final shouldUpdate = applyToAll
-            ? segSpeaker == oldSpeaker
-            : i == segmentIndex;
-        if (shouldUpdate) {
-          map['speaker'] = trimmed;
-        }
-        updatedSegments.add(map);
-      } else if (raw is String) {
-        updatedSegments.add({
-          'speaker': (!applyToAll && i == segmentIndex) ? trimmed : oldSpeaker,
-          'text': raw,
-        });
-      }
-    }
-
     try {
-      final result = await _home.updateTranscriptSegments(
+      final result = await _home.assignSpeaker(
         atomId: current.id,
-        segments: updatedSegments,
+        oldSpeaker: oldSpeaker,
+        newSpeaker: trimmed,
+        isOwner: isOwner,
+        email: email,
+        contactId: contactId,
+        segmentIndex: segmentIndex,
+        applyToAll: applyToAll,
       );
       if (result.success && result.data != null) {
-        atom.value = result.data;
+        final updated = result.data!;
+        atom.value = updated;
+        _cache?.upsertAtom(updated);
+        _refreshExternalSchedules(updatedAtom: updated);
         AppSnackbar.success(AppLocales.atom.speakerRenamed.tr);
         return true;
       }
@@ -808,6 +834,12 @@ class AtomDetailsController extends GetxController {
         AppSnackbar.error(AppLocales.atom.deleteFailed.tr);
         return false;
       }
+      if (Get.isRegistered<DeviceCalendarService>()) {
+        await Get.find<DeviceCalendarService>().removeAllReminderEventsForAtom(
+          id,
+        );
+      }
+      _refreshExternalSchedules(deletedAtomId: id);
       return true;
     } catch (error) {
       debugPrint('🗑️ [AtomDetailsController] deleteAtom error: $error');
@@ -949,6 +981,9 @@ class AtomDetailsController extends GetxController {
       mode: 'ask',
       atomId: current.id,
       atomTitle: current.title,
+      moleculeId: current.categoryId,
+      topicKey: 'atom:${current.id}',
+      roomTitle: current.title,
       initialPrompt: prompt,
       autoSend: true,
     );
@@ -1065,7 +1100,18 @@ class AtomDetailsController extends GetxController {
         completed: completed,
       );
       if (result.success && result.data != null) {
-        atom.value = result.data;
+        final updated = result.data!;
+        atom.value = updated;
+        _cache?.upsertAtom(updated);
+        if (Get.isRegistered<DeviceCalendarService>()) {
+          await Get.find<DeviceCalendarService>().syncRemindersForAtom(
+            atomId: updated.id,
+            atomTitle: updated.title,
+            reminders: updated.reminders,
+            description: AppLocales.calendar.nextMeetingEventDescription.tr,
+          );
+        }
+        _refreshExternalSchedules(updatedAtom: updated);
       } else {
         atom.value = previous;
         AppSnackbar.error(
@@ -1155,7 +1201,9 @@ class AtomDetailsController extends GetxController {
       if (result.success && result.data != null) {
         final updated = result.data!;
         atom.value = updated;
+        _cache?.upsertAtom(updated);
         unawaited(_handleNextMeeting(updated));
+        _refreshExternalSchedules(updatedAtom: updated);
         AppSnackbar.success(successMessage);
       } else {
         AppSnackbar.error(
@@ -1189,7 +1237,10 @@ class AtomDetailsController extends GetxController {
         dueAtUtc: dueAtLocal != null ? AppDateTime.toUtcIso(dueAtLocal) : null,
       );
       if (result.success && result.data != null) {
-        atom.value = result.data;
+        final updated = result.data!;
+        atom.value = updated;
+        _cache?.upsertAtom(updated);
+        unawaited(_handleNextMeeting(updated));
         AppSnackbar.success(AppLocales.atom.remindersConfirmed.tr);
         return true;
       }
@@ -1215,7 +1266,16 @@ class AtomDetailsController extends GetxController {
         status: AtomReminderStatuses.dismissed,
       );
       if (result.success && result.data != null) {
-        atom.value = result.data;
+        final updated = result.data!;
+        atom.value = updated;
+        _cache?.upsertAtom(updated);
+        if (Get.isRegistered<DeviceCalendarService>()) {
+          await Get.find<DeviceCalendarService>().removeReminderEvent(
+            id,
+            reminderId,
+          );
+        }
+        _refreshExternalSchedules(updatedAtom: updated);
         AppSnackbar.success(AppLocales.atom.remindersDismissed.tr);
       } else {
         AppSnackbar.error(

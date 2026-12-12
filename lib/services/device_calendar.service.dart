@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../constants/constants.dart';
 import 'storage.service.dart';
 
 /// Native bridge to the DEVICE calendar provider (Android CalendarContract).
@@ -742,6 +743,162 @@ class DeviceCalendarService extends GetxService {
 
   /// The storage key for an atom's next-meeting event link.
   static String nextMeetingKey(String atomId) => 'next_meeting:$atomId';
+
+  /// Storage key for a specific smart reminder synced to the device calendar.
+  static String reminderKey(String atomId, String reminderId) =>
+      'reminder:$atomId:$reminderId';
+
+  CalendarEventLink? reminderLinkFor(String atomId, String reminderId) =>
+      linkFor(reminderKey(atomId, reminderId));
+
+  /// Creates or updates a single confirmed reminder's calendar event.
+  Future<CalendarSyncResult> syncReminderEvent({
+    required String atomId,
+    required String reminderId,
+    required String title,
+    required DateTime start,
+    Duration duration = const Duration(hours: 1),
+    String? description,
+  }) => _upsertLinkedEvent(
+    linkKey: reminderKey(atomId, reminderId),
+    title: title,
+    start: start,
+    duration: duration,
+    description: description,
+  );
+
+  /// Removes a reminder's calendar event and cleans up its stored link.
+  Future<void> removeReminderEvent(String atomId, String reminderId) async {
+    await _deleteLinkedEvent(reminderKey(atomId, reminderId));
+  }
+
+  /// Removes all calendar events linked to [atomId] (meeting, legacy next-meeting,
+  /// and all per-reminder events) when an atom is deleted.
+  Future<void> removeAllReminderEventsForAtom(String atomId) async {
+    await removeMeeting(atomId);
+    final prefix = 'reminder:$atomId:';
+    final keys = _storage.getCalendarEventLinks().keys.where(
+      (k) => k == nextMeetingKey(atomId) || k.startsWith(prefix),
+    ).toList(growable: false);
+    for (final key in keys) {
+      await _deleteLinkedEvent(key);
+    }
+  }
+
+  /// Reconciles every reminder on an atom with the device calendar:
+  /// creates/updates confirmed active meeting reminders and deletes any
+  /// dismissed or completed ones.
+  Future<CalendarSyncResult> syncRemindersForAtom({
+    required String atomId,
+    required String atomTitle,
+    required List<Map<String, dynamic>> reminders,
+    String? description,
+  }) async {
+    if (!_supported) return CalendarSyncResult.unsupported;
+    if (!await isConnected()) return CalendarSyncResult.permissionDenied;
+
+    // Retire legacy single-event link so edits/deletes never leave duplicates.
+    if (linkFor(nextMeetingKey(atomId)) != null) {
+      await _deleteLinkedEvent(nextMeetingKey(atomId));
+    }
+
+    var overall = CalendarSyncResult.synced;
+    final now = DateTime.now();
+
+    for (var i = 0; i < reminders.length; i++) {
+      final item = reminders[i];
+      final reminderId =
+          item[ApiKeys.id]?.toString().trim().isNotEmpty == true
+          ? item[ApiKeys.id].toString().trim()
+          : 'rem_${i + 1}';
+      final status =
+          item[AtomKeys.status]?.toString().toLowerCase() ??
+          AtomReminderStatuses.confirmed;
+      final completed = item[AtomKeys.completed] == true;
+      final kind =
+          item[AtomKeys.kind]?.toString().toLowerCase() ??
+          AtomReminderKinds.task;
+      final dueIso = item[AtomKeys.dueAt]?.toString() ?? '';
+      final start = DateTime.tryParse(dueIso)?.toLocal();
+      final existing = reminderLinkFor(atomId, reminderId);
+
+      final isActiveMeeting =
+          status == AtomReminderStatuses.confirmed &&
+          !completed &&
+          kind == AtomReminderKinds.meeting;
+      if (!isActiveMeeting || start == null) {
+        if (existing != null) {
+          await _deleteLinkedEvent(reminderKey(atomId, reminderId));
+        }
+        continue;
+      }
+
+      if (!start.isAfter(now) && existing == null) continue;
+
+      final cleanTitle = item[AtomKeys.title]?.toString().trim() ?? '';
+      final eventTitle = cleanTitle.isNotEmpty ? cleanTitle : atomTitle;
+      final result = await syncReminderEvent(
+        atomId: atomId,
+        reminderId: reminderId,
+        title: eventTitle,
+        start: start,
+        description: description,
+      );
+      if (result != CalendarSyncResult.synced) {
+        overall = result;
+      }
+    }
+
+    return overall;
+  }
+
+  Future<CalendarSyncResult> _upsertLinkedEvent({
+    required String linkKey,
+    required String title,
+    required DateTime start,
+    Duration duration = const Duration(hours: 1),
+    String? description,
+  }) async {
+    if (!_supported) return CalendarSyncResult.unsupported;
+    if (!await isConnected()) return CalendarSyncResult.permissionDenied;
+
+    final calendar = await _resolveTarget();
+    if (calendar == null) return CalendarSyncResult.needCalendar;
+
+    var existing = linkFor(linkKey);
+    if (existing != null && existing.calendarId != calendar.id) {
+      await _deleteLinkedEvent(linkKey);
+      existing = null;
+    }
+
+    try {
+      final eventId = await deviceCalendarChannel
+          .invokeMethod<String>('createOrUpdateEvent', {
+            'calendarId': calendar.id,
+            'eventId': existing?.eventId,
+            'title': title,
+            'description': description,
+            'startMillis': start.millisecondsSinceEpoch,
+            'endMillis': start.add(duration).millisecondsSinceEpoch,
+            'reminderMinutes': _storage.getMeetingAlertLeadMinutes(),
+          });
+      if (eventId == null || eventId.isEmpty) {
+        return CalendarSyncResult.failed;
+      }
+      _saveLink(
+        CalendarEventLink(
+          atomId: linkKey,
+          calendarId: calendar.id,
+          eventId: eventId,
+          date: start,
+        ),
+      );
+      return CalendarSyncResult.synced;
+    } catch (error) {
+      debugPrint('🗓️ [DeviceCalendar] _upsertLinkedEvent failed: $error');
+      return CalendarSyncResult.failed;
+    }
+  }
 
   Future<void> _deleteLinkedEvent(String linkKey) async {
     final link = linkFor(linkKey);

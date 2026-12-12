@@ -72,7 +72,7 @@ void main() {
     final context = await contextFor('cat-1', 'What is this molecule about?');
 
     expect(context, contains('Molecule cat-1'));
-    expect(context, contains('contains 1 atom;'), reason: 'count missing');
+    expect(context, contains('contains 1 note;'), reason: 'count missing');
     // TOON table: header row + one CSV-style row per atom.
     expect(context, contains('atoms[1]{title,source,note,content}:'));
     expect(context, contains('Alpha,note,alpha note'));
@@ -88,7 +88,7 @@ void main() {
 
     final context = await contextFor('cat-2', 'Summarize the molecule');
 
-    expect(context, contains('contains 12 atoms;'));
+    expect(context, contains('contains 12 notes;'));
     for (var i = 1; i <= 12; i++) {
       expect(context, contains('Atom $i,note,'), reason: 'atom $i missing');
     }
@@ -115,7 +115,7 @@ void main() {
 
   test('a molecule with no atoms says so explicitly', () async {
     final context = await contextFor('cat-4', 'Hi');
-    expect(context, contains('0 atoms'));
+    expect(context, contains('0 notes'));
   });
 
   test('when the fetch is capped, the context says how many exist', () async {
@@ -129,7 +129,7 @@ void main() {
     // Page one carried 2 atoms but the molecule holds 5? No - 3 across the
     // two pages; the first page can't know about the second, so the header
     // must state the true total from pagination.
-    expect(context, contains('contains 3 atoms in total;'));
+    expect(context, contains('contains 3 notes in total;'));
     expect(context, contains('the first 2 of them'));
     expect(context, contains('One,note,'));
     expect(context, contains('Two,note,'));

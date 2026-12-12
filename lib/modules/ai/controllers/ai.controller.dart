@@ -45,6 +45,7 @@ class AiController extends GetxController {
   ].obs;
   final RxBool forceShowSlashPalette = false.obs;
   bool _pendingAutoSend = false;
+  String? _pendingProfileKey;
   final RxnString activeTtsMessageId = RxnString();
   final RxBool isTtsLoading = false.obs;
   final RxString entryMode = 'auto'.obs;
@@ -154,10 +155,20 @@ class AiController extends GetxController {
     final entryMoleculeName =
         args is Map ? args['molecule_name']?.toString() : null;
     final entryRoomId = args is Map ? args['room_id']?.toString() ?? '' : '';
+    final entryProfileKey =
+        args is Map ? args['profile_key']?.toString().trim() ?? '' : '';
+    final entryTopicKey =
+        args is Map ? args['topic_key']?.toString().trim() ?? '' : '';
+    final entryContactName =
+        args is Map ? args['contact_name']?.toString().trim() ?? '' : '';
+    final entryRoomTitle =
+        args is Map ? args['room_title']?.toString().trim() ?? '' : '';
+    final entryCreateNew = args is Map && args['create_new'] == true;
     final entryInitialPrompt =
         args is Map ? args['initial_prompt']?.toString().trim() ?? '' : '';
     final entryAutoSend = args is Map && args['auto_send'] == true;
     _pendingAutoSend = entryAutoSend && entryInitialPrompt.isNotEmpty;
+    _pendingProfileKey = entryProfileKey.isEmpty ? null : entryProfileKey;
 
     unawaited(_loadSlashPresets());
 
@@ -183,8 +194,19 @@ class AiController extends GetxController {
       unawaited(
         _bootstrapAutoSend(
           atomId: entryAtomId,
+          atomTitle: args is Map ? args['atom_title']?.toString() : null,
           moleculeId: entryMoleculeId,
           moleculeName: entryMoleculeName,
+          topicKey: entryTopicKey,
+          contactName: entryContactName,
+          roomTitle: entryRoomTitle,
+        ),
+      );
+    } else if (entryCreateNew) {
+      unawaited(
+        createNewRoom(
+          entryRoomTitle.isEmpty ? null : entryRoomTitle,
+          entryMoleculeId.isEmpty ? null : entryMoleculeId,
         ),
       );
     } else if (combinedAsk) {
@@ -279,13 +301,52 @@ class AiController extends GetxController {
 
   Future<void> _bootstrapAutoSend({
     required String atomId,
+    String? atomTitle,
     required String moleculeId,
     String? moleculeName,
+    String topicKey = '',
+    String contactName = '',
+    String roomTitle = '',
   }) async {
     if (atomId.isNotEmpty) {
       await _attachAtomContext(atomId);
     }
-    if (moleculeId.isNotEmpty) {
+
+    if (topicKey.isNotEmpty) {
+      try {
+        final fallbackTitle = roomTitle.isNotEmpty
+            ? roomTitle
+            : (atomTitle?.trim().isNotEmpty ?? false)
+                ? atomTitle!.trim()
+                : (moleculeName?.trim().isNotEmpty ?? false)
+                    ? moleculeName!.trim()
+                    : AppLocales.ai.newChat.tr;
+        final response = await _ai.createRoom(
+          CreateRoomRequest(
+            title: fallbackTitle,
+            categoryId: moleculeId.isEmpty ? null : moleculeId,
+            topicKey: topicKey,
+            atomId: atomId.isEmpty ? null : atomId,
+            contactName: contactName.isEmpty ? null : contactName,
+          ),
+        );
+        if (response.success && response.data != null) {
+          final room = response.data!;
+          if (!rooms.any((r) => r.id == room.id)) {
+            rooms.insert(0, room);
+          }
+          currentRoomId.value = room.id;
+          currentRoomTitle.value = room.title;
+          await _pinRoomMolecule(room);
+          askStage.value = 'prompt_result';
+          if (room.messageCount > 0) {
+            await loadHistory(room.id);
+          }
+        }
+      } catch (error) {
+        debugPrint('🤖 [AiController] _bootstrapAutoSend room error: $error');
+      }
+    } else if (moleculeId.isNotEmpty) {
       await _openMoleculeAsk(
         moleculeId,
         moleculeName,
@@ -483,12 +544,17 @@ class AiController extends GetxController {
 
     try {
       final isSlashCommand = clean.startsWith('/');
+      final profileKey = isSlashCommand ? null : _pendingProfileKey;
+      _pendingProfileKey = null;
       final context = await _composeContext();
       final response = await _ai.chat(
         AiChatRequest(
           message: clean,
           roomId: currentRoomId.value,
-          systemPrompt: isSlashCommand ? null : _markdownSystemPrompt,
+          profileKey: profileKey,
+          systemPrompt: (isSlashCommand || profileKey != null)
+              ? null
+              : _markdownSystemPrompt,
           context: context.isEmpty ? null : context,
           atomId: contextAtom.value?.id,
           atomTitle: contextAtom.value?.title,
@@ -576,7 +642,7 @@ class AiController extends GetxController {
     final molecule = contextMolecule.value;
     if (molecule != null) {
       final digest = await _moleculeSnippet(molecule);
-      parts.add('Context - neuron "${molecule.name}":\n$digest');
+      parts.add('Context - Space "${molecule.name}":\n$digest');
     }
     final atom = contextAtom.value;
     if (atom != null) {
@@ -611,15 +677,15 @@ class AiController extends GetxController {
       final atoms = result.records;
       final total = result.pagination?.totalCount ?? atoms.length;
       if (atoms.isEmpty) {
-        return 'The neuron "${molecule.name}" has 0 atoms so far - '
+        return 'The Space "${molecule.name}" has 0 notes so far - '
             'it is empty.';
       }
 
       final header = atoms.length < total
-          ? 'The neuron "${molecule.name}" contains $total atoms in '
+          ? 'The Space "${molecule.name}" contains $total notes in '
                 'total; the first ${atoms.length} of them follow.'
-          : 'The neuron "${molecule.name}" contains $total atom'
-                '${total == 1 ? '' : 's'}; every atom follows.';
+          : 'The Space "${molecule.name}" contains $total note'
+                '${total == 1 ? '' : 's'}; every note follows.';
 
       // Notes ride along in the payload, so they must fit the budget too:
       // long notes made the skeleton exceed _moleculeCharLimit on its own,
@@ -663,7 +729,7 @@ class AiController extends GetxController {
       return '$header\n\n${Toon.encode({'atoms': rows(bodies)})}';
     } catch (error) {
       debugPrint('🤖 [AiController] molecule snippet error: $error');
-      return '(could not load this neuron\'s atoms)';
+      return '(could not load this Space\'s notes)';
     }
   }
 
@@ -987,12 +1053,19 @@ class AiController extends GetxController {
     loadHistory(room.id);
   }
 
-  Future<void> createNewRoom([String? title]) async {
+  Future<void> createNewRoom([String? title, String? categoryId]) async {
     try {
       entryMode.value = 'ask';
-      final roomTitle = title ?? AppLocales.ai.newChat.tr;
+      final scopedCategoryId = categoryId ?? contextMolecule.value?.id;
+      final spaceName = currentMoleculeName.value?.trim() ?? '';
+      final roomTitle = title ??
+          (spaceName.isNotEmpty ? spaceName : AppLocales.ai.newChat.tr);
       final response = await _ai.createRoom(
-        CreateRoomRequest(title: roomTitle),
+        CreateRoomRequest(
+          title: roomTitle,
+          categoryId: scopedCategoryId,
+          createNew: true,
+        ),
       );
       if (response.success && response.data != null) {
         final newRoom = response.data!;

@@ -177,6 +177,11 @@ class AppRoutes {
     String? moleculeId,
     String? moleculeName,
     String? roomId,
+    String? profileKey,
+    String? topicKey,
+    String? contactName,
+    String? roomTitle,
+    bool createNew = false,
     String? initialPrompt,
     bool autoSend = false,
   }) => Get.toNamed(
@@ -189,6 +194,12 @@ class AppRoutes {
       if (moleculeName != null && moleculeName.isNotEmpty)
         'molecule_name': moleculeName,
       if (roomId != null && roomId.isNotEmpty) 'room_id': roomId,
+      if (profileKey != null && profileKey.isNotEmpty) 'profile_key': profileKey,
+      if (topicKey != null && topicKey.isNotEmpty) 'topic_key': topicKey,
+      if (contactName != null && contactName.isNotEmpty)
+        'contact_name': contactName,
+      if (roomTitle != null && roomTitle.isNotEmpty) 'room_title': roomTitle,
+      if (createNew) 'create_new': true,
       if (initialPrompt != null && initialPrompt.trim().isNotEmpty)
         'initial_prompt': initialPrompt.trim(),
       if (autoSend) 'auto_send': true,

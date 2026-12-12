@@ -946,6 +946,32 @@ class _MoleculeCard extends StatelessWidget {
             ),
             SizedBox(height: Design.spacing.sm),
             _NewAtomAction(
+              icon: Design.icons.edit,
+              title: AppLocales.category.rename.tr,
+              iconColor: colors.textPrimary,
+              onTap: () async {
+                Get.back();
+                if (!requireOnline()) return;
+                final updated = await AppDialog.prompt(
+                  context: context,
+                  title: AppLocales.category.rename.tr,
+                  hint: AppLocales.category.renameHint.tr,
+                  confirmLabel: AppLocales.common.save.tr,
+                  initialValue: molecule.name,
+                );
+                final clean = updated?.trim() ?? '';
+                if (clean.isEmpty || clean == molecule.name) return;
+                final categoryService = Get.find<CategoryService>();
+                final res = await categoryService.rename(molecule.id, clean);
+                if (res.success) {
+                  AppSnackbar.success(AppLocales.category.updated.tr);
+                } else {
+                  AppSnackbar.error(res.error ?? res.message);
+                }
+              },
+            ),
+            SizedBox(height: Design.spacing.sm),
+            _NewAtomAction(
               icon: Design.icons.delete,
               title: AppLocales.category.deleteTitle.tr,
               iconColor: colors.error,

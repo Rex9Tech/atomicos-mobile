@@ -125,13 +125,61 @@ class SocketController extends GetxController {
         opStatus == NotificationConstants.statusProcessing;
   }
 
+  @visibleForTesting
+  bool shouldSuppressToast(SocketMessage event, EWsEventType eventType) {
+    if (event.data?[NotificationKeys.silent] == true) return true;
+    final opStatus = event.operationStatus?.toLowerCase();
+    final isFailed = opStatus == NotificationConstants.statusFailed;
+    if (isFailed) return false;
+
+    switch (eventType) {
+      case EWsEventType.paymentFailed:
+      case EWsEventType.aiResponseFailed:
+      case EWsEventType.assetCompressionFailed:
+      case EWsEventType.ttsFailed:
+      case EWsEventType.subscriptionCanceled:
+      case EWsEventType.iamUpdated:
+      case EWsEventType.accessRevoked:
+      case EWsEventType.accessUpdated:
+      case EWsEventType.sessionExpired:
+      case EWsEventType.sessionInvalidated:
+      case EWsEventType.signInAlert:
+        return false;
+
+      // Internal background pipeline stages are tracked in Notification Bell
+      // and status pills without nagging users with popup toasts.
+      case EWsEventType.assetCompressing:
+      case EWsEventType.assetCompressed:
+        return true;
+
+      case EWsEventType.aiResponseReady:
+      case EWsEventType.ttsReady:
+        final ai = AiController.active;
+        if (Get.currentRoute != AppRoutes.ai || ai == null) return false;
+        final roomId = event.data?[AiKeys.roomId]?.toString() ?? '';
+        return roomId.isEmpty || roomId == ai.currentRoomId.value;
+
+      case EWsEventType.atomUpdated:
+      case EWsEventType.assetProcessed:
+      case EWsEventType.recordingCompleted:
+        final details = AtomDetailsController.active;
+        if (Get.currentRoute != AppRoutes.atomDetail || details == null) {
+          return false;
+        }
+        final atomId = event.data?[AtomKeys.atomId]?.toString() ?? '';
+        return atomId.isNotEmpty && atomId == details.atomId.value;
+
+      default:
+        return false;
+    }
+  }
+
   void _showSnackbar(
     SocketMessage event,
     EWsEventType eventType,
     String message,
   ) {
-    if (event.data?[NotificationKeys.silent] == true ||
-        message.trim().isEmpty) {
+    if (shouldSuppressToast(event, eventType) || message.trim().isEmpty) {
       return;
     }
 

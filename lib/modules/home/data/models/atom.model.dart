@@ -78,6 +78,8 @@ class AtomContactModel {
   final String source;
   final String? rsvpStatus;
   final String? speakerLabel;
+  final bool isLinked;
+  final bool hasVoiceProfile;
 
   const AtomContactModel({
     required this.id,
@@ -88,6 +90,8 @@ class AtomContactModel {
     this.source = 'calendar',
     this.rsvpStatus,
     this.speakerLabel,
+    this.isLinked = false,
+    this.hasVoiceProfile = false,
   });
 
   String get identityKey => email.trim().isNotEmpty
@@ -108,6 +112,8 @@ class AtomContactModel {
       source: json[AtomKeys.source]?.toString() ?? 'calendar',
       rsvpStatus: json[AtomKeys.rsvpStatus]?.toString(),
       speakerLabel: json[AtomKeys.speakerLabel]?.toString(),
+      isLinked: json[AtomKeys.linked] == true,
+      hasVoiceProfile: json[AtomKeys.hasVoiceProfile] == true,
     );
   }
 
@@ -121,6 +127,8 @@ class AtomContactModel {
       AtomKeys.source: source,
       if (rsvpStatus != null) AtomKeys.rsvpStatus: rsvpStatus,
       if (speakerLabel != null) AtomKeys.speakerLabel: speakerLabel,
+      AtomKeys.linked: isLinked,
+      AtomKeys.hasVoiceProfile: hasVoiceProfile,
     };
   }
 }
@@ -205,11 +213,8 @@ class AtomModel {
     void consider(String? raw) {
       final clean = (raw ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
       if (clean.length < 2) return;
+      if (isPlaceholderSpeaker(clean)) return;
       final lower = clean.toLowerCase();
-      if (_ignoredSpeakerNames.contains(lower)) return;
-      if (RegExp(r'^(speaker|unknown|person|participant)\s*\d*$').hasMatch(lower)) {
-        return;
-      }
       if (seen.add(lower)) {
         result.add(clean);
       }
@@ -235,6 +240,21 @@ class AtomModel {
     }
     return result;
   }
+
+  static bool isPlaceholderSpeaker(String? raw) {
+    final clean = (raw ?? '').trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    if (clean.isEmpty) return true;
+    if (_ignoredSpeakerNames.contains(clean)) return true;
+    if (RegExp(r'^(speaker|unknown|person|participant|voice)\s*\d*$').hasMatch(clean)) {
+      return true;
+    }
+    return _animalPlaceholderRegex.hasMatch(clean);
+  }
+
+  static final RegExp _animalPlaceholderRegex = RegExp(
+    r'^(blazing|burning|little|cosmic|swift|gentle|golden|mighty|clever|silver|brave|breezy|silent|bright|steady|wild)\s+'
+    r'(fox|tiger|rabbit|panda|falcon|bear|otter|wolf|owl|dolphin|lion|koala|hawk|lynx|stag|heron)(\s+\d+)?$',
+  );
 
   static const Set<String> _ignoredSpeakerNames = {
     'speaker',

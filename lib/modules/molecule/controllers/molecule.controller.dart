@@ -17,6 +17,7 @@ class MoleculeController extends GetxController {
 
   final String moleculeId;
   final String moleculeName;
+  late final RxString name = moleculeName.obs;
 
   final HomeService _home = Get.find<HomeService>();
   OfflineCacheService? get _cache =>

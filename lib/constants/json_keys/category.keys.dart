@@ -10,6 +10,7 @@ class CategoryKeys {
   static const description = 'description';
   static const position = 'position';
   static const categoryId = 'category_id';
+  static const categoryName = 'category_name';
   static const atomsCount = 'atoms_count';
   static const isAdmin = 'is_admin';
 }

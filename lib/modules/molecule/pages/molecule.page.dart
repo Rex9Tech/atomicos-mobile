@@ -5,6 +5,7 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../controllers/molecule.controller.dart';
 import '../../home/pages/widgets/atom_card.dart';
@@ -78,12 +79,14 @@ class MoleculePage extends GetView<MoleculeController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                controller.moleculeName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.typo.headline4.copyWith(
-                  fontWeight: FontWeight.w700,
+              Obx(
+                () => Text(
+                  controller.name.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typo.headline4.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
@@ -102,8 +105,45 @@ class MoleculePage extends GetView<MoleculeController> {
             ],
           ),
         ),
+        SizedBox(width: Design.spacing.sm),
+        AppNeumoPressable(
+          onTap: () => _renameSpace(context),
+          circle: true,
+          soft: true,
+          width: 44,
+          height: 44,
+          padding: EdgeInsets.zero,
+          semanticLabel: AppLocales.category.rename.tr,
+          child: Icon(
+            Design.icons.edit,
+            size: Design.spacing.iconSmall,
+            color: colors.textSecondary,
+          ),
+        ),
       ],
     );
+  }
+
+  Future<void> _renameSpace(BuildContext context) async {
+    if (!requireOnline()) return;
+    final current = controller.name.value;
+    final updated = await AppDialog.prompt(
+      context: context,
+      title: AppLocales.category.rename.tr,
+      hint: AppLocales.category.renameHint.tr,
+      confirmLabel: AppLocales.common.save.tr,
+      initialValue: current,
+    );
+    final clean = updated?.trim() ?? '';
+    if (clean.isEmpty || clean == current) return;
+    final categoryService = Get.find<CategoryService>();
+    final res = await categoryService.rename(controller.moleculeId, clean);
+    if (res.success) {
+      controller.name.value = clean;
+      AppSnackbar.success(AppLocales.category.updated.tr);
+    } else {
+      AppSnackbar.error(res.error ?? res.message);
+    }
   }
 
   Widget _buildBody(BuildContext context) {
@@ -237,7 +277,7 @@ class MoleculePage extends GetView<MoleculeController> {
             AppRoutes.toAi(
               mode: 'ask',
               moleculeId: controller.moleculeId,
-              moleculeName: controller.moleculeName,
+              moleculeName: controller.name.value,
             );
           },
         ),

@@ -702,8 +702,19 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 AppNeumoPressable(
                   onTap: () {
                     if (!requireOnline()) return;
+                    final contactKey =
+                        (contact.email.isNotEmpty
+                                ? contact.email
+                                : contact.displayName)
+                            .trim()
+                            .toLowerCase();
                     AppRoutes.toAi(
                       mode: 'ask',
+                      moleculeId: atom.categoryId,
+                      profileKey: 'one_on_one',
+                      topicKey: 'contact:$contactKey',
+                      contactName: contact.displayName,
+                      roomTitle: contact.displayName,
                       initialPrompt: AppLocales.ai.recapPersonPrompt.trParams({
                         'name': contact.displayName,
                       }),
@@ -1796,8 +1807,13 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     required int segmentIndex,
   }) {
     final textController = TextEditingController(text: _speakerLabel(speaker));
+    final emailController = TextEditingController();
     controller.loadSpeakerSuggestions();
+    final ownerName = controller.currentOwnerDisplayName;
     var applyToAll = true;
+    var isOwner =
+        ownerName != null &&
+        textController.text.trim().toLowerCase() == ownerName.toLowerCase();
     var saving = false;
 
     Get.bottomSheet<void>(
@@ -1815,6 +1831,8 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               newSpeaker: next,
               segmentIndex: segmentIndex,
               applyToAll: applyToAll,
+              isOwner: isOwner,
+              email: isOwner ? null : emailController.text.trim(),
             );
             if (ok && sheetCtx.mounted) {
               Get.back();
@@ -1825,206 +1843,284 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
           return AppBottomSheet(
             avoidKeyboard: true,
-            maxHeightFraction: 0.82,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    AppNeumoSurface(
-                      circle: true,
-                      soft: true,
-                      width: 40,
-                      height: 40,
-                      padding: EdgeInsets.zero,
-                      child: Center(
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: colors.neumoTinted,
-                          ),
-                          child: Icon(
-                            Design.icons.voiceOver,
-                            size: 16,
-                            color: colors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: Design.spacing.sm),
-                    Expanded(
-                      child: Text(
-                        AppLocales.atom.renameSpeakerTitle.tr,
-                        style: sheetCtx.typo.headline4.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    AppNeumoPressable(
-                      onTap: Get.back,
-                      circle: true,
-                      soft: true,
-                      width: 44,
-                      height: 44,
-                      padding: EdgeInsets.zero,
-                      child: Icon(
-                        Design.icons.close,
-                        size: 16,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: Design.spacing.md),
-                AppInputField(
-                  controller: textController,
-                  hint: AppLocales.atom.renameSpeakerHint.tr,
-                  textCapitalization: TextCapitalization.words,
-                  onChanged: (_) => setSheetState(() {}),
-                  suffixIcon: textController.text.isNotEmpty
-                      ? AppButton(
-                          type: EButtonType.icon,
-                          onPressed: () {
-                            textController.clear();
-                            setSheetState(() {});
-                          },
-                          icon: Design.icons.close,
-                          color: colors.textMuted,
-                        )
-                      : null,
-                ),
-                Obx(() {
-                  final suggestions = controller.suggestedSpeakerNames(
-                    speaker,
-                  );
-                  final loadingSuggestions =
-                      controller.isLoadingSpeakerSuggestions.value;
-                  if (suggestions.isEmpty && !loadingSuggestions) {
-                    return const SizedBox.shrink();
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+            maxHeightFraction: 0.85,
+            child: AppScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      SizedBox(height: Design.spacing.md),
-                      Row(
-                        children: [
-                          Text(
-                            AppLocales.atom.suggestedSpeakers.tr,
-                            style: sheetCtx.typo.caption.copyWith(
-                              color: colors.textSecondary,
-                              fontWeight: FontWeight.w700,
+                      AppNeumoSurface(
+                        circle: true,
+                        soft: true,
+                        width: 40,
+                        height: 40,
+                        padding: EdgeInsets.zero,
+                        child: Center(
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.neumoTinted,
                             ),
-                          ),
-                          if (loadingSuggestions) ...[
-                            SizedBox(width: Design.spacing.xs),
-                            AppLoading(
-                              size: LoadingSize.small,
+                            child: Icon(
+                              Design.icons.voiceOver,
+                              size: 16,
                               color: colors.primary,
-                              strokeWidth: 1.8,
                             ),
-                          ],
-                        ],
-                      ),
-                      SizedBox(height: Design.spacing.sm),
-                      Wrap(
-                        spacing: Design.spacing.sm,
-                        runSpacing: Design.spacing.sm,
-                        children: suggestions.map((name) {
-                          final isSelected =
-                              textController.text.trim().toLowerCase() ==
-                              name.toLowerCase();
-                          return AppNeumoPressable(
-                            onTap: () {
-                              textController.text = name;
-                              textController.selection =
-                                  TextSelection.collapsed(
-                                    offset: name.length,
-                                  );
-                              setSheetState(() {});
-                            },
-                            soft: true,
-                            radius: 999,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: Design.spacing.md,
-                              vertical: 7,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isSelected
-                                      ? Design.icons.checkCircle
-                                      : Design.icons.personOutline,
-                                  size: 14,
-                                  color: colors.primary,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  name,
-                                  style: sheetCtx.typo.labelMedium.copyWith(
-                                    color: isSelected
-                                        ? colors.primary
-                                        : colors.textPrimary,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                  );
-                }),
-                SizedBox(height: Design.spacing.md),
-                AppNeumoPressable(
-                  onTap: () => setSheetState(() => applyToAll = !applyToAll),
-                  soft: true,
-                  radius: Design.spacing.radiusLarge,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.md,
-                    vertical: Design.spacing.sm + 2,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        applyToAll
-                            ? Design.icons.checkCircle
-                            : Design.icons.radioUnchecked,
-                        size: 20,
-                        color: applyToAll ? colors.primary : colors.textMuted,
+                          ),
+                        ),
                       ),
                       SizedBox(width: Design.spacing.sm),
                       Expanded(
                         child: Text(
-                          AppLocales.atom.renameAllTurns.tr,
-                          style: sheetCtx.typo.bodySmall.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w600,
+                          AppLocales.atom.renameSpeakerTitle.tr,
+                          style: sheetCtx.typo.headline4.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
+                        ),
+                      ),
+                      AppNeumoPressable(
+                        onTap: Get.back,
+                        circle: true,
+                        soft: true,
+                        width: 44,
+                        height: 44,
+                        padding: EdgeInsets.zero,
+                        child: Icon(
+                          Design.icons.close,
+                          size: 16,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ],
                   ),
-                ),
-                SizedBox(height: Design.spacing.lg),
-                AppButton(
-                  text: AppLocales.common.save.tr,
-                  isExpanded: true,
-                  onPressed: saving ? null : () => submit(),
-                ),
-              ],
+                  SizedBox(height: Design.spacing.md),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppNeumoPressable(
+                      onTap: () {
+                        final nextOwner = !isOwner;
+                        isOwner = nextOwner;
+                        if (nextOwner) {
+                          final resolved =
+                              ownerName ?? AppLocales.atom.meLabel.tr;
+                          textController.text = resolved;
+                          textController.selection = TextSelection.collapsed(
+                            offset: resolved.length,
+                          );
+                          emailController.clear();
+                        }
+                        setSheetState(() {});
+                      },
+                      soft: true,
+                      radius: 999,
+                      color: isOwner ? colors.neumoTinted : null,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.md,
+                        vertical: Design.spacing.xs + 2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isOwner
+                                ? Design.icons.checkCircle
+                                : Design.icons.person,
+                            size: 15,
+                            color: colors.primary,
+                          ),
+                          SizedBox(width: Design.spacing.xs),
+                          Text(
+                            AppLocales.atom.thatsMe.tr,
+                            style: sheetCtx.typo.labelMedium.copyWith(
+                              color: isOwner
+                                  ? colors.primary
+                                  : colors.textPrimary,
+                              fontWeight: isOwner
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: Design.spacing.sm),
+                  AppInputField(
+                    controller: textController,
+                    hint: AppLocales.atom.renameSpeakerHint.tr,
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (value) {
+                      final trimmed = value.trim().toLowerCase();
+                      final matchesOwner =
+                          ownerName != null &&
+                          trimmed == ownerName.toLowerCase();
+                      if (!matchesOwner) isOwner = false;
+                      setSheetState(() {});
+                    },
+                    suffixIcon: textController.text.isNotEmpty
+                        ? AppButton(
+                            type: EButtonType.icon,
+                            onPressed: () {
+                              textController.clear();
+                              isOwner = false;
+                              setSheetState(() {});
+                            },
+                            icon: Design.icons.close,
+                            color: colors.textMuted,
+                          )
+                        : null,
+                  ),
+                  if (!isOwner) ...[
+                    SizedBox(height: Design.spacing.sm),
+                    AppInputField(
+                      controller: emailController,
+                      label: AppLocales.atom.emailOptional.tr,
+                      hint: AppLocales.atom.emailOptionalHint.tr,
+                      keyboardType: TextInputType.emailAddress,
+                      onChanged: (_) => setSheetState(() {}),
+                    ),
+                  ],
+                  Obx(() {
+                    final suggestions = controller.suggestedSpeakerNames(
+                      speaker,
+                    );
+                    final loadingSuggestions =
+                        controller.isLoadingSpeakerSuggestions.value;
+                    if (suggestions.isEmpty && !loadingSuggestions) {
+                      return const SizedBox.shrink();
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: Design.spacing.md),
+                        Row(
+                          children: [
+                            Text(
+                              AppLocales.atom.suggestedSpeakers.tr,
+                              style: sheetCtx.typo.caption.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (loadingSuggestions) ...[
+                              SizedBox(width: Design.spacing.xs),
+                              AppLoading(
+                                size: LoadingSize.small,
+                                color: colors.primary,
+                                strokeWidth: 1.8,
+                              ),
+                            ],
+                          ],
+                        ),
+                        SizedBox(height: Design.spacing.sm),
+                        Wrap(
+                          spacing: Design.spacing.sm,
+                          runSpacing: Design.spacing.sm,
+                          children: suggestions.map((name) {
+                            final isSelected =
+                                textController.text.trim().toLowerCase() ==
+                                name.toLowerCase();
+                            return AppNeumoPressable(
+                              onTap: () {
+                                textController.text = name;
+                                textController.selection =
+                                    TextSelection.collapsed(
+                                      offset: name.length,
+                                    );
+                                isOwner =
+                                    ownerName != null &&
+                                    name.trim().toLowerCase() ==
+                                        ownerName.toLowerCase();
+                                setSheetState(() {});
+                              },
+                              soft: true,
+                              radius: 999,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Design.spacing.md,
+                                vertical: 7,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isSelected
+                                        ? Design.icons.checkCircle
+                                        : Design.icons.personOutline,
+                                    size: 14,
+                                    color: colors.primary,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    name,
+                                    style: sheetCtx.typo.labelMedium.copyWith(
+                                      color: isSelected
+                                          ? colors.primary
+                                          : colors.textPrimary,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    );
+                  }),
+                  SizedBox(height: Design.spacing.md),
+                  AppNeumoPressable(
+                    onTap: () => setSheetState(() => applyToAll = !applyToAll),
+                    soft: true,
+                    radius: Design.spacing.radiusLarge,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Design.spacing.md,
+                      vertical: Design.spacing.sm + 2,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          applyToAll
+                              ? Design.icons.checkCircle
+                              : Design.icons.radioUnchecked,
+                          size: 20,
+                          color: applyToAll ? colors.primary : colors.textMuted,
+                        ),
+                        SizedBox(width: Design.spacing.sm),
+                        Expanded(
+                          child: Text(
+                            AppLocales.atom.renameAllTurns.tr,
+                            style: sheetCtx.typo.bodySmall.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: Design.spacing.lg),
+                  AppButton(
+                    text: AppLocales.common.save.tr,
+                    isExpanded: true,
+                    onPressed: saving ? null : () => submit(),
+                  ),
+                ],
+              ),
             ),
           );
         },
       ),
       isScrollControlled: true,
-    ).whenComplete(textController.dispose);
+    ).whenComplete(() {
+      textController.dispose();
+      emailController.dispose();
+    });
   }
 
   Widget _timestampPill(BuildContext context, Duration timestamp) {

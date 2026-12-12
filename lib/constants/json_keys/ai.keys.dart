@@ -56,4 +56,7 @@ class AiKeys {
   static const command = 'command';
   static const description = 'description';
   static const key = 'key';
+  static const topicKey = 'topic_key';
+  static const contactName = 'contact_name';
+  static const createNew = 'create_new';
 }
