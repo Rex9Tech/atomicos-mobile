@@ -346,6 +346,41 @@ class FakeStorageService extends StorageService {
   void clearMediaUploadsIndex() => memory.remove(StorageKeys.mediaUploads);
 
   @override
+  Map<String, dynamic>? getActiveRecordingCheckpoint() {
+    final data = memory[StorageKeys.activeRecordingCheckpoint];
+    if (data is! Map) return null;
+    return Map<String, dynamic>.from(data);
+  }
+
+  @override
+  void saveActiveRecordingCheckpoint(Map<String, dynamic> checkpoint) {
+    memory[StorageKeys.activeRecordingCheckpoint] = Map<String, dynamic>.from(
+      checkpoint,
+    );
+  }
+
+  @override
+  void clearActiveRecordingCheckpoint() =>
+      memory.remove(StorageKeys.activeRecordingCheckpoint);
+
+  @override
+  List<Map<String, dynamic>> getPendingRecordings() {
+    final raw = memory[StorageKeys.pendingRecordings];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  @override
+  void savePendingRecordings(List<Map<String, dynamic>> items) {
+    memory[StorageKeys.pendingRecordings] = items
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  @override
   void clearAll() => memory.clear();
 }
 
@@ -805,6 +840,7 @@ class FakePaymentService extends PaymentService {
   PaginatedResponse<PurchaseModel>? purchasesResponse;
   PaginatedResponse<AccessModel>? accessesResponse;
   ApiResponse<Map<String, dynamic>>? checkoutResponse;
+  ApiResponse<Map<String, dynamic>>? sessionStatusResponse;
   ApiResponse<SubscriptionModel>? cancelResponse;
   ApiResponse<SubscriptionModel>? resumeResponse;
 
@@ -812,6 +848,7 @@ class FakePaymentService extends PaymentService {
   int? lastGetProductsLimit;
   String? lastGetProductsSearch;
   bool? lastGetProductsRecurring;
+  String? lastCheckedSessionId;
 
   @override
   void onInit() {}
@@ -892,7 +929,21 @@ class FakePaymentService extends PaymentService {
           statusCode: 200,
           data: {
             PaymentKeys.checkoutUrl: 'https://checkout.stripe.com/test_session',
+            PaymentKeys.sessionId: 'cs_test_session',
           },
+        );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> getSessionStatus(
+    String sessionId,
+  ) async {
+    lastCheckedSessionId = sessionId;
+    return sessionStatusResponse ??
+        ApiResponse.success(
+          message: 'Session status retrieved',
+          statusCode: 200,
+          data: const {'status': 'complete', 'payment_status': 'paid'},
         );
   }
 
@@ -1553,12 +1604,35 @@ class FakeRecordingService extends GetxService implements RecordingService {
 
   /// Records [reprocess] calls so tests can assert the retry path.
   final reprocessCalls = <String>[];
+  final uploadFailedCalls = <Map<String, dynamic>>[];
 
   @override
   Future<ApiResponse<RecordingModel>> reprocess(String id) async {
     reprocessCalls.add(id);
     return ApiResponse.success(
       message: 'Summary is being generated again',
+      statusCode: 200,
+      data: RecordingModel.fromJson(const {}),
+    );
+  }
+
+  @override
+  Future<ApiResponse<RecordingModel>> reportUploadFailed(
+    String id, {
+    required String reason,
+    int? statusCode,
+    int? fileSizeBytes,
+    int? durationSecs,
+  }) async {
+    uploadFailedCalls.add({
+      'id': id,
+      'reason': reason,
+      'statusCode': statusCode,
+      'fileSizeBytes': fileSizeBytes,
+      'durationSecs': durationSecs,
+    });
+    return ApiResponse.success(
+      message: 'Upload failure recorded',
       statusCode: 200,
       data: RecordingModel.fromJson(const {}),
     );

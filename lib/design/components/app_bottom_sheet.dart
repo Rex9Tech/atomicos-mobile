@@ -1,5 +1,6 @@
 // lib/design/components/app_bottom_sheet.dart
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
 
 /// Flush neumorphic bottom sheet container matching the active theme surface
@@ -30,9 +31,8 @@ class AppBottomSheet extends StatelessWidget {
     // GetX's GetModalBottomSheetRoute already wraps its child in
     // Padding(bottom: MediaQuery.viewInsets.bottom), so adding viewInsets again
     // shifts the sheet off the top of the screen when the keyboard opens.
-    final routeName = ModalRoute.of(context)?.runtimeType.toString() ?? '';
     final routeAlreadyPadsKeyboard =
-        routeName.startsWith('GetModalBottomSheetRoute');
+        ModalRoute.of(context) is GetModalBottomSheetRoute;
     final keyboardInset =
         (avoidKeyboard && !routeAlreadyPadsKeyboard) ? rawKeyboardInset : 0.0;
     final topRadius = Radius.circular(Design.spacing.radiusXLarge);
@@ -69,8 +69,17 @@ class AppBottomSheet extends StatelessWidget {
           final boundedHeight = constraints.maxHeight.isFinite
               ? constraints.maxHeight
               : media.size.height;
+          final platformView = View.maybeOf(context);
+          final physicalTopPadding = platformView != null
+              ? platformView.padding.top / platformView.devicePixelRatio
+              : 0.0;
+          final topInset = [
+            media.viewPadding.top,
+            media.padding.top,
+            physicalTopPadding,
+          ].reduce((a, b) => a > b ? a : b);
           final availableAboveKeyboard =
-              boundedHeight - keyboardInset - media.padding.top - 16;
+              boundedHeight - keyboardInset - topInset - 16;
           final capHeight = media.size.height * effectiveFraction;
           final upperBound = availableAboveKeyboard < capHeight
               ? availableAboveKeyboard

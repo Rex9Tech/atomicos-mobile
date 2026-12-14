@@ -50,6 +50,7 @@ class AppPage extends StatelessWidget {
     this.floatingActionButtonLocation,
     this.showExitConfirmation = false,
     this.showTimeZone = false,
+    this.dismissKeyboardOnTap = true,
   });
 
   final Widget child;
@@ -69,6 +70,7 @@ class AppPage extends StatelessWidget {
   /// Whether the app bar shows the small device-timezone chip (e.g.
   /// "UTC+6:30") on the right.
   final bool showTimeZone;
+  final bool dismissKeyboardOnTap;
 
   static bool get isIOS => GetPlatform.isIOS;
 
@@ -101,6 +103,8 @@ class AppPage extends StatelessWidget {
         child: page,
       ),
     );
+
+    if (!dismissKeyboardOnTap) return wrapped;
 
     return TapRegionSurface(
       child: GestureDetector(

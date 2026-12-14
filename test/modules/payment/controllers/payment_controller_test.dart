@@ -164,6 +164,31 @@ void main() {
 
       expect(controller.products.any((p) => p.id == 'prod_premium'), isTrue);
     });
+
+    test('startCheckout launches Stripe URL in-app browser and handleCheckoutReturn verifies session cleanly', () async {
+      Uri? launchedUri;
+      controller.launchCheckoutUrl = (uri) async {
+        launchedUri = uri;
+        return true;
+      };
+
+      await controller.startCheckout('prod_1', provider: PaymentKeys.providerStripe);
+
+      expect(launchedUri?.toString(), equals('https://checkout.stripe.com/test_session'));
+      expect(fakePayment.lastCheckedSessionId, isNull);
+
+      await controller.handleCheckoutReturn(
+        status: 'cancel',
+        sessionId: 'cs_test_session',
+      );
+      expect(fakePayment.lastCheckedSessionId, isNull);
+
+      await controller.handleCheckoutReturn(
+        status: 'success',
+        sessionId: 'cs_test_session',
+      );
+      expect(fakePayment.lastCheckedSessionId, equals('cs_test_session'));
+    });
   });
 
   group('PaymentController - Coupons', () {

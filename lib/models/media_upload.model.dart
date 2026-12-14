@@ -13,6 +13,8 @@ class MediaUploadModel {
   final String state;
   final double progress;
   final String? errorMessage;
+  final int? statusCode;
+  final bool terminalFailure;
   final String? assetId;
   final String? atomId;
   final String? recordingId;
@@ -35,6 +37,8 @@ class MediaUploadModel {
     this.state = MediaUploadConstants.stateQueued,
     this.progress = 0,
     this.errorMessage,
+    this.statusCode,
+    this.terminalFailure = false,
     this.assetId,
     this.atomId,
     this.recordingId,
@@ -72,6 +76,8 @@ class MediaUploadModel {
     String? state,
     double? progress,
     String? errorMessage,
+    int? statusCode,
+    bool? terminalFailure,
     String? assetId,
     String? atomId,
     String? recordingId,
@@ -96,6 +102,9 @@ class MediaUploadModel {
       progress: progress ?? this.progress,
       errorMessage:
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
+      statusCode: clearErrorMessage ? null : (statusCode ?? this.statusCode),
+      terminalFailure:
+          clearErrorMessage ? false : (terminalFailure ?? this.terminalFailure),
       assetId: assetId ?? this.assetId,
       atomId: atomId ?? this.atomId,
       recordingId: recordingId ?? this.recordingId,
@@ -123,6 +132,8 @@ class MediaUploadModel {
       MediaUploadConstants.jsonProgress: progress,
       if (errorMessage != null && errorMessage!.isNotEmpty)
         MediaUploadConstants.jsonErrorMessage: errorMessage,
+      if (statusCode != null) MediaUploadConstants.jsonStatusCode: statusCode,
+      if (terminalFailure) MediaUploadConstants.jsonTerminalFailure: true,
       if ((assetId ?? '').isNotEmpty)
         MediaUploadConstants.jsonAssetId: assetId,
       if ((atomId ?? '').isNotEmpty) MediaUploadConstants.jsonAtomId: atomId,
@@ -162,6 +173,8 @@ class MediaUploadModel {
           0,
       errorMessage:
           json[MediaUploadConstants.jsonErrorMessage]?.toString(),
+      statusCode: (json[MediaUploadConstants.jsonStatusCode] as num?)?.toInt(),
+      terminalFailure: json[MediaUploadConstants.jsonTerminalFailure] == true,
       assetId: json[MediaUploadConstants.jsonAssetId]?.toString(),
       atomId: json[MediaUploadConstants.jsonAtomId]?.toString(),
       recordingId: json[MediaUploadConstants.jsonRecordingId]?.toString(),

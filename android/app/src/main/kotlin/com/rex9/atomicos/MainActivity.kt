@@ -57,6 +57,31 @@ class MainActivity : AudioServiceActivity() {
                     result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "atomicos/audio_session")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "configureFarField" -> result.success(true)
+                    "compressWavToM4a" -> {
+                        val inputPath = call.argument<String>("inputPath")
+                        val outputPath = call.argument<String>("outputPath")
+                        val bitRate = call.argument<Int>("bitRate") ?: 32_000
+                        if (inputPath.isNullOrBlank() || outputPath.isNullOrBlank()) {
+                            result.success(null)
+                        } else {
+                            Thread {
+                                val encoded = AudioCompressor.compressWavToM4a(
+                                    inputPath = inputPath,
+                                    outputPath = outputPath,
+                                    bitRate = bitRate,
+                                )
+                                runOnUiThread { result.success(encoded) }
+                            }.start()
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

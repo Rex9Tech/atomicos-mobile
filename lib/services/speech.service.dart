@@ -804,6 +804,60 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     return bytes > 0 ? path : null;
   }
 
+  /// Repairs a WAV file whose RIFF/data sizes remained 0 after a mid-recording
+  /// process crash. Returns true when a repair was written.
+  static Future<bool> repairWavHeaderIfNeeded(String path) async {
+    try {
+      final file = File(path);
+      if (!await file.exists()) return false;
+      final totalLen = await file.length();
+      if (totalLen <= 44) return false;
+
+      final handle = await file.open(mode: FileMode.append);
+      try {
+        await handle.setPosition(0);
+        final header = await handle.read(44);
+        if (header.length < 44) return false;
+
+        final riff = String.fromCharCodes(header.sublist(0, 4));
+        final wave = String.fromCharCodes(header.sublist(8, 12));
+        final dataTag = String.fromCharCodes(header.sublist(36, 40));
+        if (riff != 'RIFF' || wave != 'WAVE' || dataTag != 'data') return false;
+
+        int readU32(int offset) =>
+            header[offset] |
+            (header[offset + 1] << 8) |
+            (header[offset + 2] << 16) |
+            (header[offset + 3] << 24);
+
+        final dataBytes = totalLen - 44;
+        final recordedRiffSize = readU32(4);
+        final recordedDataSize = readU32(40);
+        if (recordedRiffSize == dataBytes + 36 && recordedDataSize == dataBytes) {
+          return false;
+        }
+
+        List<int> u32Bytes(int v) => [
+          v & 0xFF,
+          (v >> 8) & 0xFF,
+          (v >> 16) & 0xFF,
+          (v >> 24) & 0xFF,
+        ];
+        await handle.setPosition(4);
+        await handle.writeFrom(u32Bytes(dataBytes + 36));
+        await handle.setPosition(40);
+        await handle.writeFrom(u32Bytes(dataBytes));
+        await handle.flush();
+        return true;
+      } finally {
+        await handle.close();
+      }
+    } catch (error) {
+      debugPrint('🎤 [SpeechService] WAV header repair skipped: $error');
+      return false;
+    }
+  }
+
   /// Minimal 44-byte PCM WAV header for the captured stream format.
   Uint8List _wavHeader(int dataBytes) {
     const channels = AppConstants.speechNumChannels;

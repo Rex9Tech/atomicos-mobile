@@ -36,6 +36,8 @@ class MediaUploadConstants {
   static const jsonState = 'state';
   static const jsonProgress = 'progress';
   static const jsonErrorMessage = 'errorMessage';
+  static const jsonStatusCode = 'statusCode';
+  static const jsonTerminalFailure = 'terminalFailure';
   static const jsonAssetId = 'assetId';
   static const jsonAtomId = 'atomId';
   static const jsonRecordingId = 'recordingId';

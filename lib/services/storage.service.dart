@@ -345,6 +345,37 @@ class StorageService extends GetxService {
   void clearMediaUploadsIndex() => _box.remove(StorageKeys.mediaUploads);
 
   // ============================================================
+  // RECORDING CRASH RECOVERY & OFFLINE QUEUE
+  // ============================================================
+  Map<String, dynamic>? getActiveRecordingCheckpoint() {
+    final data = _box.read(StorageKeys.activeRecordingCheckpoint);
+    if (data is! Map) return null;
+    return Map<String, dynamic>.from(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
+  void saveActiveRecordingCheckpoint(Map<String, dynamic> checkpoint) {
+    _box.write(StorageKeys.activeRecordingCheckpoint, checkpoint);
+  }
+
+  void clearActiveRecordingCheckpoint() =>
+      _box.remove(StorageKeys.activeRecordingCheckpoint);
+
+  List<Map<String, dynamic>> getPendingRecordings() {
+    final raw = _box.read(StorageKeys.pendingRecordings);
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  void savePendingRecordings(List<Map<String, dynamic>> items) {
+    _box.write(StorageKeys.pendingRecordings, items);
+  }
+
+  // ============================================================
   // UTILITY
   // ============================================================
   void clearAll() {

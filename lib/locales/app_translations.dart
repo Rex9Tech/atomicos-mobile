@@ -302,6 +302,8 @@ class AppTranslations extends Translations {
       AppLocales.payment.resumeFailed: 'Failed to resume subscription',
       AppLocales.payment.couponValidationFailed:
           'Failed to validate coupon: @error',
+      AppLocales.payment.retryCheckout: 'Retry Checkout',
+      AppLocales.payment.openInBrowser: 'Open in Browser',
       AppLocales.payment.noPurchases: 'No purchases yet',
       AppLocales.payment.noPurchasesSub:
           'Your plans, subscriptions, and credit top-ups will appear here once you complete an order.',
@@ -1185,6 +1187,12 @@ class AppTranslations extends Translations {
           'Your session expired. Tap retry to upload again.',
       AppLocales.media.uploadInterrupted:
           'Upload was interrupted. Tap retry.',
+      AppLocales.media.uploadFailedTooLarge:
+          'Recording file is too large for a single upload. Tap retry to compress and upload.',
+      AppLocales.media.uploadFailedRejected:
+          'Server rejected this file format or size. Any saved transcript is still kept.',
+      AppLocales.media.recordingSavedOffline:
+          'Recording saved on device and will sync when you are back online.',
       AppLocales.media.notificationChannelDescription:
           'Offline media download status',
       AppLocales.media.offlineEmptyTitle: 'No Downloaded Media',
@@ -1578,6 +1586,8 @@ class AppTranslations extends Translations {
       AppLocales.payment.resumeFailed: 'စာရင်းသွင်းမှု ပြန်စရန် မအောင်မြင်ပါ',
       AppLocales.payment.couponValidationFailed:
           'ကူပွန် စစ်ဆေးရန် မအောင်မြင်ပါ: @error',
+      AppLocales.payment.retryCheckout: 'ထပ်မံကြိုးစားမည်',
+      AppLocales.payment.openInBrowser: 'ဘရောက်ဇာတွင် ဖွင့်မည်',
       AppLocales.payment.noPurchases: 'ဝယ်ယူမှု မှတ်တမ်း မရှိသေးပါ',
       AppLocales.payment.noPurchasesSub:
           'အော်ဒါတစ်ခု ပြီးမြောက်သည်နှင့် သင့်အစီအစဉ်နှင့် ခရက်ဒစ် ဝယ်ယူမှုများ ဤနေရာတွင် ပေါ်လာပါမည်။',
@@ -2470,6 +2480,12 @@ class AppTranslations extends Translations {
           'သင့် session သက်တမ်းကုန်သွားပါပြီ။ ထပ်စမ်းရန် နှိပ်ပါ။',
       AppLocales.media.uploadInterrupted:
           'အပ်လုဒ် ရပ်တန့်ခံခဲ့ရပါသည်။ ထပ်စမ်းပါ။',
+      AppLocales.media.uploadFailedTooLarge:
+          'ဖိုင်အရွယ်အစား ကြီးလွန်းပါသည်။ ချုံ့၍ ပြန်ပို့ရန် ထပ်စမ်းပါ။',
+      AppLocales.media.uploadFailedRejected:
+          'ဆာဗာမှ ဤဖိုင်အမျိုးအစား သို့မဟုတ် အရွယ်အစားကို လက်မခံပါ။ သိမ်းထားသော စာသားကို ဆက်လက်ထိန်းသိမ်းထားပါသည်။',
+      AppLocales.media.recordingSavedOffline:
+          'အသံဖမ်းမှုကို စက်ထဲတွင် သိမ်းဆည်းထားပြီး အင်တာနက်ပြန်ရချိန်တွင် အလိုအလျောက် ပို့ပေးပါမည်။',
       AppLocales.media.notificationChannelDescription:
           'Offline မီဒီယာ ဒေါင်းလုဒ်အခြေအနေ',
       AppLocales.media.offlineEmptyTitle: 'ဒေါင်းလုဒ်လုပ်ထားသော ဗီဒီယို မရှိပါ',

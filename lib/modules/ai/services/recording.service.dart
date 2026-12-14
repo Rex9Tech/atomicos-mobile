@@ -34,6 +34,28 @@ class RecordingService extends GetxService {
     );
   }
 
+  /// POST /v1/recordings/:id/upload-failed - reports a terminal client upload
+  /// failure so admins are alerted and saved live transcripts still summarize.
+  Future<ApiResponse<RecordingModel>> reportUploadFailed(
+    String id, {
+    required String reason,
+    int? statusCode,
+    int? fileSizeBytes,
+    int? durationSecs,
+  }) async {
+    final response = await _api.post(
+      ServerRoutes.recordingUploadFailed(id),
+      {
+        RecordingKeys.reason: reason,
+        RecordingKeys.statusCode: ?statusCode,
+        RecordingKeys.fileSizeBytes: ?fileSizeBytes,
+        RecordingKeys.durationSecs: ?durationSecs,
+      },
+      showLoading: false,
+    );
+    return _parse(response);
+  }
+
   /// POST /v1/recordings - start a recording session.
   Future<ApiResponse<RecordingModel>> start(
     String title, {

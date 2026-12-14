@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/modules/payment/controllers/checkout.controller.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -31,6 +32,7 @@ class FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
 
   NavigationRequestCallback? navigationCallback;
   HttpResponseErrorCallback? httpErrorCallback;
+  WebResourceErrorCallback? webResourceErrorCallback;
 
   @override
   Future<void> setOnPageStarted(PageEventCallback onPageStarted) async {}
@@ -39,7 +41,11 @@ class FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
   Future<void> setOnPageFinished(PageEventCallback onPageFinished) async {}
 
   @override
-  Future<void> setOnWebResourceError(WebResourceErrorCallback onWebResourceError) async {}
+  Future<void> setOnWebResourceError(
+    WebResourceErrorCallback onWebResourceError,
+  ) async {
+    webResourceErrorCallback = onWebResourceError;
+  }
 
   @override
   Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async {
@@ -142,6 +148,46 @@ void main() {
 
       expect(decision, equals(NavigationDecision.prevent));
       expect(fakePlatform.lastDelegate?.httpErrorCallback, isNotNull);
+    });
+
+    test('navigation delegate prevents mobile-return and custom scheme URLs and captures webResourceError', () {
+      Get.routing.args = {'url': 'https://checkout.stripe.com/pay/cs_test_123'};
+      final controller = Get.put(CheckoutController());
+
+      final callback = fakePlatform.lastDelegate?.navigationCallback;
+      expect(callback, isNotNull);
+
+      expect(
+        callback!(NavigationRequest(
+          url: 'https://api.atomicos.io/payment/mobile-return?status=success&session_id=cs_123',
+          isMainFrame: true,
+        )),
+        equals(NavigationDecision.prevent),
+      );
+      expect(
+        callback(NavigationRequest(
+          url: 'https://atomicos.io/success',
+          isMainFrame: true,
+        )),
+        equals(NavigationDecision.prevent),
+      );
+      expect(
+        callback(NavigationRequest(
+          url: '${NotificationConstants.appUrlScheme}://payment?status=cancel',
+          isMainFrame: true,
+        )),
+        equals(NavigationDecision.prevent),
+      );
+
+      final errCallback = fakePlatform.lastDelegate?.webResourceErrorCallback;
+      expect(errCallback, isNotNull);
+      errCallback!(WebResourceError(
+        errorCode: -1009,
+        description: 'Internet connection appears to be offline.',
+        isForMainFrame: true,
+      ));
+      expect(controller.isLoading.value, isFalse);
+      expect(controller.loadError.value, contains('offline'));
     });
   });
 }

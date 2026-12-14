@@ -123,6 +123,8 @@ class ServerRoutes {
   static String recordingFinish(String id) => api('/recordings/$id/finish');
   static String recordingReprocess(String id) =>
       api('/recordings/$id/reprocess');
+  static String recordingUploadFailed(String id) =>
+      api('/recordings/$id/upload-failed');
 
   // Speech service api
   static String get textToSpeech => api('/speech/tts');

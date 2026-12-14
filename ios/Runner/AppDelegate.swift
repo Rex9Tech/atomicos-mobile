@@ -102,10 +102,111 @@ import UIKit
         switch call.method {
         case "configureFarField":
           result(self.configureFarFieldAudioSession())
+        case "compressWavToM4a":
+          guard let args = call.arguments as? [String: Any],
+                let inputPath = args["inputPath"] as? String,
+                let outputPath = args["outputPath"] as? String else {
+            result(nil)
+            return
+          }
+          let bitRate = (args["bitRate"] as? Int) ?? 32_000
+          self.compressWavToM4a(
+            inputPath: inputPath,
+            outputPath: outputPath,
+            bitRate: bitRate,
+            completion: { path in
+              DispatchQueue.main.async {
+                result(path)
+              }
+            }
+          )
         default:
           result(FlutterMethodNotImplemented)
         }
       }
+  }
+
+  private func compressWavToM4a(
+    inputPath: String,
+    outputPath: String,
+    bitRate: Int,
+    completion: @escaping (String?) -> Void
+  ) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      let inputUrl = URL(fileURLWithPath: inputPath)
+      let outputUrl = URL(fileURLWithPath: outputPath)
+      try? FileManager.default.removeItem(at: outputUrl)
+
+      let asset = AVURLAsset(url: inputUrl)
+      guard let track = asset.tracks(withMediaType: .audio).first,
+            let reader = try? AVAssetReader(asset: asset),
+            let writer = try? AVAssetWriter(outputURL: outputUrl, fileType: .m4a) else {
+        completion(nil)
+        return
+      }
+
+      let readerSettings: [String: Any] = [
+        AVFormatIDKey: kAudioFormatLinearPCM,
+        AVSampleRateKey: 16_000,
+        AVNumberOfChannelsKey: 1,
+        AVLinearPCMBitDepthKey: 16,
+        AVLinearPCMIsFloatKey: false,
+        AVLinearPCMIsBigEndianKey: false,
+        AVLinearPCMIsNonInterleaved: false
+      ]
+      let readerOutput = AVAssetReaderTrackOutput(track: track, outputSettings: readerSettings)
+      readerOutput.alwaysCopiesSampleData = false
+      guard reader.canAdd(readerOutput) else {
+        completion(nil)
+        return
+      }
+      reader.add(readerOutput)
+
+      let writerSettings: [String: Any] = [
+        AVFormatIDKey: kAudioFormatMPEG4AAC,
+        AVSampleRateKey: 16_000,
+        AVNumberOfChannelsKey: 1,
+        AVEncoderBitRateKey: bitRate
+      ]
+      let writerInput = AVAssetWriterInput(mediaType: .audio, outputSettings: writerSettings)
+      writerInput.expectsMediaDataInRealTime = false
+      guard writer.canAdd(writerInput) else {
+        completion(nil)
+        return
+      }
+      writer.add(writerInput)
+
+      guard writer.startWriting(), reader.startReading() else {
+        completion(nil)
+        return
+      }
+      writer.startSession(atSourceTime: .zero)
+
+      let queue = DispatchQueue(label: "com.rex9.atomicos.audio.compress")
+      writerInput.requestMediaDataWhenReady(on: queue) {
+        while writerInput.isReadyForMoreMediaData {
+          if let sampleBuffer = readerOutput.copyNextSampleBuffer() {
+            if !writerInput.append(sampleBuffer) {
+              reader.cancelReading()
+              writer.cancelWriting()
+              completion(nil)
+              return
+            }
+          } else {
+            writerInput.markAsFinished()
+            writer.finishWriting {
+              if writer.status == .completed && FileManager.default.fileExists(atPath: outputPath) {
+                completion(outputPath)
+              } else {
+                try? FileManager.default.removeItem(at: outputUrl)
+                completion(nil)
+              }
+            }
+            return
+          }
+        }
+      }
+    }
   }
 
   private func configureFarFieldAudioSession() -> Bool {

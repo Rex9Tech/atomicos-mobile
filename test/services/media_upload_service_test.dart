@@ -8,7 +8,9 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/ai/services/recording.service.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/audio_compression.service.dart';
 import 'package:atomicos_mobile/services/media_upload.service.dart';
 import 'package:atomicos_mobile/services/push_notification.service.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
@@ -105,9 +107,17 @@ class _FakeUploadTransport implements UploadTransport {
     Task task,
     TaskStatus status, {
     String? responseBody,
+    int? responseStatusCode,
   }) {
     statusCallback?.call(
-      TaskStatusUpdate(task, status, null, responseBody),
+      TaskStatusUpdate(
+        task,
+        status,
+        null,
+        responseBody,
+        null,
+        responseStatusCode,
+      ),
     );
   }
 }
@@ -374,6 +384,65 @@ void main() {
         MediaUploadConstants.stateQueued,
       );
       expect(fakeTransport.enqueued.length, 2);
+    });
+
+    test('compresses recording WAV to M4A before enqueueing when compressor shrinks it', () async {
+      final wav = File('${tempRoot.path}/recording.wav')
+        ..writeAsBytesSync(List<int>.filled(4096, 1));
+      AudioCompressionService.debugCompressOverride =
+          (inputPath, outputPath, bitRate) async {
+        File(outputPath).writeAsBytesSync(List<int>.filled(512, 2));
+        return outputPath;
+      };
+      addTearDown(() => AudioCompressionService.debugCompressOverride = null);
+
+      final entry = await uploads.enqueueUpload(
+        filePath: wav.path,
+        filename: 'recording.wav',
+        folder: 'recordings',
+        deleteSourceAfter: true,
+      );
+
+      expect(entry.name, 'recording.m4a');
+      expect(entry.localPath, endsWith('.m4a'));
+      expect(File(entry.localPath).existsSync(), isTrue);
+      expect(wav.existsSync(), isFalse);
+      expect(fakeTransport.enqueued.single.filename, endsWith('.m4a'));
+    });
+
+    test('marks 413 as terminal, alerts core recording endpoint, and skips non-WAV reconnect retry', () async {
+      final fakeRecording = FakeRecordingService();
+      Get.put<RecordingService>(fakeRecording);
+
+      final mp3 = createSourceFile('clip.mp3');
+      final entry = await uploads.enqueueUpload(
+        filePath: mp3.path,
+        filename: 'clip.mp3',
+        folder: 'recordings',
+        durationSecs: 6274,
+        followUpType: MediaUploadConstants.followUpAttachToAtom,
+        atomId: 'atom-1',
+        recordingId: 'rec-413',
+      );
+      final task = fakeTransport.enqueued.single;
+
+      fakeTransport.emitStatus(
+        task,
+        TaskStatus.failed,
+        responseStatusCode: 413,
+      );
+      await waitFor(() => uploads.entries[entry.taskId]!.isFailed);
+      await waitFor(() => fakeRecording.uploadFailedCalls.isNotEmpty);
+
+      final failed = uploads.entries[entry.taskId]!;
+      expect(failed.terminalFailure, isTrue);
+      expect(failed.statusCode, 413);
+      expect(failed.errorMessage, AppLocales.media.uploadFailedTooLarge.tr);
+      expect(fakeRecording.uploadFailedCalls.single['statusCode'], 413);
+
+      // Reconnect must not infinitely retry permanent non-WAV 413/422 errors.
+      await uploads.retryPendingOnReconnect();
+      expect(fakeTransport.enqueued.length, 1);
     });
   });
 }

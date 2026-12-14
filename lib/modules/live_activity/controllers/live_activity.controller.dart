@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
@@ -89,6 +90,11 @@ class LiveActivityController extends GetxController {
 
   /// Where the captured audio lands while recording.
   String? _capturePath;
+
+  /// Preserves the finalized capture file path across finish retries so a
+  /// transient `/finish` failure never loses the recorded audio.
+  String? _finalizedAudioPath;
+  bool _captureStopped = false;
 
   String get formattedElapsed {
     final m = (elapsedSeconds.value ~/ 60).toString().padLeft(2, '0');
@@ -271,6 +277,8 @@ class LiveActivityController extends GetxController {
     }
 
     _capturePath = await _newCapturePath();
+    _finalizedAudioPath = null;
+    _captureStopped = false;
 
     // Keep the mic + live transcript alive when the user switches apps (e.g.
     // joining the meeting in Zoom). The socket must also keep reconnecting: a
@@ -280,6 +288,7 @@ class LiveActivityController extends GetxController {
     await _background.start(title: effectiveTitle);
 
     await _startLiveTranscript();
+    _saveRecordingCheckpoint(title: effectiveTitle);
   }
 
   /// Handles a Pause / Resume / Stop tap on the recording notification.
@@ -399,6 +408,7 @@ class LiveActivityController extends GetxController {
     isFinishing.value = true;
     isRecording.value = false;
     _ticker?.cancel();
+    _storage?.clearActiveRecordingCheckpoint();
 
     try {
       await _speech
@@ -409,7 +419,9 @@ class LiveActivityController extends GetxController {
       _socket.allowBackgroundReconnect = false;
       await _background.stop();
 
-      final audioPath = await _speech.finishCapture();
+      final audioPath = _finalizedAudioPath ?? await _speech.finishCapture();
+      _finalizedAudioPath = null;
+      _capturePath = null;
       if (audioPath != null && audioPath.isNotEmpty) {
         try {
           final file = File(audioPath);
@@ -434,47 +446,70 @@ class LiveActivityController extends GetxController {
     if (isFinishing.value) return;
     isFinishing.value = true;
     _ticker?.cancel();
-    String? audioPath;
+    var audioPath = _finalizedAudioPath;
 
     try {
       // Best-effort teardown: every step is bounded so a stalled mic, socket
       // or OEM plugin can never wedge the finish (testers: "End does nothing,
-      // can't exit"). On timeout the underlying step keeps running in the
-      // background - only the wait ends.
-      await _speech
-          .stopListening()
-          .timeout(teardownTimeout, onTimeout: () {});
-      isTranscriptLive.value = false;
-      // The session is over - drop the foreground service (and its
-      // notification) now that the mic no longer needs background access.
-      _speech.allowBackgroundListening = false;
-      _socket.allowBackgroundReconnect = false;
-      await _background.stop();
-      // Closes the WAV so it can be uploaded.
-      audioPath = await _speech.finishCapture();
-      // Report the file's real length, not the timer - background chunks can
-      // be dropped, which made the atom show more time than the audio
-      // actually has.
+      // can't exit"). Guard with `_captureStopped` so retrying finish after a
+      // network error reuses `_finalizedAudioPath` without wiping audio.
+      if (!_captureStopped) {
+        await _speech
+            .stopListening()
+            .timeout(teardownTimeout, onTimeout: () {});
+        isTranscriptLive.value = false;
+        _speech.allowBackgroundListening = false;
+        _socket.allowBackgroundReconnect = false;
+        await _background.stop();
+        audioPath = await _speech.finishCapture() ?? _finalizedAudioPath;
+        _finalizedAudioPath = audioPath;
+        _captureStopped = true;
+      }
       final capturedSecs = capturedAudioSeconds(audioPath);
 
-      final id = recordingId.value;
+      var id = recordingId.value;
+      final effectiveTitle =
+          _calendarTitle ?? AppLocales.recording.liveMeeting.tr;
+      final transcript = _speech.liveText.value.trim();
+      final note = noteController.text.trim();
+      final durationSecs = capturedSecs ?? elapsedSeconds.value;
+
       if (id == null || id.isEmpty) {
-        isFinishing.value = false;
-        AppSnackbar.dismiss();
-        Get.back();
+        final started = await _recording
+            .start(
+              effectiveTitle,
+              contacts: _calendarContacts.isNotEmpty ? _calendarContacts : null,
+            )
+            .timeout(const Duration(seconds: 15));
+        if (started.success && (started.data?.id ?? '').isNotEmpty) {
+          id = started.data!.id;
+          recordingId.value = id;
+        }
+      }
+
+      if (id == null || id.isEmpty) {
+        _queuePendingOfflineRecording(
+          title: effectiveTitle,
+          durationSecs: durationSecs,
+          audioPath: audioPath,
+          transcript: transcript,
+          note: note,
+        );
+        _storage?.clearActiveRecordingCheckpoint();
+        AppRoutes.toHome();
+        AppSnackbar.info(AppLocales.media.recordingSavedOffline.tr);
         return;
       }
+
+      _saveRecordingCheckpoint(title: effectiveTitle);
 
       final result = await _recording
           .finish(
             id,
-            durationSecs: capturedSecs ?? elapsedSeconds.value,
+            durationSecs: durationSecs,
             hasAudio: audioPath != null,
-            // Read the shared STT stream directly: the mirrored panel value
-            // can lag (or start empty on a page/controller recreation), which
-            // silently sent an empty transcript and skipped the summary.
-            transcript: _speech.liveText.value.trim(),
-            note: noteController.text.trim(),
+            transcript: transcript,
+            note: note,
             contacts:
                 _calendarContacts.isNotEmpty ? _calendarContacts : null,
           )
@@ -483,8 +518,6 @@ class LiveActivityController extends GetxController {
         final atomId = result.data?.atomId ?? '';
         if (atomId.isNotEmpty) {
           if (audioPath != null) {
-            // A slow upload must not hold the screen hostage - if upload fails
-            // or times out, fall back immediately so the live transcript still summarizes.
             final audioQueued = await _uploadAudio(
               atomId,
               audioPath,
@@ -495,16 +528,15 @@ class LiveActivityController extends GetxController {
             }
           }
           if (attachments.isNotEmpty) {
-            // Same bounded best-effort as the audio: the atom already
-            // exists, so every staged file rides upload → attach and the
-            // screen never waits forever on a slow connection.
             await _uploadAttachments(
               atomId,
               attachments.toList(),
             ).timeout(uploadWaitTimeout, onTimeout: () {});
           }
-          // Ask which molecule the new atom belongs to - dismissing leaves it
-          // uncategorized, and a failure here must never block the finish.
+          _storage?.clearActiveRecordingCheckpoint();
+          _finalizedAudioPath = null;
+          // Ask which space the new note belongs to - dismissing leaves it
+          // in General, and a failure here must never block the finish.
           try {
             final picked = await showMoleculePickerSheet();
             if (picked != null && picked.isNotEmpty) {
@@ -512,12 +544,12 @@ class LiveActivityController extends GetxController {
               await Get.find<CategoryService>().refresh();
             }
           } catch (_) {}
-          // Return to Home while the recording processes in the background
-          // queue - the user gets notified once transcription & summary land.
           AppRoutes.toHome();
           AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
           return;
         }
+        _storage?.clearActiveRecordingCheckpoint();
+        _finalizedAudioPath = null;
         AppSnackbar.dismiss();
         AppRoutes.toHome();
       } else {
@@ -525,14 +557,13 @@ class LiveActivityController extends GetxController {
         isFinishing.value = false;
       }
     } catch (error) {
-      // Anything unexpected (a timed-out finish call, a platform error) must
-      // leave the screen usable. The request may have SUCCEEDED server-side
-      // while the client timed out, so check before reporting a failure.
       debugPrint('🎙️ [LiveActivity] finish failed: $error');
       if (await _recoverFinishedRecording(
         recordingId.value,
         audioPath: audioPath,
       )) {
+        _storage?.clearActiveRecordingCheckpoint();
+        _finalizedAudioPath = null;
         return;
       }
       AppSnackbar.error(AppLocales.recording.finishFailed.tr);
@@ -650,15 +681,59 @@ class LiveActivityController extends GetxController {
   }
 
   Future<String> _newCapturePath() async {
-    final dir = await getTemporaryDirectory();
+    final dir = await getApplicationSupportDirectory();
+    final activeDir = Directory('${dir.path}/active_recordings');
+    if (!await activeDir.exists()) {
+      await activeDir.create(recursive: true);
+    }
     final stamp = DateTime.now().millisecondsSinceEpoch;
-    return '${dir.path}/atomicos_recording_$stamp.wav';
+    return '${activeDir.path}/atomicos_recording_$stamp.wav';
+  }
+
+  void _saveRecordingCheckpoint({String? title}) {
+    final path = _finalizedAudioPath ?? _capturePath;
+    if (path == null || path.isEmpty) return;
+    _storage?.saveActiveRecordingCheckpoint({
+      'recording_id': recordingId.value,
+      'title': title ?? _calendarTitle ?? AppLocales.recording.liveMeeting.tr,
+      'audio_path': path,
+      'duration_secs': elapsedSeconds.value,
+      'transcript': _speech.liveText.value.trim(),
+      'note': noteController.text.trim(),
+      if (_calendarContacts.isNotEmpty) 'contacts': _calendarContacts,
+      'updated_at': AppDateTime.toUtcIso(DateTime.now()),
+    });
+  }
+
+  void _queuePendingOfflineRecording({
+    required String title,
+    required int durationSecs,
+    required String? audioPath,
+    required String transcript,
+    required String note,
+  }) {
+    final storage = _storage;
+    if (storage == null) return;
+    final list = storage.getPendingRecordings().toList();
+    list.add({
+      'title': title,
+      'duration_secs': durationSecs,
+      'audio_path': audioPath,
+      'transcript': transcript,
+      'note': note,
+      if (_calendarContacts.isNotEmpty) 'contacts': _calendarContacts,
+      'created_at': AppDateTime.toUtcIso(DateTime.now()),
+    });
+    storage.savePendingRecordings(list);
   }
 
   void _startTicker() {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       elapsedSeconds.value++;
+      if (elapsedSeconds.value % 15 == 0) {
+        _saveRecordingCheckpoint();
+      }
       // Android can quietly refresh the ongoing FGS notification. On iOS,
       // flutter_foreground_task re-posts a UNNotification on every update and
       // always presents it as .alert - so a 1s tick floods banners. Only push

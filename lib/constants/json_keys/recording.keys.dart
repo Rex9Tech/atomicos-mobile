@@ -14,6 +14,9 @@ class RecordingKeys {
   static const startedAt = 'started_at';
   static const endedAt = 'ended_at';
   static const atomId = 'atom_id';
+  static const reason = 'reason';
+  static const statusCode = 'status_code';
+  static const fileSizeBytes = 'file_size_bytes';
   static const metadata = 'metadata';
   static const createdAt = 'created_at';
   static const updatedAt = 'updated_at';

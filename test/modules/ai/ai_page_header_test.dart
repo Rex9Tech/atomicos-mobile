@@ -61,9 +61,9 @@ void main() {
     ]);
     await tester.pumpAndSettle();
 
-    // The header (clock = rooms button) is visible before scrolling.
+    // The header (menu = Spaces & chats drawer button) is visible before scrolling.
     expect(
-      tester.getTopLeft(find.byIcon(Design.icons.clock)).dy,
+      tester.getTopLeft(find.byIcon(Design.icons.menu)).dy,
       lessThan(120),
     );
 
@@ -75,7 +75,7 @@ void main() {
 
     // Regression guard: the header used to scroll away with the messages.
     // It must stay pinned at the top of the chat.
-    final headerY = tester.getTopLeft(find.byIcon(Design.icons.clock)).dy;
+    final headerY = tester.getTopLeft(find.byIcon(Design.icons.menu)).dy;
     expect(headerY, greaterThanOrEqualTo(0));
     expect(headerY, lessThan(120));
   });

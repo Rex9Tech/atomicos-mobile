@@ -1,6 +1,7 @@
 // test/services/speech_service_test.dart
+import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
 
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
@@ -108,6 +109,11 @@ void main() {
 
     setUp(() {
       TestWidgetsFlutterBinding.ensureInitialized();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('com.llfbandit.record/messages'),
+            (call) async => null,
+          );
       Get.testMode = true;
       Get.reset();
       socket = _TrackingSocketService();
@@ -121,6 +127,11 @@ void main() {
 
     tearDown(() async {
       await speech.stopListening();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('com.llfbandit.record/messages'),
+            null,
+          );
       Get.reset();
     });
 
@@ -175,4 +186,29 @@ void main() {
       expect(speech.isReconnectingCaptions.value, isFalse);
     });
   });
+
+  test('SpeechService.repairWavHeaderIfNeeded repairs crashed WAV headers whose size fields stayed zero', () async {
+      final tmp = Directory.systemTemp.createTempSync('wav_repair_test');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final wav = File('${tmp.path}/crashed.wav');
+      final data = List<int>.filled(640, 7);
+      final header = <int>[
+        ...'RIFF'.codeUnits, 0, 0, 0, 0,
+        ...'WAVE'.codeUnits,
+        ...'fmt '.codeUnits, 16, 0, 0, 0, 1, 0, 1, 0, 0x80, 0x3E, 0, 0, 0, 0x7D, 0, 0, 2, 0, 16, 0,
+        ...'data'.codeUnits, 0, 0, 0, 0,
+      ];
+      wav.writeAsBytesSync([...header, ...data]);
+
+      final repaired = await SpeechService.repairWavHeaderIfNeeded(wav.path);
+      expect(repaired, isTrue);
+
+      final bytes = wav.readAsBytesSync();
+      final riffSize =
+          bytes[4] | (bytes[5] << 8) | (bytes[6] << 16) | (bytes[7] << 24);
+      final dataSize =
+          bytes[40] | (bytes[41] << 8) | (bytes[42] << 16) | (bytes[43] << 24);
+      expect(dataSize, 640);
+      expect(riffSize, 640 + 36);
+    });
 }

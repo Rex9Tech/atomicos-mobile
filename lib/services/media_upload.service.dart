@@ -13,8 +13,11 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/services/audio_compression.service.dart';
+import 'package:atomicos_mobile/services/speech.service.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
 
+import '../modules/ai/services/recording.service.dart';
 import '../modules/auth/auth.dart';
 
 class MediaUploadException implements Exception {
@@ -197,6 +200,8 @@ class MediaUploadService extends GetxService {
     }
 
     await retryPendingFollowUps();
+    await _recoverOrphanedRecordingCheckpoint();
+    await _flushPendingOfflineRecordings();
   }
 
   // ============================================================
@@ -237,24 +242,52 @@ class MediaUploadService extends GetxService {
   }) async {
     await _ensureDir();
 
-    final source = File(filePath);
+    var effectivePath = filePath;
+    var effectiveName = filename;
+    var compressedTempCreated = false;
+    if (folder == 'recordings' && effectiveName.toLowerCase().endsWith('.wav')) {
+      final compressedPath =
+          await AudioCompressionService.compressWavToM4aIfPossible(filePath);
+      if (compressedPath != filePath) {
+        effectivePath = compressedPath;
+        final dot = effectiveName.lastIndexOf('.');
+        effectiveName = dot > 0 ? '${effectiveName.substring(0, dot)}.m4a' : '$effectiveName.m4a';
+        compressedTempCreated = true;
+      }
+    }
+
+    final source = File(effectivePath);
     if (!await source.exists()) {
       throw const MediaUploadException('File is no longer available');
     }
 
     final taskId = _buildTaskId();
-    final safeName = _safeFileName(filename);
+    final safeName = _safeFileName(effectiveName);
     final storedDir = Directory(
       '${_uploadsDir!.path}/$taskId',
     );
     await storedDir.create(recursive: true);
     final stored = File('${storedDir.path}/$safeName');
-    await source.copy(stored.path);
+    if (deleteSourceAfter) {
+      try {
+        await source.rename(stored.path);
+      } catch (_) {
+        await source.copy(stored.path);
+      }
+      if (compressedTempCreated && filePath != effectivePath) {
+        final origWav = File(filePath);
+        if (await origWav.exists()) {
+          await origWav.delete().catchError((_) => origWav);
+        }
+      }
+    } else {
+      await source.copy(stored.path);
+    }
 
     final entry = MediaUploadModel(
       taskId: taskId,
-      name: filename,
-      displayName: displayName ?? filename,
+      name: effectiveName,
+      displayName: displayName ?? effectiveName,
       type: type,
       folder: folder,
       durationSecs: durationSecs,
@@ -305,9 +338,39 @@ class MediaUploadService extends GetxService {
       return;
     }
 
-    final safeName = _safeFileName(entry.name);
+    var updatedEntry = entry;
+    var safeName = _safeFileName(updatedEntry.name);
+    if (updatedEntry.folder == 'recordings' &&
+        updatedEntry.localPath.toLowerCase().endsWith('.wav')) {
+      final compressedPath =
+          await AudioCompressionService.compressWavToM4aIfPossible(
+            updatedEntry.localPath,
+          );
+      if (compressedPath != updatedEntry.localPath) {
+        final dot = updatedEntry.name.lastIndexOf('.');
+        final nextName = dot > 0
+            ? '${updatedEntry.name.substring(0, dot)}.m4a'
+            : '${updatedEntry.name}.m4a';
+        final nextSafeName = _safeFileName(nextName);
+        final nextStored = File('${file.parent.path}/$nextSafeName');
+        try {
+          await File(compressedPath).rename(nextStored.path);
+        } catch (_) {
+          await File(compressedPath).copy(nextStored.path);
+        }
+        if (await file.exists()) {
+          await file.delete().catchError((_) => file);
+        }
+        updatedEntry = updatedEntry.copyWith(
+          name: nextName,
+          localPath: nextStored.path,
+        );
+        safeName = nextSafeName;
+      }
+    }
+
     _setEntry(
-      entry.copyWith(
+      updatedEntry.copyWith(
         state: MediaUploadConstants.stateQueued,
         progress: 0,
         secureRetryDone: false,
@@ -353,10 +416,16 @@ class MediaUploadService extends GetxService {
   /// file is still on disk when connectivity comes back online.
   Future<void> retryPendingOnReconnect() async {
     await retryPendingFollowUps();
+    await _flushPendingOfflineRecordings();
     for (final entry in entries.values.toList()) {
       if (!entry.isFailed) continue;
       if (entry.needsFollowUp && entry.hasUploadedAsset) {
         await retryUpload(entry.taskId);
+        continue;
+      }
+      final canCompressLegacyWav = entry.folder == 'recordings' &&
+          entry.localPath.toLowerCase().endsWith('.wav');
+      if (entry.terminalFailure && !canCompressLegacyWav) {
         continue;
       }
       if (entry.localPath.isNotEmpty && await File(entry.localPath).exists()) {
@@ -441,7 +510,13 @@ class MediaUploadService extends GetxService {
 
   /// Maps transport/HTTP noise onto copy a user can act on. The raw message is
   /// still logged for support.
-  String _friendlyUploadFailure(String raw) {
+  String _friendlyUploadFailure(String raw, {int? statusCode}) {
+    if (statusCode == 413) {
+      return AppLocales.media.uploadFailedTooLarge.tr;
+    }
+    if (statusCode == 422) {
+      return AppLocales.media.uploadFailedRejected.tr;
+    }
     final lower = raw.toLowerCase();
     final looksOffline = lower.contains('socketexception') ||
         lower.contains('handshakeexception') ||
@@ -672,19 +747,28 @@ class MediaUploadService extends GetxService {
       }
     }
 
+    final isTerminal = statusCode == 400 ||
+        statusCode == 403 ||
+        statusCode == 404 ||
+        statusCode == 413 ||
+        statusCode == 422;
+
     debugPrint(
       '⚠️ [MediaUploadService] upload ${entry.taskId} failed: $message '
-      '(status: ${statusCode ?? '-'})',
+      '(status: ${statusCode ?? '-'}, terminal: $isTerminal)',
     );
     final failureMessage = staleSession
         ? AppLocales.media.uploadSessionRenewed.tr
-        : _friendlyUploadFailure(message);
+        : _friendlyUploadFailure(message, statusCode: statusCode);
     _setEntry(
       entry.copyWith(
         state: MediaUploadConstants.stateFailed,
         errorMessage: failureMessage,
+        statusCode: statusCode,
+        terminalFailure: isTerminal,
       ),
     );
+    _reportRecordingUploadFailure(entry, message, statusCode: statusCode);
     _triggerRecordingReprocessFallback(entry);
   }
 
@@ -695,6 +779,135 @@ class MediaUploadService extends GetxService {
     entries.refresh();
     _lastPersistedProgress.remove(entry.taskId);
     _persistIndex();
+  }
+
+  void _reportRecordingUploadFailure(
+    MediaUploadModel entry,
+    String rawReason, {
+    int? statusCode,
+  }) {
+    final recordingId = entry.recordingId?.trim() ?? '';
+    if (recordingId.isEmpty ||
+        entry.followUpType != MediaUploadConstants.followUpAttachToAtom) {
+      return;
+    }
+    if (!Get.isRegistered<RecordingService>()) return;
+
+    unawaited(() async {
+      try {
+        int? fileSizeBytes;
+        if (entry.localPath.isNotEmpty) {
+          final file = File(entry.localPath);
+          if (await file.exists()) {
+            fileSizeBytes = await file.length();
+          }
+        }
+        await Get.find<RecordingService>().reportUploadFailed(
+          recordingId,
+          reason: rawReason,
+          statusCode: statusCode,
+          fileSizeBytes: fileSizeBytes,
+          durationSecs: entry.durationSecs,
+        );
+      } catch (error) {
+        debugPrint(
+          '⚠️ [MediaUploadService] reportUploadFailed skipped ($recordingId): $error',
+        );
+      }
+    }());
+  }
+
+  Future<void> _recoverOrphanedRecordingCheckpoint() async {
+    final checkpoint = _storage.getActiveRecordingCheckpoint();
+    if (checkpoint == null || checkpoint.isEmpty) return;
+
+    final audioPath = checkpoint['audio_path']?.toString().trim() ?? '';
+    if (audioPath.isNotEmpty) {
+      await SpeechService.repairWavHeaderIfNeeded(audioPath);
+    }
+
+    final pending = _storage.getPendingRecordings().toList();
+    pending.add(checkpoint);
+    _storage.savePendingRecordings(pending);
+    _storage.clearActiveRecordingCheckpoint();
+  }
+
+  Future<void> _flushPendingOfflineRecordings() async {
+    if (!Get.isRegistered<RecordingService>()) return;
+    final pending = _storage.getPendingRecordings();
+    if (pending.isEmpty) return;
+
+    final recordingService = Get.find<RecordingService>();
+    final remaining = <Map<String, dynamic>>[];
+
+    for (final item in pending) {
+      try {
+        var recId = item['recording_id']?.toString().trim() ?? '';
+        final title = item['title']?.toString().trim() ?? '';
+        final audioPath = item['audio_path']?.toString().trim() ?? '';
+        final durationSecs = (item['duration_secs'] as num?)?.toInt() ?? 0;
+        final transcript = item['transcript']?.toString() ?? '';
+        final note = item['note']?.toString() ?? '';
+        final rawContacts = item['contacts'];
+        final contacts = rawContacts is List
+            ? rawContacts
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList(growable: false)
+            : null;
+
+        final hasAudioFile = audioPath.isNotEmpty && await File(audioPath).exists();
+        if (hasAudioFile) {
+          await SpeechService.repairWavHeaderIfNeeded(audioPath);
+        }
+
+        if (recId.isEmpty) {
+          final started = await recordingService.start(
+            title.isEmpty ? AppLocales.recording.liveMeeting.tr : title,
+            contacts: contacts,
+          );
+          if (!started.success || (started.data?.id ?? '').isEmpty) {
+            remaining.add(item);
+            continue;
+          }
+          recId = started.data!.id;
+        }
+
+        final finished = await recordingService.finish(
+          recId,
+          durationSecs: durationSecs,
+          hasAudio: hasAudioFile,
+          transcript: transcript,
+          note: note,
+          contacts: contacts,
+        );
+        final atomId = finished.data?.atomId ?? '';
+        if (!finished.success || atomId.isEmpty) {
+          remaining.add({...item, 'recording_id': recId});
+          continue;
+        }
+
+        if (hasAudioFile) {
+          await enqueueUpload(
+            filePath: audioPath,
+            filename: 'recording.wav',
+            type: AssetKeys.typeGeneral,
+            folder: 'recordings',
+            durationSecs: durationSecs,
+            displayName: AppLocales.media.voiceRecording.tr,
+            followUpType: MediaUploadConstants.followUpAttachToAtom,
+            atomId: atomId,
+            recordingId: recId,
+            deleteSourceAfter: true,
+          );
+        }
+      } catch (error) {
+        debugPrint('⚠️ [MediaUploadService] offline recording sync deferred: $error');
+        remaining.add(item);
+      }
+    }
+
+    _storage.savePendingRecordings(remaining);
   }
 
   void _triggerRecordingReprocessFallback(MediaUploadModel entry) {

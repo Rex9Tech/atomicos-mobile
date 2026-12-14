@@ -5,19 +5,35 @@
 // never wedge finishRecording. Every teardown wait is bounded, and any
 // unexpected failure resets isFinishing so the user can retry or leave.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/modules/ai/services/recording.service.dart';
 import 'package:atomicos_mobile/modules/home/services/home.service.dart';
 import 'package:atomicos_mobile/modules/live_activity/live_activity.dart';
 import 'package:atomicos_mobile/services/media.service.dart';
+import 'package:atomicos_mobile/services/media_upload.service.dart';
 import 'package:atomicos_mobile/services/recording_session.service.dart';
 import 'package:atomicos_mobile/services/socket.service.dart';
 import 'package:atomicos_mobile/services/speech.service.dart';
+import 'package:atomicos_mobile/services/storage.service.dart';
 
 import '../../mocks/test_services.dart';
+
+class _TestPathProvider extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  _TestPathProvider(this.root);
+  final String root;
+  @override
+  Future<String?> getApplicationSupportPath() async => root;
+  @override
+  Future<String?> getTemporaryPath() async => '$root/tmp';
+}
 
 /// Notification updates must not touch the foreground-service plugin.
 class _FakeRecordingSessionService extends RecordingSessionService {
@@ -97,5 +113,29 @@ void main() {
     // reset state instead of trapping the user on the recording screen.
     expect(controller.isFinishing.value, isFalse);
     expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+  });
+
+  test('offline finish queues recording into StorageService without dropping audio', () async {
+    final tmp = Directory.systemTemp.createTempSync('offline_rec_test');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    PathProviderPlatform.instance = _TestPathProvider(tmp.path);
+
+    final storage = FakeStorageService();
+    Get.put<StorageService>(storage);
+    Get.put<MediaUploadService>(FakeMediaUploadService());
+
+    final wav = File('${tmp.path}/captured.wav')
+      ..writeAsBytesSync(List<int>.filled(6400, 1));
+    final speech = FakeSpeechService()..captureResultPath = wav.path;
+    Get.put<SpeechService>(speech);
+
+    final controller = LiveActivityController();
+    // Offline start left recordingId empty.
+    controller.recordingId.value = null;
+    await controller.finishRecording().timeout(const Duration(seconds: 5));
+
+    final pending = storage.getPendingRecordings();
+    expect(pending.length, 1);
+    expect(pending.single['audio_path'], wav.path);
   });
 }

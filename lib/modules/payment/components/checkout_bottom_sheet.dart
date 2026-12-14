@@ -393,11 +393,11 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
             // Payment currency - USD (Stripe) or MMK (MyanMyanPay MMQR)
             Obx(() {
               final applied = _controller.appliedCoupon.value;
-              final isFree =
+              final isZeroDueToday =
                   product.isFree || (applied != null && applied.isFree);
               final mmpayOn =
                   _controller.myanmyanpayEnabled.value && product.hasMmkPrice;
-              if (isFree || !mmpayOn) return const SizedBox.shrink();
+              if (isZeroDueToday || !mmpayOn) return const SizedBox.shrink();
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -425,15 +425,20 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
             // Checkout Button
             Obx(() {
               final applied = _controller.appliedCoupon.value;
-              final isFree =
+              final isZeroDueToday =
                   product.isFree || (applied != null && applied.isFree);
+              final isDirectFreeGrant =
+                  product.isFree ||
+                  (!product.recurring && applied != null && applied.isFree);
               final mmpayOn =
                   _controller.myanmyanpayEnabled.value && product.hasMmkPrice;
-              final effectiveProvider = (mmpayOn && _selectedCurrency == 'MMK')
+              final effectiveProvider = isZeroDueToday
+                  ? PaymentKeys.providerStripe
+                  : (mmpayOn && _selectedCurrency == 'MMK')
                   ? PaymentKeys.providerMyanmyanpay
                   : PaymentKeys.providerStripe;
 
-              if (isFree) {
+              if (isDirectFreeGrant) {
                 return AppButton(
                   text: AppLocales.payment.claimFreeAccess.tr,
                   type: EButtonType.primary,
@@ -443,6 +448,7 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
                     _controller.startCheckout(
                       product.id,
                       couponCode: applied?.code,
+                      provider: effectiveProvider,
                     );
                   },
                 );

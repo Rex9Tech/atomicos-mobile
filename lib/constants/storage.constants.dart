@@ -22,6 +22,10 @@ class StorageKeys {
   static const mediaDownloads = 'media_downloads';
   static const mediaUploads = 'media_uploads';
 
+  // Background recording crash recovery & offline sync queue
+  static const activeRecordingCheckpoint = 'active_recording_checkpoint';
+  static const pendingRecordings = 'pending_recordings';
+
   // Live recording language (SpeechService)
   static const recordingLanguage = 'recording_language';
 

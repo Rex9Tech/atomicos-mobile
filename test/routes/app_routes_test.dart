@@ -96,6 +96,10 @@ void main() {
         equals(AppRoutes.payment),
       );
       expect(
+        AppRoutes.resolveNotificationRoute('$scheme://payment?status=success&session_id=cs_123'),
+        equals('${AppRoutes.payment}?status=success&session_id=cs_123'),
+      );
+      expect(
         AppRoutes.resolveNotificationRoute('$scheme://profile'),
         equals(AppRoutes.profile),
       );

@@ -556,6 +556,8 @@ class _PaymentLocales {
   final cancelFailed = 'payment.cancel_failed';
   final resumeFailed = 'payment.resume_failed';
   final couponValidationFailed = 'payment.coupon_validation_failed';
+  final retryCheckout = 'payment.retry_checkout';
+  final openInBrowser = 'payment.open_in_browser';
 
   // ===== MyanMyanPay (MMQR) checkout =====
   final mmpayTitle = 'payment.mmpay_title';
@@ -1137,6 +1139,9 @@ class _MediaLocales {
   final uploadPendingAttach = 'media.upload_pending_attach';
   final uploadSessionRenewed = 'media.upload_session_renewed';
   final uploadInterrupted = 'media.upload_interrupted';
+  final uploadFailedTooLarge = 'media.upload_failed_too_large';
+  final uploadFailedRejected = 'media.upload_failed_rejected';
+  final recordingSavedOffline = 'media.recording_saved_offline';
 }
 
 class _AudioLocales {
