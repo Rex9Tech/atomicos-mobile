@@ -24,11 +24,12 @@ class AppMiniPlayerHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Column(
       children: [
         Expanded(child: child ?? const SizedBox.shrink()),
         Obx(() {
-          if (!Get.isRegistered<AudioPlayerService>()) {
+          if (keyboardOpen || !Get.isRegistered<AudioPlayerService>()) {
             return const SizedBox.shrink();
           }
           final player = Get.find<AudioPlayerService>();

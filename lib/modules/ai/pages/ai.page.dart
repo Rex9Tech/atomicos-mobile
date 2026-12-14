@@ -7,7 +7,7 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/modules/home/data/models/models.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
-import 'package:atomicos_mobile/services/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../ai.dart';
 
@@ -195,38 +195,53 @@ class _AiPageState extends State<AiPage> {
         child: AppPage(
           backgroundColor: context.colors.background,
           padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  Design.spacing.screenPadding,
-                  Design.spacing.md,
-                  Design.spacing.screenPadding,
-                  0,
-                ),
-                child: Column(
-                  children: [
-                    _buildDetailsTopBar(context),
-                    SizedBox(height: Design.spacing.lg),
-                    _buildAudioCard(context),
-                    SizedBox(height: Design.spacing.lg),
-                    _buildTabs(context, visibleTabs),
-                    SizedBox(height: Design.spacing.lg),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.screenPadding,
+          child: Builder(
+            builder: (pageContext) {
+              final keyboardOpen = AppKeyboardInset.isOpen(pageContext);
+              return Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      Design.spacing.screenPadding,
+                      keyboardOpen ? Design.spacing.sm : Design.spacing.md,
+                      Design.spacing.screenPadding,
+                      0,
+                    ),
+                    child: Column(
+                      children: [
+                        _buildDetailsTopBar(pageContext),
+                        if (!keyboardOpen) ...[
+                          SizedBox(height: Design.spacing.lg),
+                          _buildAudioCard(pageContext),
+                        ],
+                        SizedBox(
+                          height: keyboardOpen
+                              ? Design.spacing.sm
+                              : Design.spacing.lg,
+                        ),
+                        _buildTabs(pageContext, visibleTabs),
+                        SizedBox(
+                          height: keyboardOpen
+                              ? Design.spacing.sm
+                              : Design.spacing.lg,
+                        ),
+                      ],
+                    ),
                   ),
-                  child: _showRecordingPreviewState
-                      ? _buildRecordingCanvas(context)
-                      : _buildTabContent(context, visibleTabs),
-                ),
-              ),
-              _buildDetailsComposer(context),
-            ],
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Design.spacing.screenPadding,
+                      ),
+                      child: _showRecordingPreviewState
+                          ? _buildRecordingCanvas(pageContext)
+                          : _buildTabContent(pageContext, visibleTabs),
+                    ),
+                  ),
+                  _buildDetailsComposer(pageContext),
+                ],
+              );
+            },
           ),
         ),
       );
@@ -448,7 +463,7 @@ class _AiPageState extends State<AiPage> {
             alignment: Alignment.centerLeft,
             child: Padding(
               padding: EdgeInsets.only(bottom: Design.spacing.md),
-              child: _ComposerChip(
+              child: AppComposerChip(
                 icon: Design.icons.attachment,
                 label: preview,
                 onRemove: controller.clearAskAttachment,
@@ -1051,277 +1066,106 @@ class _AiPageState extends State<AiPage> {
           const SizedBox(width: 44)
         else
           _CircleIconButton(
-            icon: Design.icons.clock,
-            onTap: () => _showRoomsBottomSheet(context),
+            icon: Design.icons.menu,
+            onTap: () => AiWorkspaceDrawer.show(context, controller),
           ),
       ],
     );
   }
 
   Widget _buildAskComposer(BuildContext context) {
-    final colors = context.colors;
+    final keyboardOpen = AppKeyboardInset.isOpen(context);
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: Obx(() {
-          final selectedSlash = controller.selectedSlashCommands.toSet();
-          final hasContent =
-              controller.askDraft.value.trim().isNotEmpty ||
-              selectedSlash.isNotEmpty ||
-              (controller.attachmentName.value?.isNotEmpty ?? false);
-          final presets = controller.filteredSlashPresets;
-          final showPalette =
-              controller.showSlashPalette && presets.isNotEmpty;
-
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (showPalette) ...[
-                _SlashPresetPalette(
-                  presets: presets,
-                  selectedCommands: selectedSlash,
-                  onSelect: controller.selectSlashPreset,
-                  onClose: controller.closeSlashPalette,
-                ),
-                const SizedBox(height: 8),
-              ],
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                decoration: BoxDecoration(
-                  color: colors.neumo,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: hasContent
-                        ? colors.primary.withValues(alpha: 0.32)
-                        : colors.border.withValues(alpha: 0.35),
-                    width: 1,
-                  ),
-                  boxShadow: colors.neumoShadow,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Obx(() {
-                      final atom = controller.contextAtom.value;
-                      final molecule = controller.contextMolecule.value;
-                      final attachment = controller.attachmentName.value;
-                      final slashCmds = controller.selectedSlashCommands;
-                      final hasContext =
-                          molecule != null ||
-                          atom != null ||
-                          (attachment != null && attachment.isNotEmpty) ||
-                          slashCmds.isNotEmpty;
-
-                      if (!hasContext) return const SizedBox.shrink();
-
-                      return AppScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < slashCmds.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 6),
-                              _ComposerChip(
-                                icon: Design.icons.sparkles,
-                                label: slashCmds[i],
-                                accent: true,
-                                onRemove: () =>
-                                    controller.removeSlashCommand(slashCmds[i]),
-                              ),
-                            ],
-                            if (slashCmds.isNotEmpty &&
-                                (molecule != null ||
-                                    atom != null ||
-                                    (attachment != null &&
-                                        attachment.isNotEmpty)))
-                              const SizedBox(width: 6),
-                            if (molecule != null) ...[
-                              _ComposerChip(
-                                icon: Design.icons.molecule,
-                                label: molecule.name,
-                                onRemove: controller.clearContextMolecule,
-                              ),
-                              if (atom != null ||
-                                  (attachment != null && attachment.isNotEmpty))
-                                const SizedBox(width: 6),
-                            ],
-                            if (atom != null) ...[
-                              _ComposerChip(
-                                icon: Design.icons.atomAdd,
-                                label: atom.title,
-                                onRemove: controller.clearContextAtom,
-                              ),
-                              if (attachment != null && attachment.isNotEmpty)
-                                const SizedBox(width: 6),
-                            ],
-                            if (attachment != null && attachment.isNotEmpty)
-                              _ComposerChip(
-                                icon: Design.icons.attachment,
-                                label: attachment,
-                                onRemove: controller.clearAskAttachment,
-                              ),
-                          ],
-                        ),
-                      );
-                    }),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          AppNeumoPressable(
-                            onTap: _showAttachSheet,
-                            circle: true,
-                            soft: true,
-                            width: 42,
-                            height: 42,
-                            padding: EdgeInsets.zero,
-                            child: Icon(
-                              Design.icons.add,
-                              size: 20,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 42),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Obx(() {
-                                  final draftEmpty =
-                                      controller.askDraft.value.isEmpty;
-                                  return Stack(
-                                    alignment: Alignment.centerLeft,
-                                    children: [
-                                      if (draftEmpty)
-                                        IgnorePointer(
-                                          child: Text(
-                                            AppLocales.ai.composerHint.tr,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: context.typo.bodyMedium
-                                                .copyWith(
-                                                  color: colors.textMuted,
-                                                  height: 1.4,
-                                                ),
-                                          ),
-                                        ),
-                                      TextField(
-                                        controller: controller.textController,
-                                        focusNode: controller.composerFocusNode,
-                                        onChanged: controller.updateAskDraft,
-                                        onTapOutside: (_) =>
-                                            FocusScope.of(context).unfocus(),
-                                        textCapitalization:
-                                            TextCapitalization.sentences,
-                                        cursorColor: colors.primary,
-                                        minLines: 1,
-                                        maxLines: 5,
-                                        style: context.typo.bodyMedium.copyWith(
-                                          color: colors.textPrimary,
-                                          height: 1.4,
-                                        ),
-                                        decoration: const InputDecoration(
-                                          isDense: true,
-                                          isCollapsed: true,
-                                          filled: true,
-                                          fillColor: Colors.transparent,
-                                          border: InputBorder.none,
-                                          enabledBorder: InputBorder.none,
-                                          focusedBorder: InputBorder.none,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                }),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Obx(() {
-                            final busy = controller.isProcessing.value;
-                            final ready =
-                                controller.askDraft.value.trim().isNotEmpty ||
-                                controller.selectedSlashCommands.isNotEmpty ||
-                                (controller.attachmentName.value?.isNotEmpty ??
-                                    false);
-
-                            if (busy) {
-                              return AppNeumoPressable(
-                                onTap: controller.stopProcessing,
-                                circle: true,
-                                soft: true,
-                                width: 42,
-                                height: 42,
-                                padding: const EdgeInsets.all(3),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: colors.error.withValues(alpha: 0.14),
-                                    border: Border.all(
-                                      color: colors.error.withValues(alpha: 0.32),
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Design.icons.stop,
-                                    size: 16,
-                                    color: colors.error,
-                                  ),
-                                ),
-                              );
-                            }
-
-                            if (!ready) {
-                              return AppNeumoSurface(
-                                circle: true,
-                                soft: true,
-                                width: 42,
-                                height: 42,
-                                padding: EdgeInsets.zero,
-                                child: Icon(
-                                  Design.icons.send,
-                                  size: 18,
-                                  color: colors.textMuted,
-                                ),
-                              );
-                            }
-
-                            return GestureDetector(
-                              onTap: () {
-                                HapticFeedback.lightImpact();
-                                controller.handleSend();
-                              },
-                              child: Container(
-                                height: 42,
-                                width: 42,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: colors.neumoPrimaryGradient(),
-                                  boxShadow: colors.neumoPrimaryShadowSoft,
-                                ),
-                                child: Icon(
-                                  Design.icons.send,
-                                  size: 18,
-                                  color: colors.onPrimary,
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      bottom: !keyboardOpen,
+      child: Obx(() {
+        final selectedSlash = controller.selectedSlashCommands.toSet();
+        final atom = controller.contextAtom.value;
+        final molecule = controller.contextMolecule.value;
+        final attachment = controller.attachmentName.value;
+        final slashCmds = controller.selectedSlashCommands;
+        final hasContent =
+            controller.askDraft.value.trim().isNotEmpty ||
+            selectedSlash.isNotEmpty ||
+            (attachment != null && attachment.isNotEmpty);
+        final presets = controller.filteredSlashPresets
+            .map(
+              (p) => AppSlashPresetItem(
+                key: p.key,
+                command: p.command,
+                name: p.name,
+                description: p.description,
               ),
-            ],
-          );
-        }),
-      ),
+            )
+            .toList(growable: false);
+        final showPalette =
+            controller.showSlashPalette && presets.isNotEmpty;
+
+        final chips = <Widget>[
+          for (final cmd in slashCmds)
+            AppComposerChip(
+              icon: Design.icons.sparkles,
+              label: cmd,
+              accent: true,
+              onRemove: () => controller.removeSlashCommand(cmd),
+            ),
+          if (molecule != null && !molecule.isGeneral)
+            AppComposerChip(
+              icon: Design.icons.space,
+              label: molecule.name,
+              onRemove: controller.clearContextMolecule,
+            ),
+          if (atom != null)
+            AppComposerChip(
+              icon: Design.icons.atomAdd,
+              label: atom.title,
+              onRemove: controller.clearContextAtom,
+            ),
+          if (attachment != null && attachment.isNotEmpty)
+            AppComposerChip(
+              icon: Design.icons.attachment,
+              label: attachment,
+              onRemove: controller.clearAskAttachment,
+            ),
+        ];
+
+        return AppAskComposer(
+          textController: controller.textController,
+          focusNode: controller.composerFocusNode,
+          onChanged: controller.updateAskDraft,
+          onSend: () {
+            HapticFeedback.lightImpact();
+            controller.handleSend();
+          },
+          onStop: controller.stopProcessing,
+          onAttachTap: _showAttachSheet,
+          hintText: AppLocales.ai.composerHint.tr,
+          isReady: hasContent,
+          isBusy: controller.isProcessing.value,
+          maxLines: 5,
+          contextChips: chips,
+          showSlashPalette: showPalette,
+          slashPaletteTitle: AppLocales.ai.slashPresetsTitle.tr,
+          slashPresets: presets,
+          selectedSlashCommands: selectedSlash,
+          onSelectSlashPreset: (item) {
+            final match = controller.slashPresets.firstWhereOrNull(
+              (p) => p.command == item.command,
+            );
+            if (match != null) {
+              controller.selectSlashPreset(match);
+            }
+          },
+          onCloseSlashPalette: controller.closeSlashPalette,
+          padding: EdgeInsets.fromLTRB(
+            12,
+            4,
+            12,
+            keyboardOpen ? 6 : 8,
+          ),
+        );
+      }),
     );
   }
 
@@ -1364,8 +1208,8 @@ class _AiPageState extends State<AiPage> {
           ),
         ),
         _CircleIconButton(
-          icon: Design.icons.more,
-          onTap: () => _showRoomsBottomSheet(context),
+          icon: Design.icons.menu,
+          onTap: () => AiWorkspaceDrawer.show(context, controller),
         ),
       ],
     );
@@ -1561,6 +1405,7 @@ class _AiPageState extends State<AiPage> {
       return ShadowSafeScrollClip(
         child: ListView.separated(
           clipBehavior: Clip.none,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           controller: controller.scrollController,
           itemCount: visibleMessages.length,
           separatorBuilder: (_, index) => SizedBox(height: Design.spacing.md),
@@ -1820,6 +1665,7 @@ class _AiPageState extends State<AiPage> {
   }
 
   Widget _buildDetailsComposer(BuildContext context) {
+    final keyboardOpen = AppKeyboardInset.isOpen(context);
     return Obx(() {
       final colors = context.colors;
 
@@ -1828,7 +1674,7 @@ class _AiPageState extends State<AiPage> {
           Design.spacing.screenPadding,
           Design.spacing.md,
           Design.spacing.screenPadding,
-          Design.spacing.screenPadding,
+          keyboardOpen ? Design.spacing.sm : Design.spacing.screenPadding,
         ),
         decoration: BoxDecoration(
           color: colors.neumo,
@@ -1836,6 +1682,7 @@ class _AiPageState extends State<AiPage> {
         ),
         child: SafeArea(
           top: false,
+          bottom: !keyboardOpen,
           child: _showRecordingPreviewState
               ? _buildRecordingDock(context)
               : Column(
@@ -2107,124 +1954,6 @@ class _AiPageState extends State<AiPage> {
     ];
   }
 
-  void _showRoomsBottomSheet(BuildContext context) {
-    Get.bottomSheet(
-      AppBottomSheet(
-        maxHeightFraction: 0.72,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(AppLocales.ai.rooms.tr, style: context.typo.headline3),
-                Obx(() {
-                  final spaceName =
-                      controller.currentMoleculeName.value?.trim() ?? '';
-                  final label = spaceName.isNotEmpty
-                      ? AppLocales.ai.newChatInSpace.trParams({
-                          'name': spaceName,
-                        })
-                      : AppLocales.ai.newChat.tr;
-                  return AppButton(
-                    type: EButtonType.text,
-                    text: '+ $label',
-                    onPressed: () {
-                      Get.back();
-                      controller.createNewRoom();
-                    },
-                  );
-                }),
-              ],
-            ),
-            SizedBox(height: Design.spacing.md),
-            Flexible(
-              child: Obx(
-                () => ShadowSafeScrollClip(
-                  child: ListView.builder(
-                    clipBehavior: Clip.none,
-                    shrinkWrap: true,
-                    physics: const ClampingScrollPhysics(),
-                    itemCount: controller.rooms.length,
-                    itemBuilder: (context, index) {
-                      final room = controller.rooms[index];
-                      final isSelected =
-                          controller.currentRoomId.value == room.id;
-                      final spaceLabel = _spaceLabelForRoom(room);
-                      final msgCountLabel = AppLocales.ai.messagesCount.trParams({
-                        'count': '${room.messageCount}',
-                      });
-
-                      return AppListTile(
-                        leading: Icon(
-                          (room.categoryId ?? '').isEmpty
-                              ? Design.icons.chat
-                              : Design.icons.molecule,
-                          color: isSelected
-                              ? context.colors.primary
-                              : context.colors.textSecondary,
-                        ),
-                        title: Text(
-                          room.title,
-                          style: context.typo.bodyLarge.copyWith(
-                            color: isSelected
-                                ? context.colors.primary
-                                : context.colors.textPrimary,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                        subtitle: Text(
-                          spaceLabel.isNotEmpty
-                              ? '$spaceLabel · $msgCountLabel'
-                              : msgCountLabel,
-                          style: context.typo.caption,
-                        ),
-                        trailing: AppButton(
-                          type: EButtonType.icon,
-                          icon: Design.icons.delete,
-                          color: context.colors.error,
-                          onPressed: () async {
-                            final ok = await AppDialog.confirm(
-                              context: context,
-                              title: AppLocales.setting.deleteRoomTitle.tr,
-                              message:
-                                  AppLocales.setting.deleteRoomConfirmMsg.tr,
-                              confirmLabel: AppLocales.setting.confirmDelete.tr,
-                              destructive: true,
-                            );
-                            if (ok) {
-                              controller.deleteRoom(room.id);
-                            }
-                          },
-                        ),
-                        onTap: () {
-                          Get.back();
-                          controller.selectRoom(room);
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-    );
-  }
-
-  String _spaceLabelForRoom(AiRoomModel room) {
-    final explicit = room.categoryName?.trim() ?? '';
-    if (explicit.isNotEmpty) return explicit;
-    final categoryId = room.categoryId?.trim() ?? '';
-    if (categoryId.isEmpty || !Get.isRegistered<CategoryService>()) return '';
-    return Get.find<CategoryService>().byId(categoryId)?.name.trim() ?? '';
-  }
 }
 
 class _CircleIconButton extends StatelessWidget {
@@ -2385,6 +2114,18 @@ class _ChatMarkdown extends StatelessWidget {
     return MarkdownBody(
       data: data,
       shrinkWrap: true,
+      onTapLink: (text, href, title) {
+        if (href == null || href.isEmpty) return;
+        if (href.startsWith('${NotificationConstants.appUrlScheme}://') ||
+            href.startsWith('/')) {
+          AppRoutes.handleDeepLink(href);
+          return;
+        }
+        final uri = Uri.tryParse(href);
+        if (uri != null) {
+          launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      },
       styleSheet: MarkdownStyleSheet(
         p: base,
         pPadding: const EdgeInsets.only(bottom: 6),
@@ -3115,7 +2856,7 @@ class _AskAttachSheet extends StatelessWidget {
           ),
           SizedBox(height: Design.spacing.sm),
           _AttachOption(
-            icon: Design.icons.molecule,
+            icon: Design.icons.space,
             title: AppLocales.ai.askSourceMolecule.tr,
             subtitle: AppLocales.ai.focusNeuronSub.tr,
             onTap: () async {
@@ -3132,255 +2873,6 @@ class _AskAttachSheet extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SlashPresetPalette extends StatefulWidget {
-  const _SlashPresetPalette({
-    required this.presets,
-    required this.selectedCommands,
-    required this.onSelect,
-    required this.onClose,
-  });
-
-  final List<AiPresetModel> presets;
-  final Set<String> selectedCommands;
-  final ValueChanged<AiPresetModel> onSelect;
-  final VoidCallback onClose;
-
-  @override
-  State<_SlashPresetPalette> createState() => _SlashPresetPaletteState();
-}
-
-class _SlashPresetPaletteState extends State<_SlashPresetPalette> {
-  final Set<String> _expanded = <String>{};
-
-  void _toggleExpanded(String key) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      if (_expanded.contains(key)) {
-        _expanded.remove(key);
-      } else {
-        _expanded.add(key);
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return AppNeumoSurface(
-      radius: Design.spacing.radiusLarge,
-      padding: EdgeInsets.all(Design.spacing.sm),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: Design.spacing.sm,
-              vertical: Design.spacing.xs,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Design.icons.sparkles,
-                  size: Design.spacing.iconSmall,
-                  color: colors.primary,
-                ),
-                SizedBox(width: Design.spacing.xs),
-                Expanded(
-                  child: Text(
-                    AppLocales.ai.slashPresetsTitle.tr,
-                    style: context.typo.labelMedium.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.onClose,
-                  child: SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(
-                      Design.icons.close,
-                      size: 16,
-                      color: colors.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 280),
-            child: ShadowSafeScrollClip(
-              child: ListView.separated(
-                clipBehavior: Clip.none,
-                shrinkWrap: true,
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
-                itemCount: widget.presets.length,
-                separatorBuilder: (_, _) => SizedBox(height: Design.spacing.sm),
-                itemBuilder: (context, index) {
-                  final preset = widget.presets[index];
-                  final rowKey = preset.key.isNotEmpty
-                      ? preset.key
-                      : preset.command;
-                  final isExpanded = _expanded.contains(rowKey);
-                  final isSelected = widget.selectedCommands.contains(
-                    preset.command,
-                  );
-
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      widget.onSelect(preset);
-                    },
-                    child: Container(
-                      padding: EdgeInsets.all(Design.spacing.md),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? colors.neumoTinted.withValues(alpha: 0.45)
-                            : colors.surface.withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(
-                          Design.spacing.radiusMedium,
-                        ),
-                        border: Border.all(
-                          color: isSelected
-                              ? colors.primary.withValues(alpha: 0.5)
-                              : colors.border.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              AppNeumoSurface(
-                                soft: true,
-                                radius: Design.spacing.radiusSmall,
-                                color: colors.neumoTinted,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: Design.spacing.sm,
-                                  vertical: Design.spacing.xs,
-                                ),
-                                child: Text(
-                                  preset.command,
-                                  style: context.typo.caption.copyWith(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: Design.spacing.sm),
-                              Flexible(
-                                child: Text(
-                                  preset.name,
-                                  textAlign: TextAlign.end,
-                                  style: context.typo.labelMedium.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (preset.description.isNotEmpty) ...[
-                            SizedBox(height: Design.spacing.sm),
-                            _ExpandablePresetDescription(
-                              description: preset.description,
-                              isExpanded: isExpanded,
-                              onToggleExpand: () => _toggleExpanded(rowKey),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ExpandablePresetDescription extends StatelessWidget {
-  const _ExpandablePresetDescription({
-    required this.description,
-    required this.isExpanded,
-    required this.onToggleExpand,
-  });
-
-  final String description;
-  final bool isExpanded;
-  final VoidCallback onToggleExpand;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final style = context.typo.caption.copyWith(
-      color: colors.textSecondary,
-      height: 1.4,
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: description, style: style),
-          maxLines: 2,
-          textDirection: Directionality.of(context),
-        )..layout(maxWidth: constraints.maxWidth);
-        final needsExpand = painter.didExceedMaxLines;
-
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(
-                description,
-                maxLines: isExpanded || !needsExpand ? null : 2,
-                overflow: isExpanded || !needsExpand
-                    ? TextOverflow.visible
-                    : TextOverflow.ellipsis,
-                style: style,
-              ),
-            ),
-            if (needsExpand) ...[
-              SizedBox(width: Design.spacing.xs),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onToggleExpand,
-                child: SizedBox(
-                  width: 32,
-                  height: 28,
-                  child: Center(
-                    child: AnimatedRotation(
-                      turns: isExpanded ? 0.5 : 0.0,
-                      duration: Design.timers.short,
-                      curve: Curves.easeOutCubic,
-                      child: Icon(
-                        Design.icons.chevronDown,
-                        size: 18,
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
     );
   }
 }
@@ -3470,70 +2962,6 @@ class _AttachOption extends StatelessWidget {
               Design.icons.rightArrow,
               size: Design.spacing.iconSmall,
               color: colors.textMuted,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Removable chip showing pinned context (a neuron, an atom, or a picked file).
-class _ComposerChip extends StatelessWidget {
-  const _ComposerChip({
-    required this.icon,
-    required this.label,
-    required this.onRemove,
-    this.accent = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onRemove;
-  final bool accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onRemove,
-      child: Container(
-        height: 28,
-        constraints: const BoxConstraints(maxWidth: 210),
-        padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
-        decoration: BoxDecoration(
-          color: accent
-              ? colors.neumoTinted
-              : colors.primary.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: colors.primary.withValues(alpha: accent ? 0.4 : 0.25),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: colors.primary),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.typo.caption.copyWith(
-                  fontSize: 12,
-                  color: accent ? colors.primary : colors.textPrimary,
-                  fontWeight: accent ? FontWeight.w700 : FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Design.icons.close,
-              size: 14,
-              color: colors.textSecondary,
             ),
           ],
         ),

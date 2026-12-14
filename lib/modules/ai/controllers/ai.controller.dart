@@ -92,10 +92,25 @@ class AiController extends GetxController {
   /// always stated and no atom ever silently falls off.
   static const int _moleculeCharLimit = 24000;
 
-  /// Keeps replies structured so the chat can render them as markdown.
-  static const String _markdownSystemPrompt =
-      'Answer in markdown. Use short bold headings, bullet points for key '
-      'points, and bold for names, numbers and decisions. Keep it concise.';
+  static const int drawerPageLimit = 25;
+
+  // ===== Scalable Spaces & Chatrooms Drawer =====
+  final RxList<AiRoomModel> generalRooms = <AiRoomModel>[].obs;
+  final RxBool isLoadingGeneralRooms = false.obs;
+  final RxBool hasMoreGeneralRooms = false.obs;
+  int _generalRoomsPage = 1;
+
+  final Rxn<CategoryModel> activeDrawerSpace = Rxn<CategoryModel>();
+  final RxList<AiRoomModel> spaceRooms = <AiRoomModel>[].obs;
+  final RxBool isLoadingSpaceRooms = false.obs;
+  final RxBool hasMoreSpaceRooms = false.obs;
+  int _spaceRoomsPage = 1;
+
+  final TextEditingController drawerSearchController = TextEditingController();
+  final RxString drawerSearchQuery = ''.obs;
+  final RxList<AiRoomModel> drawerSearchResults = <AiRoomModel>[].obs;
+  final RxBool isSearchingDrawer = false.obs;
+  Timer? _drawerSearchDebounce;
 
   bool _isSubmitting = false;
   String _textBeforeListen = '';
@@ -275,7 +290,7 @@ class AiController extends GetxController {
     if (!categories.hasLoaded.value) return false;
     if (entryMoleculeId.isNotEmpty) {
       final molecule = categories.byId(entryMoleculeId);
-      if (molecule != null && molecule.atomsCount <= 0) {
+      if (molecule != null && !molecule.isGeneral && molecule.atomsCount <= 0) {
         return true;
       }
     }
@@ -408,6 +423,7 @@ class AiController extends GetxController {
     _playbackWorker?.dispose();
     _stopRecordingTicker();
     _stopProcessingWatchdog();
+    _drawerSearchDebounce?.cancel();
     unawaited(_speech.stopListening());
     unawaited(_speech.stopPlayback());
     composerFocusNode.dispose();
@@ -415,6 +431,7 @@ class AiController extends GetxController {
     scrollController.removeListener(_onScroll);
     scrollController.dispose();
     searchContextController.dispose();
+    drawerSearchController.dispose();
     super.onClose();
   }
 
@@ -552,9 +569,6 @@ class AiController extends GetxController {
           message: clean,
           roomId: currentRoomId.value,
           profileKey: profileKey,
-          systemPrompt: (isSlashCommand || profileKey != null)
-              ? null
-              : _markdownSystemPrompt,
           context: context.isEmpty ? null : context,
           atomId: contextAtom.value?.id,
           atomTitle: contextAtom.value?.title,
@@ -640,7 +654,7 @@ class AiController extends GetxController {
   Future<String> _composeContext() async {
     final parts = <String>[];
     final molecule = contextMolecule.value;
-    if (molecule != null) {
+    if (molecule != null && !molecule.isGeneral) {
       final digest = await _moleculeSnippet(molecule);
       parts.add('Context - Space "${molecule.name}":\n$digest');
     }
@@ -895,6 +909,25 @@ class AiController extends GetxController {
     bool keepAtomContext = false,
   }) async {
     try {
+      if (molecule.isGeneral) {
+        final response = await _ai.createRoom(
+          CreateRoomRequest(title: molecule.name, categoryId: null),
+        );
+        if (response.success && response.data != null) {
+          final room = response.data!;
+          if (!rooms.any((r) => r.id == room.id)) {
+            rooms.insert(0, room);
+          }
+          contextMolecule.value = null;
+          currentMoleculeName.value = null;
+          if (!keepAtomContext) {
+            contextAtom.value = null;
+          }
+          selectRoom(room, keepAtomContext: keepAtomContext);
+        }
+        return;
+      }
+
       final response = await _ai.createRoom(
         CreateRoomRequest(title: molecule.name, categoryId: molecule.id),
       );
@@ -957,7 +990,7 @@ class AiController extends GetxController {
   Future<void> _pinRoomMolecule(AiRoomModel room) async {
     try {
       final categoryId = room.categoryId;
-      if (categoryId == null || categoryId.isEmpty) {
+      if (room.isGeneral || categoryId == null || categoryId.isEmpty) {
         contextMolecule.value = null;
         currentMoleculeName.value = null;
         return;
@@ -967,6 +1000,11 @@ class AiController extends GetxController {
       if (molecule == null) {
         await categories.refresh();
         molecule = categories.byId(categoryId);
+      }
+      if (molecule != null && molecule.isGeneral) {
+        contextMolecule.value = null;
+        currentMoleculeName.value = null;
+        return;
       }
       final resolved =
           molecule ?? CategoryModel(id: categoryId, name: room.title);
@@ -1016,13 +1054,248 @@ class AiController extends GetxController {
   // ============================================================
   Future<void> loadRooms() async {
     try {
-      final response = await _ai.getRooms();
+      final response = await _ai.getRooms(limit: drawerPageLimit);
       if (response.success) {
         rooms.assignAll(response.records);
       }
     } catch (e) {
       debugPrint('🤖 [AiController] Error loading rooms: $e');
     }
+  }
+
+  /// Initializes drawer data with bounded pagination so large workspaces
+  /// (50+ Spaces, 500+ chatrooms) load instantaneously.
+  Future<void> openWorkspaceDrawer() async {
+    activeDrawerSpace.value = null;
+    spaceRooms.clear();
+    drawerSearchController.clear();
+    drawerSearchQuery.value = '';
+    drawerSearchResults.clear();
+
+    final futures = <Future<void>>[
+      loadGeneralRooms(reset: true),
+      if (Get.isRegistered<CategoryService>())
+        Get.find<CategoryService>().refresh(),
+    ];
+    await Future.wait(futures);
+  }
+
+  Future<void> loadGeneralRooms({bool reset = false}) async {
+    if (isLoadingGeneralRooms.value) return;
+    isLoadingGeneralRooms.value = true;
+    try {
+      final nextPage = reset ? 1 : _generalRoomsPage + 1;
+      final response = await _ai.getRooms(
+        page: nextPage,
+        limit: drawerPageLimit,
+        scope: 'general',
+      );
+      if (response.success) {
+        if (reset) {
+          generalRooms.assignAll(response.records);
+        } else {
+          final existingIds = generalRooms.map((r) => r.id).toSet();
+          generalRooms.addAll(
+            response.records.where((r) => !existingIds.contains(r.id)),
+          );
+        }
+        _generalRoomsPage = nextPage;
+        final pag = response.pagination;
+        hasMoreGeneralRooms.value = pag != null
+            ? pag.hasNextPage
+            : response.records.length >= drawerPageLimit;
+      }
+    } catch (e) {
+      debugPrint('🤖 [AiController] Error loading general rooms: $e');
+    } finally {
+      isLoadingGeneralRooms.value = false;
+    }
+  }
+
+  Future<void> openDrawerSpace(CategoryModel space) async {
+    activeDrawerSpace.value = space;
+    await loadSpaceRooms(space.id, reset: true);
+  }
+
+  void closeDrawerSpace() {
+    activeDrawerSpace.value = null;
+    spaceRooms.clear();
+    hasMoreSpaceRooms.value = false;
+  }
+
+  Future<void> loadSpaceRooms(String categoryId, {bool reset = false}) async {
+    if (isLoadingSpaceRooms.value || categoryId.isEmpty) return;
+    isLoadingSpaceRooms.value = true;
+    try {
+      final nextPage = reset ? 1 : _spaceRoomsPage + 1;
+      final response = await _ai.getRooms(
+        page: nextPage,
+        limit: drawerPageLimit,
+        categoryId: categoryId,
+      );
+      if (response.success) {
+        if (reset) {
+          spaceRooms.assignAll(response.records);
+        } else {
+          final existingIds = spaceRooms.map((r) => r.id).toSet();
+          spaceRooms.addAll(
+            response.records.where((r) => !existingIds.contains(r.id)),
+          );
+        }
+        _spaceRoomsPage = nextPage;
+        final pag = response.pagination;
+        hasMoreSpaceRooms.value = pag != null
+            ? pag.hasNextPage
+            : response.records.length >= drawerPageLimit;
+      }
+    } catch (e) {
+      debugPrint('🤖 [AiController] Error loading space rooms: $e');
+    } finally {
+      isLoadingSpaceRooms.value = false;
+    }
+  }
+
+  void updateDrawerSearch(String query) {
+    drawerSearchQuery.value = query.trim();
+    _drawerSearchDebounce?.cancel();
+    final clean = drawerSearchQuery.value;
+    if (clean.isEmpty) {
+      drawerSearchResults.clear();
+      isSearchingDrawer.value = false;
+      return;
+    }
+    _drawerSearchDebounce = Timer(
+      const Duration(milliseconds: 260),
+      () => _performDrawerSearch(clean),
+    );
+  }
+
+  Future<void> _performDrawerSearch(String query) async {
+    isSearchingDrawer.value = true;
+    try {
+      final response = await _ai.getRooms(
+        page: 1,
+        limit: drawerPageLimit,
+        search: query,
+      );
+      if (!isClosed && drawerSearchQuery.value == query && response.success) {
+        drawerSearchResults.assignAll(response.records);
+      }
+    } catch (e) {
+      debugPrint('🤖 [AiController] Error searching rooms: $e');
+    } finally {
+      isSearchingDrawer.value = false;
+    }
+  }
+
+  Future<void> startNewGeneralChat() async {
+    contextMolecule.value = null;
+    currentMoleculeName.value = null;
+    await createNewRoom(AppLocales.ai.newChat.tr, null);
+  }
+
+  Future<void> startNewSpaceChat(CategoryModel space) async {
+    if (space.isGeneral) {
+      await startNewGeneralChat();
+      return;
+    }
+    await createNewRoom(space.name, space.id);
+  }
+
+  Future<bool> moveRoomToSpace(
+    AiRoomModel room,
+    CategoryModel? targetSpace,
+  ) async {
+    final targetId = (targetSpace == null || targetSpace.isGeneral)
+        ? null
+        : targetSpace.id;
+    try {
+      final response = await _ai.moveRoomSpace(room.id, targetId);
+      if (!response.success) {
+        AppSnackbar.error(
+          response.error ?? AppLocales.user.updateFailed.tr,
+        );
+        return false;
+      }
+
+      final updated =
+          response.data ??
+          room.copyWith(
+            categoryId: targetId,
+            clearCategoryId: targetId == null,
+            categoryName: targetSpace?.name,
+            clearCategoryName: targetId == null,
+            isGeneral: targetId == null,
+          );
+
+      _replaceRoomInLists(updated);
+
+      if (Get.isRegistered<CategoryService>()) {
+        final cats = Get.find<CategoryService>();
+        if (!room.isGeneral && (room.categoryId?.isNotEmpty ?? false)) {
+          cats.adjustRoomCount(room.categoryId, -1);
+        }
+        if (targetId != null) {
+          cats.adjustRoomCount(targetId, 1);
+        }
+      }
+
+      if (currentRoomId.value == room.id) {
+        unawaited(_pinRoomMolecule(updated));
+      }
+      return true;
+    } catch (e) {
+      debugPrint('🤖 [AiController] Error moving room: $e');
+      return false;
+    }
+  }
+
+  Future<CategoryModel?> quickCreateSpace(String rawName) async {
+    final name = rawName.trim();
+    if (name.isEmpty || !Get.isRegistered<CategoryService>()) return null;
+    try {
+      final response = await Get.find<CategoryService>().create(name);
+      if (response.success && response.data != null && response.data!.id.isNotEmpty) {
+        return response.data!;
+      }
+      if (response.error != null && response.error!.isNotEmpty) {
+        AppSnackbar.error(response.error!);
+      }
+    } catch (e) {
+      debugPrint('🤖 [AiController] Error creating space: $e');
+    }
+    return null;
+  }
+
+  void _replaceRoomInLists(AiRoomModel updated) {
+    final idx = rooms.indexWhere((r) => r.id == updated.id);
+    if (idx != -1) rooms[idx] = updated;
+
+    final gIdx = generalRooms.indexWhere((r) => r.id == updated.id);
+    if (updated.isGeneral) {
+      if (gIdx != -1) {
+        generalRooms[gIdx] = updated;
+      } else {
+        generalRooms.insert(0, updated);
+      }
+    } else if (gIdx != -1) {
+      generalRooms.removeAt(gIdx);
+    }
+
+    final activeSpaceId = activeDrawerSpace.value?.id;
+    final sIdx = spaceRooms.indexWhere((r) => r.id == updated.id);
+    if (activeSpaceId != null && updated.categoryId == activeSpaceId) {
+      if (sIdx != -1) {
+        spaceRooms[sIdx] = updated;
+      } else {
+        spaceRooms.insert(0, updated);
+      }
+    } else if (sIdx != -1) {
+      spaceRooms.removeAt(sIdx);
+    }
+
+    final qIdx = drawerSearchResults.indexWhere((r) => r.id == updated.id);
+    if (qIdx != -1) drawerSearchResults[qIdx] = updated;
   }
 
   void selectRoom(AiRoomModel room, {bool keepAtomContext = false}) {
@@ -1056,8 +1329,28 @@ class AiController extends GetxController {
   Future<void> createNewRoom([String? title, String? categoryId]) async {
     try {
       entryMode.value = 'ask';
-      final scopedCategoryId = categoryId ?? contextMolecule.value?.id;
-      final spaceName = currentMoleculeName.value?.trim() ?? '';
+      final cats = Get.isRegistered<CategoryService>()
+          ? Get.find<CategoryService>()
+          : null;
+      String? scopedCategoryId;
+      String spaceName = '';
+
+      if (categoryId != null && categoryId.isNotEmpty) {
+        final explicit = cats?.byId(categoryId);
+        if (explicit != null && explicit.isGeneral) {
+          scopedCategoryId = null;
+        } else {
+          scopedCategoryId = categoryId;
+          spaceName = explicit?.name.trim() ?? '';
+        }
+      } else {
+        final ctxSpace = contextMolecule.value;
+        if (ctxSpace != null && !ctxSpace.isGeneral) {
+          scopedCategoryId = ctxSpace.id;
+          spaceName = ctxSpace.name.trim();
+        }
+      }
+
       final roomTitle = title ??
           (spaceName.isNotEmpty ? spaceName : AppLocales.ai.newChat.tr);
       final response = await _ai.createRoom(
@@ -1070,6 +1363,14 @@ class AiController extends GetxController {
       if (response.success && response.data != null) {
         final newRoom = response.data!;
         rooms.insert(0, newRoom);
+        if (newRoom.isGeneral) {
+          generalRooms.insert(0, newRoom);
+        } else {
+          if (activeDrawerSpace.value?.id == newRoom.categoryId) {
+            spaceRooms.insert(0, newRoom);
+          }
+          cats?.adjustRoomCount(newRoom.categoryId, 1);
+        }
         selectRoom(newRoom);
       }
     } catch (e) {
@@ -1085,7 +1386,17 @@ class AiController extends GetxController {
       if (response.success) {
         final index = rooms.indexWhere((r) => r.id == roomId);
         if (index != -1) {
-          rooms[index] = rooms[index].copyWith(title: clean);
+          _replaceRoomInLists(rooms[index].copyWith(title: clean));
+        } else {
+          final gIndex = generalRooms.indexWhere((r) => r.id == roomId);
+          if (gIndex != -1) {
+            _replaceRoomInLists(generalRooms[gIndex].copyWith(title: clean));
+          } else {
+            final sIndex = spaceRooms.indexWhere((r) => r.id == roomId);
+            if (sIndex != -1) {
+              _replaceRoomInLists(spaceRooms[sIndex].copyWith(title: clean));
+            }
+          }
         }
         if (currentRoomId.value == roomId) {
           currentRoomTitle.value = clean;
@@ -1098,9 +1409,23 @@ class AiController extends GetxController {
 
   Future<void> deleteRoom(String roomId) async {
     try {
+      final existing =
+          rooms.firstWhereOrNull((r) => r.id == roomId) ??
+          generalRooms.firstWhereOrNull((r) => r.id == roomId) ??
+          spaceRooms.firstWhereOrNull((r) => r.id == roomId) ??
+          drawerSearchResults.firstWhereOrNull((r) => r.id == roomId);
       final response = await _ai.deleteRoom(roomId);
       if (response.success) {
         rooms.removeWhere((r) => r.id == roomId);
+        generalRooms.removeWhere((r) => r.id == roomId);
+        spaceRooms.removeWhere((r) => r.id == roomId);
+        drawerSearchResults.removeWhere((r) => r.id == roomId);
+        if (existing != null &&
+            !existing.isGeneral &&
+            (existing.categoryId?.isNotEmpty ?? false) &&
+            Get.isRegistered<CategoryService>()) {
+          Get.find<CategoryService>().adjustRoomCount(existing.categoryId, -1);
+        }
         if (currentRoomId.value == roomId) {
           currentRoomId.value = null;
           currentRoomTitle.value = AppLocales.ai.title.tr;
@@ -1269,8 +1594,14 @@ class AiController extends GetxController {
     contextAtom.value = null;
   }
 
-  /// Pins the WHOLE molecule (all of its atoms) as context for the chat.
+  /// Pins the WHOLE non-General Space as context for the chat.
   void attachContextMolecule(CategoryModel molecule) {
+    if (molecule.isGeneral) {
+      contextMolecule.value = null;
+      currentMoleculeName.value = null;
+      contextAtom.value = null;
+      return;
+    }
     contextMolecule.value = molecule;
     contextAtom.value = null;
     AppSnackbar.success(

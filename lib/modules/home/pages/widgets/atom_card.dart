@@ -62,10 +62,22 @@ class AtomCard extends StatelessWidget {
               MarkdownBody(
                 data: summary,
                 shrinkWrap: true,
+                onTapLink: (_, href, _) {
+                  if (href != null && href.isNotEmpty) {
+                    AppRoutes.handleDeepLink(href);
+                  }
+                },
                 styleSheet: MarkdownStyleSheet(
                   p: context.typo.bodySmall.copyWith(
                     color: colors.textSecondary,
                     height: 1.4,
+                  ),
+                  a: context.typo.bodySmall.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                    decoration: TextDecoration.underline,
+                    decorationColor: colors.primary.withValues(alpha: 0.45),
                   ),
                   strong: context.typo.bodySmall.copyWith(
                     color: colors.textSecondary,
@@ -165,7 +177,7 @@ class AtomCard extends StatelessWidget {
             ),
             SizedBox(height: Design.spacing.md),
             _QuickActionTile(
-              icon: Design.icons.molecule,
+              icon: Design.icons.space,
               label: AppLocales.atom.setCategory.tr,
               onTap: () async {
                 Get.back();

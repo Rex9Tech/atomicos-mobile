@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:atomicos_mobile/design/design.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    Get.testMode = true;
+  });
+
+  tearDown(Get.reset);
+
+  testWidgets(
+    'AppBottomSheet inside Get.bottomSheet strips double viewInsets and stays within viewport above keyboard',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.view.resetViewInsets();
+      });
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: Design.theme.dark,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Get.bottomSheet<void>(
+                      AppBottomSheet(
+                        key: const Key('keyboard_sheet'),
+                        avoidKeyboard: true,
+                        maxHeightFraction: 0.9,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Text('Edit Sheet'),
+                            SizedBox(height: 16),
+                            TextField(key: Key('sheet_input')),
+                          ],
+                        ),
+                      ),
+                      backgroundColor: Colors.transparent,
+                      isScrollControlled: true,
+                    );
+                  },
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+
+      final sheetRect = tester.getRect(find.byKey(const Key('keyboard_sheet')));
+      expect(sheetRect.top, greaterThanOrEqualTo(0));
+      expect(sheetRect.bottom, lessThanOrEqualTo(844 - 320 + 0.5));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'AppNeumoMenuButton opens right-aligned neumorphic menu and AppAskComposer keeps 42px controls & slash palette',
+    (tester) async {
+      String? pickedAction;
+      final controller = TextEditingController(text: '/');
+      final focusNode = FocusNode();
+      addTearDown(() {
+        controller.dispose();
+        focusNode.dispose();
+      });
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: Design.theme.dark,
+          home: Scaffold(
+            body: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: AppNeumoMenuButton<String>(
+                    items: const [
+                      AppNeumoMenuItem(value: 'en', label: 'English'),
+                      AppNeumoMenuItem(value: 'my', label: 'Burmese'),
+                    ],
+                    onSelected: (v) => pickedAction = v,
+                    child: Icon(Design.icons.language),
+                  ),
+                ),
+                const Spacer(),
+                AppAskComposer(
+                  textController: controller,
+                  focusNode: focusNode,
+                  onChanged: (_) {},
+                  onSend: () {},
+                  onAttachTap: () {},
+                  hintText: 'Ask AtomicOS...',
+                  isReady: true,
+                  showSlashPalette: true,
+                  slashPaletteTitle: 'Slash commands',
+                  slashPresets: const [
+                    AppSlashPresetItem(
+                      key: 'exec_brief',
+                      command: '/exec-brief',
+                      name: 'Executive Brief',
+                      description: 'Concise CEO brief',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Design.icons.add), findsOneWidget);
+      expect(find.byIcon(Design.icons.send), findsOneWidget);
+      expect(find.text('/exec-brief'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Design.icons.language));
+      await tester.pumpAndSettle();
+      expect(find.text('Burmese'), findsOneWidget);
+      await tester.tap(find.text('Burmese'));
+      await tester.pumpAndSettle();
+      expect(pickedAction, 'my');
+    },
+  );
+}

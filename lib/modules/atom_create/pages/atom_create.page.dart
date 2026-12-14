@@ -30,9 +30,34 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             child: _buildTopBar(context),
           ),
           Expanded(
-            child: Obx(() => _buildBody(context)),
+            child: ShadowSafeScrollClip(
+              child: CustomScrollView(
+                clipBehavior: Clip.none,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      Design.spacing.screenPadding,
+                      Design.spacing.lg,
+                      Design.spacing.screenPadding,
+                      Design.spacing.md,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Obx(() => _buildBodyContent(context)),
+                    ),
+                  ),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: _buildBottomBar(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          _buildBottomBar(context),
         ],
       ),
     );
@@ -70,52 +95,43 @@ class AtomCreatePage extends GetView<AtomCreateController> {
     );
   }
 
-  Widget _buildBody(BuildContext context) {
-    return ShadowSafeScrollClip(
-      child: ListView(
-        clipBehavior: Clip.none,
-        padding: EdgeInsets.fromLTRB(
-          Design.spacing.screenPadding,
-          Design.spacing.lg + Design.spacing.xs,
-          Design.spacing.screenPadding,
-          Design.spacing.xl,
+  Widget _buildBodyContent(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          AppLocales.create.heading.tr,
+          style: context.typo.headline2.copyWith(fontWeight: FontWeight.w700),
         ),
-        children: [
-          Text(
-            AppLocales.create.heading.tr,
-            style: context.typo.headline2.copyWith(fontWeight: FontWeight.w700),
+        SizedBox(height: Design.spacing.xs),
+        Text(
+          controller.selectedMode.value == 'record'
+              ? AppLocales.create.captureLiveSub.tr
+              : AppLocales.create.headingSub.tr,
+          style: context.typo.bodyMedium.copyWith(
+            color: context.colors.textSecondary,
           ),
-          SizedBox(height: Design.spacing.xs),
-          Text(
-            controller.selectedMode.value == 'record'
-                ? AppLocales.create.captureLiveSub.tr
-                : AppLocales.create.headingSub.tr,
-            style: context.typo.bodyMedium.copyWith(
-              color: context.colors.textSecondary,
-            ),
-          ),
-          SizedBox(height: Design.spacing.xl),
-          if (!_isSubFlow) _buildModePicker(context),
-          if (!_isSubFlow) SizedBox(height: Design.spacing.xl),
-          if (controller.openedFromImport.value) _buildBackRow(context),
-          if (controller.selectedMode.value == 'record')
-            _buildRecordMode(context),
-          if (controller.selectedMode.value == 'import')
-            _buildImportMode(context),
-          if (controller.selectedMode.value == 'upload') ...[
-            _SectionHeader(title: AppLocales.create.uploadFile.tr),
-            SizedBox(height: Design.spacing.sm),
-            _buildUploadStage(context),
-          ],
-          if (controller.selectedMode.value == 'share') _buildShareMode(context),
-          if (controller.selectedMode.value == 'note') _buildNoteMode(context),
-          // Category attach: admin-managed chips, hidden while none exist or
-          // during recording (recordings can be categorized after finishing).
-          if (controller.selectedMode.value != 'record')
-            _buildCategoryPicker(context),
-          SizedBox(height: Design.spacing.xl),
+        ),
+        SizedBox(height: Design.spacing.xl),
+        if (!_isSubFlow) _buildModePicker(context),
+        if (!_isSubFlow) SizedBox(height: Design.spacing.xl),
+        if (controller.openedFromImport.value) _buildBackRow(context),
+        if (controller.selectedMode.value == 'record')
+          _buildRecordMode(context),
+        if (controller.selectedMode.value == 'import')
+          _buildImportMode(context),
+        if (controller.selectedMode.value == 'upload') ...[
+          _SectionHeader(title: AppLocales.create.uploadFile.tr),
+          SizedBox(height: Design.spacing.sm),
+          _buildUploadStage(context),
         ],
-      ),
+        if (controller.selectedMode.value == 'share') _buildShareMode(context),
+        if (controller.selectedMode.value == 'note') _buildNoteMode(context),
+        // Category attach: admin-managed chips, hidden while none exist or
+        // during recording (recordings can be categorized after finishing).
+        if (controller.selectedMode.value != 'record')
+          _buildCategoryPicker(context),
+      ],
     );
   }
 
@@ -326,72 +342,52 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   Widget _buildBottomBar(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
+    return Padding(
       padding: EdgeInsets.fromLTRB(
         Design.spacing.screenPadding,
         Design.spacing.md,
         Design.spacing.screenPadding,
-        Design.spacing.screenPadding,
+        Design.spacing.md + MediaQuery.paddingOf(context).bottom,
       ),
-      decoration: BoxDecoration(
-        color: colors.neumo,
-        boxShadow: colors.neumoShadowSoft,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Import is a picker - each tile leads to its own create flow.
-            Obx(
-              () => controller.selectedMode.value == 'import'
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: EdgeInsets.only(bottom: Design.spacing.sm),
-                      child: AppButton(
-                        isExpanded: true,
-                        onPressed: controller.isSubmitting.value
-                            ? null
-                            : _handlePrimaryAction,
-                        text: controller.isSubmitting.value
-                            ? AppLocales.create.working.tr
-                            : _primaryLabel(),
-                      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Obx(
+            () => controller.selectedMode.value == 'import'
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: EdgeInsets.only(bottom: Design.spacing.sm),
+                    child: AppButton(
+                      isExpanded: true,
+                      onPressed: controller.isSubmitting.value
+                          ? null
+                          : _handlePrimaryAction,
+                      text: controller.isSubmitting.value
+                          ? AppLocales.create.working.tr
+                          : _primaryLabel(),
                     ),
-            ),
-            Obx(() {
-              final hint = switch (controller.selectedMode.value) {
-                'import' => AppLocales.create.pickSourceHint.tr,
-                'upload' => AppLocales.create.uploadModeHint.tr,
-                'share' => AppLocales.create.sharedReviewHint.tr,
-                'record' => AppLocales.create.recordModeHint.tr,
-                _ => AppLocales.create.draftRefineHint.tr,
-              };
-              return ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: Text(
-                  hint,
-                  style: context.typo.bodySmall.copyWith(
-                    color: colors.textSecondary,
                   ),
-                  textAlign: TextAlign.center,
+          ),
+          Obx(() {
+            final hint = switch (controller.selectedMode.value) {
+              'import' => AppLocales.create.pickSourceHint.tr,
+              'upload' => AppLocales.create.uploadModeHint.tr,
+              'share' => AppLocales.create.sharedReviewHint.tr,
+              'record' => AppLocales.create.recordModeHint.tr,
+              _ => AppLocales.create.draftRefineHint.tr,
+            };
+            return ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Text(
+                hint,
+                style: context.typo.bodySmall.copyWith(
+                  color: colors.textSecondary,
                 ),
-              );
-            }),
-            Obx(() {
-              controller.selectedMode.value;
-              if (!hasWorkspaceAtoms()) return const SizedBox.shrink();
-              return Padding(
-                padding: EdgeInsets.only(top: Design.spacing.xs),
-                child: AppButton(
-                  type: EButtonType.text,
-                  onPressed: () => askWithNeuronPicker(),
-                  text: AppLocales.create.openAsk.tr,
-                ),
-              );
-            }),
-          ],
-        ),
+                textAlign: TextAlign.center,
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -660,24 +656,16 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           style: context.typo.labelLarge.copyWith(fontWeight: FontWeight.w700),
         ),
         SizedBox(height: Design.spacing.md),
-        AppNeumoSurface(
-          depth: ENeumoDepth.inset,
+        AppInputField(
+          controller: controller.shareTextController,
+          hint: AppLocales.create.pasteSharedHint.tr,
+          minLines: 6,
+          maxLines: 10,
           radius: Design.spacing.radiusLarge,
-          padding: EdgeInsets.all(Design.spacing.lg),
-          child: TextField(
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            controller: controller.shareTextController,
-            minLines: 6,
-            maxLines: 10,
-            decoration: InputDecoration(
-              isDense: true,
-              isCollapsed: true,
-              hintText: AppLocales.create.pasteSharedHint.tr,
-              filled: true,
-              fillColor: Colors.transparent,
-              border: InputBorder.none,
-            ),
-            style: context.typo.bodyMedium.copyWith(height: 1.45),
+          textCapitalization: TextCapitalization.sentences,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md + 2,
+            vertical: Design.spacing.md,
           ),
         ),
       ],
@@ -743,35 +731,17 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   }
 
   Widget _buildNoteDraftStage(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppNeumoSurface(
-          depth: ENeumoDepth.inset,
-          height: 220,
-          radius: Design.spacing.radiusLarge,
-          padding: EdgeInsets.all(Design.spacing.lg),
-          child: TextField(
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            controller: controller.noteController,
-            expands: true,
-            minLines: null,
-            maxLines: null,
-            textAlignVertical: TextAlignVertical.top,
-            decoration: InputDecoration(
-              isDense: true,
-              isCollapsed: true,
-              filled: true,
-              fillColor: Colors.transparent,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              hintText: AppLocales.create.noteFieldHint.tr,
-            ),
-            style: context.typo.bodyMedium.copyWith(height: 1.5),
-          ),
-        ),
-      ],
+    return AppInputField(
+      controller: controller.noteController,
+      hint: AppLocales.create.noteFieldHint.tr,
+      minLines: 6,
+      maxLines: 10,
+      radius: Design.spacing.radiusLarge,
+      textCapitalization: TextCapitalization.sentences,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: Design.spacing.md + 2,
+        vertical: Design.spacing.md,
+      ),
     );
   }
 

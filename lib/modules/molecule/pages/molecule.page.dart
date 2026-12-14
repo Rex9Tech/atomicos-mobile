@@ -69,7 +69,7 @@ class MoleculePage extends GetView<MoleculeController> {
           padding: EdgeInsets.zero,
           color: colors.neumoTinted,
           child: Icon(
-            Design.icons.molecule,
+            Design.icons.space,
             size: Design.spacing.iconSmall,
             color: colors.primary,
           ),

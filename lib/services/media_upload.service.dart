@@ -1,4 +1,5 @@
 // lib/services/media_upload.service.dart
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -230,6 +231,7 @@ class MediaUploadService extends GetxService {
     String? categoryId,
     String? language,
     String? atomId,
+    String? recordingId,
     bool deleteSourceAfter = false,
     String? displayName,
   }) async {
@@ -261,6 +263,7 @@ class MediaUploadService extends GetxService {
       categoryId: categoryId,
       language: language,
       atomId: atomId,
+      recordingId: recordingId,
       localPath: stored.path,
       sourcePath: deleteSourceAfter ? filePath : null,
       deleteSourceAfter: deleteSourceAfter,
@@ -682,14 +685,37 @@ class MediaUploadService extends GetxService {
         errorMessage: failureMessage,
       ),
     );
+    _triggerRecordingReprocessFallback(entry);
   }
 
   Future<void> _handleCanceled(MediaUploadModel entry) async {
+    _triggerRecordingReprocessFallback(entry);
     await _cleanupFiles(entry);
     entries.remove(entry.taskId);
     entries.refresh();
     _lastPersistedProgress.remove(entry.taskId);
     _persistIndex();
+  }
+
+  void _triggerRecordingReprocessFallback(MediaUploadModel entry) {
+    final recordingId = entry.recordingId?.trim() ?? '';
+    if (recordingId.isEmpty ||
+        entry.followUpType != MediaUploadConstants.followUpAttachToAtom) {
+      return;
+    }
+    unawaited(() async {
+      try {
+        await Get.find<ApiService>().post(
+          ServerRoutes.recordingReprocess(recordingId),
+          const <String, dynamic>{},
+          showLoading: false,
+        );
+      } catch (error) {
+        debugPrint(
+          '♻️ [MediaUploadService] recording reprocess fallback failed ($recordingId): $error',
+        );
+      }
+    }());
   }
 
   // ============================================================

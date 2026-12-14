@@ -70,7 +70,7 @@ class AppScrollView extends StatelessWidget {
     this.physics,
     this.controller,
     this.dragStartBehavior = DragStartBehavior.start,
-    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+    this.keyboardDismissBehavior,
   });
 
   final Widget child;
@@ -81,10 +81,14 @@ class AppScrollView extends StatelessWidget {
   final ScrollPhysics? physics;
   final ScrollController? controller;
   final DragStartBehavior dragStartBehavior;
-  final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
+  final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedDismiss = keyboardDismissBehavior ??
+        (scrollDirection == Axis.vertical
+            ? ScrollViewKeyboardDismissBehavior.onDrag
+            : ScrollViewKeyboardDismissBehavior.manual);
     return ShadowSafeScrollClip(
       scrollDirection: scrollDirection,
       child: SingleChildScrollView(
@@ -96,7 +100,7 @@ class AppScrollView extends StatelessWidget {
         controller: controller,
         dragStartBehavior: dragStartBehavior,
         clipBehavior: Clip.none,
-        keyboardDismissBehavior: keyboardDismissBehavior,
+        keyboardDismissBehavior: resolvedDismiss,
         child: child,
       ),
     );

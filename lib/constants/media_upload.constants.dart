@@ -38,6 +38,7 @@ class MediaUploadConstants {
   static const jsonErrorMessage = 'errorMessage';
   static const jsonAssetId = 'assetId';
   static const jsonAtomId = 'atomId';
+  static const jsonRecordingId = 'recordingId';
   static const jsonFollowUpType = 'followUpType';
   static const jsonCategoryId = 'categoryId';
   static const jsonLanguage = 'language';

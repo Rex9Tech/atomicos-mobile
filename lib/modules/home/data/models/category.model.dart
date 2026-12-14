@@ -10,8 +10,16 @@ class CategoryModel {
   final String? description;
   final int position;
 
-  /// Kept atoms inside this molecule (server-computed, shown on home cards).
+  /// Kept atoms inside this Space (server-computed, shown on home cards).
   final int atomsCount;
+
+  /// Chatrooms inside this Space (server-computed).
+  final int roomsCount;
+
+  final bool isGeneralFlag;
+
+  bool get isGeneral =>
+      isGeneralFlag || slug.trim().toLowerCase() == 'general';
 
   const CategoryModel({
     required this.id,
@@ -20,16 +28,23 @@ class CategoryModel {
     this.description,
     this.position = 0,
     this.atomsCount = 0,
+    this.roomsCount = 0,
+    this.isGeneralFlag = false,
   });
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
+    final slug = json[CategoryKeys.slug]?.toString() ?? '';
     return CategoryModel(
       id: json[ApiKeys.id]?.toString() ?? '',
       name: json[CategoryKeys.name]?.toString() ?? '',
-      slug: json[CategoryKeys.slug]?.toString() ?? '',
+      slug: slug,
       description: json[CategoryKeys.description]?.toString(),
       position: json[CategoryKeys.position] as int? ?? 0,
       atomsCount: json[CategoryKeys.atomsCount] as int? ?? 0,
+      roomsCount: json[CategoryKeys.roomsCount] as int? ?? 0,
+      isGeneralFlag:
+          json[CategoryKeys.isGeneral] == true ||
+          slug.trim().toLowerCase() == 'general',
     );
   }
 
@@ -41,6 +56,8 @@ class CategoryModel {
       if (description != null) CategoryKeys.description: description,
       CategoryKeys.position: position,
       CategoryKeys.atomsCount: atomsCount,
+      CategoryKeys.roomsCount: roomsCount,
+      CategoryKeys.isGeneral: isGeneral,
     };
   }
 
@@ -50,6 +67,8 @@ class CategoryModel {
     String? description,
     int? position,
     int? atomsCount,
+    int? roomsCount,
+    bool? isGeneralFlag,
   }) {
     return CategoryModel(
       id: id,
@@ -58,6 +77,8 @@ class CategoryModel {
       description: description ?? this.description,
       position: position ?? this.position,
       atomsCount: atomsCount ?? this.atomsCount,
+      roomsCount: roomsCount ?? this.roomsCount,
+      isGeneralFlag: isGeneralFlag ?? this.isGeneralFlag,
     );
   }
 }

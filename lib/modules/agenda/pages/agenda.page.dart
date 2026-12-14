@@ -101,11 +101,61 @@ class AgendaPage extends GetView<AgendaController> {
             final upcomingEvents = controller.filteredUpcoming;
             final recordedMeetings = controller.filteredPrevious;
 
-            if (upcomingEvents.isNotEmpty) {
-              _appendUpcomingSection(context, rows, upcomingEvents);
-            }
-            if (recordedMeetings.isNotEmpty) {
-              _appendRecordedSection(context, rows, recordedMeetings);
+            if (selected == null) {
+              if (upcomingEvents.isNotEmpty) {
+                _appendUpcomingSection(context, rows, upcomingEvents);
+              }
+              if (recordedMeetings.isNotEmpty) {
+                _appendRecordedSection(
+                  context,
+                  rows,
+                  recordedMeetings,
+                  includeSectionPrefix: upcomingEvents.isNotEmpty,
+                );
+              }
+            } else {
+              final now = DateTime.now();
+              final isTodaySelected =
+                  AgendaController.dateKey(selected) ==
+                  AgendaController.dateKey(now);
+              if (isTodaySelected) {
+                if (upcomingEvents.isNotEmpty) {
+                  _appendUpcomingSection(context, rows, upcomingEvents);
+                }
+                if (recordedMeetings.isNotEmpty) {
+                  _appendRecordedSection(
+                    context,
+                    rows,
+                    recordedMeetings,
+                    includeSectionPrefix: true,
+                  );
+                }
+              } else if (upcomingEvents.isNotEmpty ||
+                  recordedMeetings.isNotEmpty) {
+                _addHeader(
+                  context,
+                  rows,
+                  meetingDateLabel(selected, now),
+                  count: upcomingEvents.length + recordedMeetings.length,
+                  isFirst: true,
+                );
+                if (upcomingEvents.isNotEmpty) {
+                  _appendUpcomingSection(
+                    context,
+                    rows,
+                    upcomingEvents,
+                    includeHeader: false,
+                  );
+                }
+                if (recordedMeetings.isNotEmpty) {
+                  _appendRecordedSection(
+                    context,
+                    rows,
+                    recordedMeetings,
+                    includeHeader: false,
+                  );
+                }
+              }
             }
 
             if (controller.isLoading.value && rows.isEmpty) {
@@ -195,6 +245,7 @@ class AgendaPage extends GetView<AgendaController> {
         context,
       ).formatMonthYear(anchorDay);
       final weekdays = MaterialLocalizations.of(context).narrowWeekdays;
+      final isShowingAll = selected == null;
 
       return AppNeumoSurface(
         radius: Design.spacing.radiusLarge,
@@ -209,9 +260,11 @@ class AgendaPage extends GetView<AgendaController> {
           children: [
             Row(
               children: [
-                Flexible(
+                Expanded(
                   child: Text(
-                    monthLabel,
+                    isShowingAll
+                        ? AppLocales.home.allMeetingsLabel.tr
+                        : monthLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.typo.labelLarge.copyWith(
@@ -219,126 +272,148 @@ class AgendaPage extends GetView<AgendaController> {
                     ),
                   ),
                 ),
-                SizedBox(width: Design.spacing.xs),
+                SizedBox(width: Design.spacing.sm),
                 AppNeumoSurface(
                   depth: ENeumoDepth.inset,
                   soft: true,
                   radius: 999,
                   padding: const EdgeInsets.all(2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _FilterPillOption(
-                        label: AppLocales.home.showAllDates.tr,
-                        active: selected == null,
-                        onTap: controller.showAllDates,
-                      ),
-                      const SizedBox(width: 2),
-                      _FilterPillOption(
-                        label: AppLocales.home.today.tr,
-                        active: selectedKey == todayKey,
-                        onTap: controller.selectToday,
-                      ),
-                    ],
+                  child: _FilterPillOption(
+                    label: AppLocales.home.showAllDates.tr,
+                    active: isShowingAll,
+                    onTap: controller.toggleShowAll,
                   ),
-                ),
-                const Spacer(),
-                _CompactIconBtn(
-                  icon: Design.icons.calendar,
-                  tooltip: AppLocales.home.jumpToDate.tr,
-                  onTap: () => _pickJumpDate(context, selected ?? now),
-                ),
-                _CompactIconBtn(
-                  icon: Design.icons.backArrow,
-                  onTap: () => controller.shiftWeek(-1),
-                ),
-                _CompactIconBtn(
-                  icon: Design.icons.rightArrow,
-                  onTap: () => controller.shiftWeek(1),
                 ),
               ],
             ),
-            SizedBox(height: Design.spacing.xs),
-            Row(
-              children: List.generate(7, (index) {
-                final day = weekStart.add(Duration(days: index));
-                final key = AgendaController.dateKey(day);
-                final isSelected = selectedKey == key;
-                final isToday = todayKey == key;
-                final hasActivity = activeKeys.contains(key);
-                final weekdayIndex = day.weekday % 7;
-
-                return Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      controller.selectDate(day);
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? colors.primary
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(
-                          Design.spacing.radiusMedium,
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: isShowingAll
+                  ? const SizedBox(width: double.infinity)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(height: Design.spacing.xs),
+                        Row(
+                          children: [
+                            if (selectedKey != todayKey)
+                              _FilterPillOption(
+                                label: AppLocales.home.today.tr,
+                                active: false,
+                                onTap: controller.selectToday,
+                              ),
+                            const Spacer(),
+                            _CompactIconBtn(
+                              icon: Design.icons.calendar,
+                              tooltip: AppLocales.home.jumpToDate.tr,
+                              onTap: () =>
+                                  _pickJumpDate(context, selected),
+                            ),
+                            _CompactIconBtn(
+                              icon: Design.icons.backArrow,
+                              onTap: () => controller.shiftWeek(-1),
+                            ),
+                            _CompactIconBtn(
+                              icon: Design.icons.rightArrow,
+                              onTap: () => controller.shiftWeek(1),
+                            ),
+                          ],
                         ),
-                        border: isToday && !isSelected
-                            ? Border.all(
-                                color: colors.primary.withValues(alpha: 0.45),
-                              )
-                            : null,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            weekdays[weekdayIndex],
-                            style: context.typo.caption.copyWith(
-                              color: isSelected
-                                  ? colors.onPrimary.withValues(alpha: 0.85)
-                                  : isToday
-                                  ? colors.primary
-                                  : colors.textMuted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${day.day}',
-                            style: context.typo.labelMedium.copyWith(
-                              color: isSelected
-                                  ? colors.onPrimary
-                                  : isToday
-                                  ? colors.primary
-                                  : colors.textPrimary,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: hasActivity
-                                  ? (isSelected
-                                        ? colors.onPrimary
-                                        : colors.primary)
-                                  : Colors.transparent,
-                            ),
-                          ),
-                        ],
-                      ),
+                        SizedBox(height: Design.spacing.xs),
+                        Row(
+                          children: List.generate(7, (index) {
+                            final day = weekStart.add(Duration(days: index));
+                            final key = AgendaController.dateKey(day);
+                            final isSelected = selectedKey == key;
+                            final isToday = todayKey == key;
+                            final hasActivity = activeKeys.contains(key);
+                            final weekdayIndex = day.weekday % 7;
+
+                            return Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  controller.selectDate(day);
+                                },
+                                child: Container(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? colors.primary
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(
+                                      Design.spacing.radiusMedium,
+                                    ),
+                                    border: isToday && !isSelected
+                                        ? Border.all(
+                                            color: colors.primary.withValues(
+                                              alpha: 0.45,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        weekdays[weekdayIndex],
+                                        style: context.typo.caption.copyWith(
+                                          color: isSelected
+                                              ? colors.onPrimary.withValues(
+                                                  alpha: 0.85,
+                                                )
+                                              : isToday
+                                              ? colors.primary
+                                              : colors.textMuted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${day.day}',
+                                        style: context.typo.labelMedium
+                                            .copyWith(
+                                              color: isSelected
+                                                  ? colors.onPrimary
+                                                  : isToday
+                                                  ? colors.primary
+                                                  : colors.textPrimary,
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Container(
+                                        width: 5,
+                                        height: 5,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: hasActivity
+                                              ? (isSelected
+                                                    ? colors.onPrimary
+                                                    : colors.primary)
+                                              : Colors.transparent,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
                     ),
-                  ),
-                );
-              }),
             ),
           ],
         ),
@@ -361,8 +436,9 @@ class AgendaPage extends GetView<AgendaController> {
   void _appendUpcomingSection(
     BuildContext context,
     List<Widget> rows,
-    List<Map<String, dynamic>> events,
-  ) {
+    List<Map<String, dynamic>> events, {
+    bool includeHeader = true,
+  }) {
     final canPrep = controller.previous.isNotEmpty || hasWorkspaceAtoms();
     final now = DateTime.now();
     final groups = _groupByDay<Map<String, dynamic>>(
@@ -372,13 +448,15 @@ class AgendaPage extends GetView<AgendaController> {
     );
 
     for (final group in groups) {
-      _addHeader(
-        context,
-        rows,
-        '${AppLocales.home.meetingsUpcoming.tr} - ${group.label}',
-        count: group.items.length,
-        isFirst: rows.isEmpty,
-      );
+      if (includeHeader) {
+        _addHeader(
+          context,
+          rows,
+          '${AppLocales.home.meetingsUpcoming.tr} - ${group.label}',
+          count: group.items.length,
+          isFirst: rows.isEmpty,
+        );
+      }
       for (final event in group.items) {
         final start = parseMeetingTime(event['start']);
         final end = parseMeetingTime(event['end']);
@@ -441,8 +519,10 @@ class AgendaPage extends GetView<AgendaController> {
   void _appendRecordedSection(
     BuildContext context,
     List<Widget> rows,
-    List<AtomModel> atoms,
-  ) {
+    List<AtomModel> atoms, {
+    bool includeHeader = true,
+    bool includeSectionPrefix = false,
+  }) {
     final now = DateTime.now();
     final groups = _groupByDay<AtomModel>(
       atoms,
@@ -452,14 +532,20 @@ class AgendaPage extends GetView<AgendaController> {
       now,
     );
 
-    for (final group in groups) {
-      _addHeader(
-        context,
-        rows,
-        group.label,
-        count: group.items.length,
-        isFirst: rows.isEmpty,
-      );
+    for (var i = 0; i < groups.length; i++) {
+      final group = groups[i];
+      if (includeHeader) {
+        final label = includeSectionPrefix && i == 0
+            ? '${AppLocales.home.meetingsPrevious.tr} - ${group.label}'
+            : group.label;
+        _addHeader(
+          context,
+          rows,
+          label,
+          count: group.items.length,
+          isFirst: rows.isEmpty,
+        );
+      }
       for (final atom in group.items) {
         final time =
             parseMeetingTime(atom.meetingStartedAt) ??
@@ -1009,21 +1095,22 @@ class AgendaPage extends GetView<AgendaController> {
               ],
             ),
           ),
-          InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: id.isEmpty || atomId.isEmpty
-                ? null
-                : () => _openEditReminderSheet(context, item),
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(
-                Design.icons.edit,
-                size: Design.spacing.iconSmall,
-                color: colors.textSecondary,
+          if (!completed)
+            InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: id.isEmpty || atomId.isEmpty
+                  ? null
+                  : () => _openEditReminderSheet(context, item),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(
+                  Design.icons.edit,
+                  size: Design.spacing.iconSmall,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -1033,6 +1120,7 @@ class AgendaPage extends GetView<AgendaController> {
     BuildContext context,
     Map<String, dynamic> item,
   ) async {
+    if (item[AtomKeys.completed] == true) return;
     final id = item[ApiKeys.id]?.toString() ?? '';
     final atomId = item[AtomKeys.atomId]?.toString() ?? '';
     if (id.isEmpty || atomId.isEmpty) return;

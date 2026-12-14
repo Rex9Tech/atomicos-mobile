@@ -120,6 +120,7 @@ class AiRoomModel {
   final String? categoryId;
   final String? categoryName;
   final String? topicKey;
+  final bool isGeneral;
 
   AiRoomModel({
     required this.id,
@@ -132,9 +133,11 @@ class AiRoomModel {
     this.categoryId,
     this.categoryName,
     this.topicKey,
+    this.isGeneral = false,
   });
 
   factory AiRoomModel.fromJson(Map<String, dynamic> json) {
+    final categoryId = json[CategoryKeys.categoryId]?.toString();
     return AiRoomModel(
       id: json[ApiKeys.id]?.toString() ?? '',
       title: json[AiKeys.title]?.toString() ?? 'New Chat',
@@ -145,9 +148,12 @@ class AiRoomModel {
       createdAt: json[AiKeys.createdAt]?.toString() ?? '',
       updatedAt: json[AiKeys.updatedAt]?.toString() ?? '',
       processing: json[AiKeys.processing] == true,
-      categoryId: json[CategoryKeys.categoryId]?.toString(),
+      categoryId: categoryId,
       categoryName: json[CategoryKeys.categoryName]?.toString(),
       topicKey: json[AiKeys.topicKey]?.toString(),
+      isGeneral:
+          json[AiKeys.isGeneral] == true ||
+          (categoryId == null || categoryId.isEmpty),
     );
   }
 
@@ -160,9 +166,16 @@ class AiRoomModel {
     String? updatedAt,
     bool? processing,
     String? categoryId,
+    bool clearCategoryId = false,
     String? categoryName,
+    bool clearCategoryName = false,
     String? topicKey,
+    bool? isGeneral,
   }) {
+    final nextCategoryId = clearCategoryId ? null : (categoryId ?? this.categoryId);
+    final nextCategoryName = clearCategoryName
+        ? null
+        : (categoryName ?? this.categoryName);
     return AiRoomModel(
       id: id ?? this.id,
       title: title ?? this.title,
@@ -171,9 +184,10 @@ class AiRoomModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       processing: processing ?? this.processing,
-      categoryId: categoryId ?? this.categoryId,
-      categoryName: categoryName ?? this.categoryName,
+      categoryId: nextCategoryId,
+      categoryName: nextCategoryName,
       topicKey: topicKey ?? this.topicKey,
+      isGeneral: isGeneral ?? this.isGeneral,
     );
   }
 }

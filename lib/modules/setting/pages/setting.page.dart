@@ -92,45 +92,28 @@ class SettingPage extends GetView<SettingController> {
             indent: Design.spacing.lg,
             endIndent: Design.spacing.lg,
           ),
-          PopupMenuButton<String>(
-            onSelected: controller.changeLocale,
-            itemBuilder: (context) => controller.supportedLocales
-                .map(
-                  (entry) => PopupMenuItem<String>(
-                    value: entry.key,
-                    child: Obx(
-                      () => Row(
-                        children: [
-                          _buildFlagIcon(context, locale: entry.key),
-                          SizedBox(width: Design.spacing.sm),
-                          Text(
-                            entry.value,
-                            style: context.typo.bodyMedium.copyWith(
-                              color: controller.isLocale(entry.key)
-                                  ? context.colors.primary
-                                  : context.colors.textPrimary,
-                            ),
-                          ),
-                          if (controller.isLocale(entry.key))
-                            Icon(
-                              Design.icons.check,
-                              size: Design.spacing.iconSmall,
-                              color: context.colors.primary,
-                            ),
-                        ],
-                      ),
+          Obx(
+            () => AppNeumoMenuButton<String>(
+              selectedValue: controller.localeCode.value,
+              onSelected: controller.changeLocale,
+              items: controller.supportedLocales
+                  .map(
+                    (entry) => AppNeumoMenuItem<String>(
+                      value: entry.key,
+                      label: entry.value,
+                      leading: _buildFlagIcon(context, locale: entry.key),
                     ),
+                  )
+                  .toList(),
+              child: AbsorbPointer(
+                child: AppListTile(
+                  leading: _buildFlagIcon(context),
+                  title: Text(AppLocales.setting.language.tr),
+                  subtitle: Text(controller.currentLanguageName),
+                  trailing: Icon(
+                    Design.icons.downArrow,
+                    color: context.colors.textSecondary,
                   ),
-                )
-                .toList(),
-            child: AbsorbPointer(
-              child: AppListTile(
-                leading: _buildFlagIcon(context),
-                title: Text(AppLocales.setting.language.tr),
-                subtitle: Obx(() => Text(controller.currentLanguageName)),
-                trailing: Icon(
-                  Design.icons.downArrow,
-                  color: context.colors.textSecondary,
                 ),
               ),
             ),
@@ -147,7 +130,7 @@ class SettingPage extends GetView<SettingController> {
       child: Column(
         children: [
           AppListTile(
-            leading: Icon(Design.icons.category, color: context.colors.primary),
+            leading: Icon(Design.icons.space, color: context.colors.primary),
             title: Text(AppLocales.category.manage.tr),
             subtitle: Text(AppLocales.category.manageSub.tr),
             trailing: Icon(
@@ -290,28 +273,21 @@ class SettingPage extends GetView<SettingController> {
             indent: Design.spacing.lg,
             endIndent: Design.spacing.lg,
           ),
-          PopupMenuButton<int>(
-            onSelected: controller.setMeetingAlertLeadMinutes,
-            itemBuilder: (context) => SettingController.meetingAlertLeadOptions
-                .map(
-                  (minutes) => PopupMenuItem<int>(
-                    value: minutes,
-                    child: Text(
-                      AppLocales.calendar.leadMinutes.trParams({
+          Obx(
+            () => AppNeumoMenuButton<int>(
+              selectedValue: controller.meetingAlertLeadMinutes.value,
+              onSelected: controller.setMeetingAlertLeadMinutes,
+              items: SettingController.meetingAlertLeadOptions
+                  .map(
+                    (minutes) => AppNeumoMenuItem<int>(
+                      value: minutes,
+                      label: AppLocales.calendar.leadMinutes.trParams({
                         'count': '$minutes',
                       }),
-                      style: context.typo.bodyMedium.copyWith(
-                        color:
-                            controller.meetingAlertLeadMinutes.value == minutes
-                            ? context.colors.primary
-                            : context.colors.textPrimary,
-                      ),
                     ),
-                  ),
-                )
-                .toList(),
-            child: Obx(
-              () => AbsorbPointer(
+                  )
+                  .toList(),
+              child: AbsorbPointer(
                 child: AppListTile(
                   leading: Icon(
                     Design.icons.clock,

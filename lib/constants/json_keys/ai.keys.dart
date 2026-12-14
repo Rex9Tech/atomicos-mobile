@@ -59,4 +59,7 @@ class AiKeys {
   static const topicKey = 'topic_key';
   static const contactName = 'contact_name';
   static const createNew = 'create_new';
+  static const scope = 'scope';
+  static const search = 'search';
+  static const isGeneral = 'is_general';
 }

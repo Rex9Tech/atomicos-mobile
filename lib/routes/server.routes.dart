@@ -81,6 +81,7 @@ class ServerRoutes {
   static String get aiRename => api('/ai/rename');
   static String get aiRooms => api('/ai/rooms');
   static String aiDeleteRoom(String id) => api('/ai/rooms/$id');
+  static String chatRoom(String id) => api('/chat/rooms/$id');
   static String get aiSummarize => api('/ai/summarize');
   static String get aiTranslate => api('/ai/translate');
   static String get aiAnalyze => api('/ai/analyze');

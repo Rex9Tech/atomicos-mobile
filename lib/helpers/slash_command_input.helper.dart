@@ -164,4 +164,35 @@ class SlashCommandInputHelper {
       _syncing = false;
     }
   }
+
+  /// True when the active draft starts with `/` without whitespace, indicating
+  /// the slash preset palette should be visible above the composer.
+  static bool shouldShowPalette(String draftText) {
+    final trimmedLeft = draftText.trimLeft();
+    return trimmedLeft.startsWith('/') && !trimmedLeft.contains(RegExp(r'\s'));
+  }
+
+  /// Filters [presets] against an active `/query` draft prefix.
+  static List<T> filterByDraft<T>({
+    required String draftText,
+    required List<T> presets,
+    required String Function(T) commandOf,
+    required String Function(T) nameOf,
+    required String Function(T) descriptionOf,
+  }) {
+    final trimmedLeft = draftText.trimLeft();
+    if (!trimmedLeft.startsWith('/') || trimmedLeft.contains(RegExp(r'\s'))) {
+      return presets;
+    }
+    final query = trimmedLeft.substring(1).toLowerCase();
+    if (query.isEmpty) return presets;
+    return presets
+        .where(
+          (item) =>
+              commandOf(item).toLowerCase().contains(query) ||
+              nameOf(item).toLowerCase().contains(query) ||
+              descriptionOf(item).toLowerCase().contains(query),
+        )
+        .toList(growable: false);
+  }
 }

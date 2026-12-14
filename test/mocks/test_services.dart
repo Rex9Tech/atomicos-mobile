@@ -370,6 +370,7 @@ class FakeMediaUploadService extends MediaUploadService {
     String? categoryId,
     String? language,
     String? atomId,
+    String? recordingId,
     bool deleteSourceAfter = false,
     String? displayName,
   }) async {
@@ -384,6 +385,7 @@ class FakeMediaUploadService extends MediaUploadService {
       categoryId: categoryId,
       language: language,
       atomId: atomId,
+      recordingId: recordingId,
       localPath: filePath,
       deleteSourceAfter: deleteSourceAfter,
     );
@@ -986,7 +988,10 @@ class FakeAiService extends AiService {
   @override
   Future<PaginatedResponse<AiRoomModel>> getRooms({
     int? page,
-    int? limit,
+    int? limit = 25,
+    String? categoryId,
+    String? scope,
+    String? search,
   }) async {
     return roomsResponse ??
         const PaginatedResponse<AiRoomModel>(
@@ -995,6 +1000,27 @@ class FakeAiService extends AiService {
           statusCode: 200,
           success: true,
         );
+  }
+
+  @override
+  Future<ApiResponse<AiRoomModel>> moveRoomSpace(
+    String roomId,
+    String? categoryId,
+  ) async {
+    return ApiResponse.success(
+      message: 'Room moved',
+      statusCode: 200,
+      data: AiRoomModel(
+        id: roomId,
+        title: 'Moved Chat',
+        messageCount: 0,
+        createdAt: DateTime.now().toIso8601String(),
+        updatedAt: DateTime.now().toIso8601String(),
+        processing: false,
+        categoryId: categoryId,
+        isGeneral: categoryId == null || categoryId.isEmpty,
+      ),
+    );
   }
 
   @override

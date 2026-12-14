@@ -45,7 +45,7 @@ class MoleculePickCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
-              Design.icons.molecule,
+              Design.icons.space,
               size: Design.spacing.iconSmall,
               color: colors.primary,
             ),

@@ -97,6 +97,18 @@ class CategoryService extends GetxService {
     }
   }
 
+  /// The default General Space, if loaded.
+  CategoryModel? get generalCategory {
+    for (final category in categories) {
+      if (category.isGeneral) return category;
+    }
+    return null;
+  }
+
+  /// User-created/specific Spaces excluding General.
+  List<CategoryModel> get nonGeneralCategories =>
+      categories.where((c) => !c.isGeneral).toList(growable: false);
+
   /// The category with [id] from the current list, or null when it is not
   /// loaded/known (foreign ids and the uncategorized case both return null).
   CategoryModel? byId(String? id) {
@@ -154,6 +166,17 @@ class CategoryService extends GetxService {
     final current = categories[index];
     final nextCount = (current.atomsCount + delta).clamp(0, 1 << 30);
     categories[index] = current.copyWith(atomsCount: nextCount);
+    _cache?.cacheCategories(categories.toList(growable: false));
+  }
+
+  /// Adjusts [roomsCount] in-place for [categoryId] by [delta] (clamped >= 0).
+  void adjustRoomCount(String? categoryId, int delta) {
+    if (categoryId == null || categoryId.isEmpty || delta == 0) return;
+    final index = categories.indexWhere((c) => c.id == categoryId);
+    if (index == -1) return;
+    final current = categories[index];
+    final nextCount = (current.roomsCount + delta).clamp(0, 1 << 30);
+    categories[index] = current.copyWith(roomsCount: nextCount);
     _cache?.cacheCategories(categories.toList(growable: false));
   }
 

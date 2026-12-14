@@ -842,7 +842,7 @@ class _TopicsStoryCard extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    Design.icons.molecule,
+                    Design.icons.space,
                     color: colors.primary,
                     size: Design.spacing.iconMedium,
                   ),

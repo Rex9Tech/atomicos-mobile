@@ -92,10 +92,25 @@ class AiService extends GetxService {
   // ============================================================
   // ROOMS
   // ============================================================
-  Future<PaginatedResponse<AiRoomModel>> getRooms({int? page, int? limit}) async {
+  Future<PaginatedResponse<AiRoomModel>> getRooms({
+    int? page,
+    int? limit = 25,
+    String? categoryId,
+    String? scope,
+    String? search,
+  }) async {
     final query = <String, dynamic>{};
     if (page != null) query[ApiKeys.page] = page.toString();
     if (limit != null) query[ApiKeys.limit] = limit.toString();
+    if (categoryId != null && categoryId.isNotEmpty) {
+      query[CategoryKeys.categoryId] = categoryId;
+    }
+    if (scope != null && scope.isNotEmpty) {
+      query[AiKeys.scope] = scope;
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      query[AiKeys.search] = search.trim();
+    }
     final response = await _api.get(
       ServerRoutes.aiRooms,
       query: query,
@@ -129,6 +144,24 @@ class AiService extends GetxService {
     final response = await _api.put(
       ServerRoutes.aiRename,
       {'room_id': roomId, 'title': title},
+      showLoading: false,
+    );
+    return _api.parseResponse<AiRoomModel>(response, (data) {
+      final record = data is Map && data[AiKeys.room] is Map
+          ? data[AiKeys.room]
+          : data;
+      return ApiHelper.parseRecord<AiRoomModel>(record, AiRoomModel.fromJson) ??
+          AiRoomModel.fromJson(const {});
+    });
+  }
+
+  Future<ApiResponse<AiRoomModel>> moveRoomSpace(
+    String roomId,
+    String? categoryId,
+  ) async {
+    final response = await _api.put(
+      ServerRoutes.chatRoom(roomId),
+      {CategoryKeys.categoryId: categoryId},
       showLoading: false,
     );
     return _api.parseResponse<AiRoomModel>(response, (data) {

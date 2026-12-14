@@ -12,7 +12,7 @@ import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
-import '../../ai/services/recording.service.dart';
+import '../../ai/ai.dart';
 import '../../agenda/controllers/agenda.controller.dart';
 import '../../auth/auth.dart';
 import 'package:atomicos_mobile/modules/setting/setting.dart';
@@ -59,6 +59,10 @@ class AtomDetailsController extends GetxController {
   final TextEditingController inlineAskController = TextEditingController();
   final RxString inlineAskDraft = ''.obs;
   final RxList<String> selectedInlineSlashCommands = <String>[].obs;
+  final RxList<AiPresetModel> inlineSlashPresets = <AiPresetModel>[
+    ...AiPresetModel.fallbackDefaults,
+  ].obs;
+  final RxBool inlineSlashDismissed = false.obs;
   late final SlashCommandInputHelper inlineSlashInput = SlashCommandInputHelper(
     textController: inlineAskController,
     draft: inlineAskDraft,
@@ -253,6 +257,7 @@ class AtomDetailsController extends GetxController {
     // The category chip / picker need the current user's list - silent
     // refresh keeps whatever is already loaded on failure.
     unawaited(_categories.refresh());
+    unawaited(_loadInlineSlashPresets());
 
     _player.playingStream.listen((value) => isPlaying.value = value);
     _player.positionStream.listen((value) => position.value = value);
@@ -940,7 +945,43 @@ class AtomDetailsController extends GetxController {
   }
 
   void updateInlineAskDraft(String value) {
+    inlineSlashDismissed.value = false;
     inlineSlashInput.handleTextChanged(value);
+  }
+
+  bool get showInlineSlashPalette =>
+      !inlineSlashDismissed.value &&
+      SlashCommandInputHelper.shouldShowPalette(inlineAskDraft.value);
+
+  List<AiPresetModel> get filteredInlineSlashPresets =>
+      SlashCommandInputHelper.filterByDraft<AiPresetModel>(
+        draftText: inlineAskDraft.value,
+        presets: inlineSlashPresets,
+        commandOf: (p) => p.command,
+        nameOf: (p) => p.name,
+        descriptionOf: (p) => p.description,
+      );
+
+  void selectInlineSlashPreset(AppSlashPresetItem preset) {
+    inlineSlashDismissed.value = true;
+    inlineSlashInput.toggleCommand(
+      preset.command,
+      stripLeadingSlashQuery: true,
+    );
+  }
+
+  void closeInlineSlashPalette() {
+    inlineSlashDismissed.value = true;
+  }
+
+  Future<void> _loadInlineSlashPresets() async {
+    if (_isOffline || !Get.isRegistered<AiService>()) return;
+    try {
+      final presets = await Get.find<AiService>().getPresets();
+      if (presets.isNotEmpty) {
+        inlineSlashPresets.assignAll(presets);
+      }
+    } catch (_) {}
   }
 
   void removeInlineSlashCommand(String command) {
@@ -1227,6 +1268,12 @@ class AtomDetailsController extends GetxController {
     final id = atomId.value;
     final cleanTitle = title.trim();
     if (id == null || id.isEmpty || cleanTitle.isEmpty) return false;
+    final target = atom.value?.reminders.firstWhereOrNull(
+      (r) => r[ApiKeys.id]?.toString() == reminderId,
+    );
+    if (target != null && target[AtomKeys.completed] == true) {
+      return false;
+    }
 
     try {
       final result = await _home.updateReminder(

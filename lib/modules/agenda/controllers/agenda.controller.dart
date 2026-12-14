@@ -20,6 +20,7 @@ class PersonMeetingsGroup {
     required this.name,
     required this.normalizedKey,
     required this.meetings,
+    this.contactId,
     this.email,
     this.avatarUrl,
     this.lastMetAt,
@@ -30,6 +31,7 @@ class PersonMeetingsGroup {
   final String name;
   final String normalizedKey;
   final List<AtomModel> meetings;
+  final String? contactId;
   final String? email;
   final String? avatarUrl;
   final DateTime? lastMetAt;
@@ -54,6 +56,7 @@ class AgendaController extends GetxController {
 
   // People lens
   final RxnString expandedPerson = RxnString();
+  String _initialContactId = '';
 
   // Centralized reminders lens
   final RxList<Map<String, dynamic>> reminders = <Map<String, dynamic>>[].obs;
@@ -80,6 +83,9 @@ class AgendaController extends GetxController {
         activeTab.value = rawTab;
       }
     }
+    if (args is Map && args['contact_id'] != null) {
+      _initialContactId = args['contact_id'].toString().trim();
+    }
     load();
   }
 
@@ -89,18 +95,16 @@ class AgendaController extends GetxController {
 
   void setMode(String value) => mode.value = value;
 
+  bool get isShowingAll => selectedDate.value == null;
+
+  void toggleShowAll() => isShowingAll ? selectToday() : showAllDates();
+
   void selectDate(DateTime? date) {
     if (date == null) {
       selectedDate.value = null;
       return;
     }
-    final normalized = DateTime(date.year, date.month, date.day);
-    final current = selectedDate.value;
-    if (current != null && dateKey(current) == dateKey(normalized)) {
-      selectedDate.value = null;
-    } else {
-      selectedDate.value = normalized;
-    }
+    selectedDate.value = DateTime(date.year, date.month, date.day);
   }
 
   void jumpToDate(DateTime date) {
@@ -173,6 +177,7 @@ class AgendaController extends GetxController {
 
   List<PersonMeetingsGroup> get peopleGroups {
     final byKey = <String, List<AtomModel>>{};
+    final contactIds = <String, String>{};
     final displayNames = <String, String>{};
     final emails = <String, String>{};
     final avatars = <String, String>{};
@@ -202,6 +207,9 @@ class AgendaController extends GetxController {
             continue;
           }
           displayNames.putIfAbsent(key, () => contact.displayName);
+          if (contact.id.isNotEmpty) {
+            contactIds.putIfAbsent(key, () => contact.id);
+          }
           if (contact.email.isNotEmpty) {
             emails.putIfAbsent(key, () => contact.email);
           }
@@ -248,6 +256,7 @@ class AgendaController extends GetxController {
           name: displayNames[key] ?? key,
           normalizedKey: key,
           meetings: atoms,
+          contactId: contactIds[key],
           email: emails[key],
           avatarUrl: avatars[key],
           lastMetAt: latest,
@@ -375,6 +384,14 @@ class AgendaController extends GetxController {
     if (atomId.isEmpty || reminderId.isEmpty || cleanTitle.isEmpty) {
       return false;
     }
+    final existing = reminders.firstWhereOrNull(
+      (r) =>
+          r[AtomKeys.atomId]?.toString() == atomId &&
+          r[ApiKeys.id]?.toString() == reminderId,
+    );
+    if (existing != null && existing[AtomKeys.completed] == true) {
+      return false;
+    }
     final dueUtc = dueAtLocal != null ? AppDateTime.toUtcIso(dueAtLocal) : null;
 
     try {
@@ -461,7 +478,18 @@ class AgendaController extends GetxController {
         limit: 50,
         source: 'meeting',
       );
-      if (result.success) previous.assignAll(result.records);
+      if (result.success) {
+        previous.assignAll(result.records);
+        if (_initialContactId.isNotEmpty) {
+          final match = peopleGroups.firstWhereOrNull(
+            (g) => g.contactId == _initialContactId,
+          );
+          if (match != null) {
+            expandedPerson.value = match.normalizedKey;
+          }
+          _initialContactId = '';
+        }
+      }
     } catch (error) {
       debugPrint('📅 [AgendaController] previous error: $error');
     }

@@ -136,4 +136,98 @@ void main() {
     expect(groups.single.meetings.length, 2);
     expect(controller.previous.first.peopleNames, equals(['guts']));
   });
+
+  testWidgets(
+    'AgendaPage Show all toggle hides calendar strip, Today splits Upcoming/Previous, and completed reminders hide edit',
+    (tester) async {
+      final now = DateTime.now();
+      final todayAt10 = DateTime(now.year, now.month, now.day, 10, 0);
+      final todayAt16 = DateTime(now.year, now.month, now.day, 16, 0);
+      final pastDay = now.subtract(const Duration(days: 5));
+      final pastAt11 = DateTime(pastDay.year, pastDay.month, pastDay.day, 11, 0);
+
+      final controller = Get.find<AgendaController>();
+      controller.previous.assignAll([
+        AtomModel.fromJson({
+          'id': 'atom-today',
+          'title': 'Today Sync',
+          'source': 'meeting',
+          'status': 'completed',
+          'meeting_started_at': todayAt10.toUtc().toIso8601String(),
+          'created_at': todayAt10.toUtc().toIso8601String(),
+          'updated_at': todayAt10.toUtc().toIso8601String(),
+        }),
+        AtomModel.fromJson({
+          'id': 'atom-past',
+          'title': 'Old Sync',
+          'source': 'meeting',
+          'status': 'completed',
+          'meeting_started_at': pastAt11.toUtc().toIso8601String(),
+          'created_at': pastAt11.toUtc().toIso8601String(),
+          'updated_at': pastAt11.toUtc().toIso8601String(),
+        }),
+      ]);
+      controller.upcoming.assignAll([
+        {
+          'id': 'ev-today',
+          'title': 'Later Today Review',
+          'start': todayAt16.toUtc().toIso8601String(),
+          'end': todayAt16.add(const Duration(hours: 1)).toUtc().toIso8601String(),
+          'all_day': false,
+        },
+      ]);
+      controller.reminders.add({
+        'id': 'rem-done',
+        'atom_id': 'atom-1',
+        'atom_title': 'API Sync with Guts',
+        'title': 'Completed follow-up',
+        'status': 'confirmed',
+        'completed': true,
+        'due_at': '2026-12-12T10:00:00Z',
+      });
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          translations: AppTranslations(),
+          locale: const Locale('en', 'US'),
+          theme: Design.theme.light,
+          home: const AgendaPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Default Show all mode hides week strip and calendar navigation arrows.
+      expect(controller.isShowingAll, isTrue);
+      expect(find.byIcon(Design.icons.calendar), findsNothing);
+      expect(find.textContaining('All meetings'), findsOneWidget);
+
+      // Toggle off Show all -> jumps to Today, showing calendar controls and both sections.
+      controller.toggleShowAll();
+      await tester.pumpAndSettle();
+      expect(controller.isShowingAll, isFalse);
+      expect(find.byIcon(Design.icons.calendar), findsOneWidget);
+      expect(find.textContaining('Upcoming'), findsOneWidget);
+      expect(find.textContaining('Previous'), findsOneWidget);
+
+      // Selecting a past date shows only its day header (no Upcoming/Previous split headers).
+      controller.selectDate(pastDay);
+      await tester.pumpAndSettle();
+      expect(find.text('Old Sync'), findsOneWidget);
+      expect(find.textContaining('Upcoming'), findsNothing);
+      expect(find.textContaining('Previous'), findsNothing);
+
+      // Completed reminders do not expose the edit icon and guard editReminder.
+      controller.setActiveTab('reminders');
+      controller.showCompletedReminders.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Completed follow-up'), findsOneWidget);
+      expect(find.byIcon(Design.icons.edit), findsNothing);
+      final blocked = await controller.editReminder(
+        atomId: 'atom-1',
+        reminderId: 'rem-done',
+        title: 'Should not update',
+      );
+      expect(blocked, isFalse);
+    },
+  );
 }

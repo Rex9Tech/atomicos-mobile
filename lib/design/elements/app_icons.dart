@@ -26,6 +26,7 @@ class AppIcons {
   IconData get downArrow => Icons.arrow_drop_down_rounded;
   IconData get close => Icons.close_rounded;
   IconData get add => Icons.add_rounded;
+  IconData get menu => Icons.menu_rounded;
   IconData get more => Icons.more_horiz_rounded;
   IconData get search => Icons.search_rounded;
   IconData get filter => Icons.tune_rounded;
@@ -54,7 +55,7 @@ class AppIcons {
   IconData get calendar => Icons.calendar_month_rounded;
   IconData get folder => Icons.folder_copy_outlined;
   IconData get category => Icons.sell_outlined;
-  IconData get molecule => Icons.hub_outlined;
+  IconData get space => Icons.view_in_ar_outlined;
   IconData get emptyBox => Icons.inventory_2_outlined;
   IconData get inbox => Icons.inbox_outlined;
   IconData get micOutline => Icons.mic_none_rounded;

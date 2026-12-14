@@ -121,7 +121,7 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                     child: AppScrollView(
                       padding: EdgeInsets.all(Design.spacing.screenPadding),
                       child: AppEmptyState(
-                        icon: Design.icons.category,
+                        icon: Design.icons.space,
                         title: AppLocales.home.noMolecules.tr,
                         subtitle: AppLocales.category.empty.tr,
                       ),
@@ -153,7 +153,7 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                         child: Row(
                           children: [
                             Icon(
-                              Design.icons.category,
+                              Design.icons.space,
                               size: Design.spacing.iconSmall,
                               color: colors.primary,
                             ),

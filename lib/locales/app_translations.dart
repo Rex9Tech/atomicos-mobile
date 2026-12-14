@@ -235,6 +235,18 @@ class AppTranslations extends Translations {
       AppLocales.ai.keyPoints: 'Key points',
       AppLocales.ai.actionItems: 'Action items',
       AppLocales.ai.risks: 'Risks',
+      AppLocales.ai.spacesAndChats: 'Spaces & Chats',
+      AppLocales.ai.generalAllSpaces: 'Searches all Spaces',
+      AppLocales.ai.generalSpaceName: 'General',
+      AppLocales.ai.searchChatsSpaces: 'Search spaces or chats...',
+      AppLocales.ai.loadMoreChats: 'Load more',
+      AppLocales.ai.newSpace: 'New Space',
+      AppLocales.ai.moveToSpace: 'Move to Space',
+      AppLocales.ai.noChatsInSpace: 'No chats in this Space yet',
+      AppLocales.ai.spaceNameHint: 'e.g. Q4 Product Launch',
+      AppLocales.ai.spacesCount: 'Spaces (@count)',
+      AppLocales.ai.chatsCount: '@count chats',
+      AppLocales.ai.renameChatHint: 'Enter chat title',
 
       // Feedback
       AppLocales.feedback.title: 'Share Your Feedback',
@@ -1001,6 +1013,7 @@ class AppTranslations extends Translations {
       AppLocales.home.meetingsWithOne: '1 meeting',
       AppLocales.home.recapWithAi: 'Recap',
       AppLocales.home.remindersActive: 'Active',
+      AppLocales.home.allMeetingsLabel: 'All meetings',
       AppLocales.home.remindersCompleted: 'Completed',
       AppLocales.home.noRemindersTitle: 'No reminders yet',
       AppLocales.home.noRemindersSub:
@@ -1495,6 +1508,18 @@ class AppTranslations extends Translations {
       AppLocales.ai.aiTtsEmpty: 'ဖွင့်ရန် စာသားမရှိပါ',
       AppLocales.ai.keyPoints: 'အဓိကအချက်များ',
       AppLocales.ai.risks: 'အန္တရာယ်များ',
+      AppLocales.ai.spacesAndChats: 'Spaces နှင့် စကားဝိုင်း',
+      AppLocales.ai.generalAllSpaces: 'Space အားလုံးရှာမည်',
+      AppLocales.ai.generalSpaceName: 'အထွေထွေ',
+      AppLocales.ai.searchChatsSpaces: 'Space / စကားဝိုင်း ရှာရန်...',
+      AppLocales.ai.loadMoreChats: 'ထပ်ပြရန်',
+      AppLocales.ai.newSpace: 'Space သစ်',
+      AppLocales.ai.moveToSpace: 'Space ပြောင်းရန်',
+      AppLocales.ai.noChatsInSpace: 'ဤ Space တွင် စကားဝိုင်းမရှိသေးပါ',
+      AppLocales.ai.spaceNameHint: 'ဥပမာ - Q4 စီမံကိန်း',
+      AppLocales.ai.spacesCount: 'Spaces (@count)',
+      AppLocales.ai.chatsCount: 'စကားဝိုင်း @count ခု',
+      AppLocales.ai.renameChatHint: 'စကားဝိုင်းအမည် ထည့်ပါ',
 
       // Feedback
       AppLocales.feedback.title: 'အကြံပြုချက်',
@@ -2270,6 +2295,7 @@ class AppTranslations extends Translations {
       AppLocales.home.meetingsWithOne: 'အစည်းအဝေး ၁ ခု',
       AppLocales.home.recapWithAi: 'အနှစ်ချုပ်',
       AppLocales.home.remindersActive: 'လုပ်ရန်',
+      AppLocales.home.allMeetingsLabel: 'အစည်းအဝေးအားလုံး',
       AppLocales.home.remindersCompleted: 'ပြီးစီးပြီး',
       AppLocales.home.noRemindersTitle: 'သတိပေး မရှိသေး',
       AppLocales.home.noRemindersSub:

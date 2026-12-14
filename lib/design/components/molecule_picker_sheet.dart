@@ -97,7 +97,7 @@ class _MoleculePickerSheet extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(
-                          Design.icons.molecule,
+                          Design.icons.space,
                           size: Design.spacing.iconSmall,
                           color: colors.primary,
                         ),
@@ -297,7 +297,7 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
       child: Row(
         children: [
           Icon(
-            Design.icons.molecule,
+            Design.icons.space,
             size: Design.spacing.iconSmall,
             color: colors.primary,
           ),

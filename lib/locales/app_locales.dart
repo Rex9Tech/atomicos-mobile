@@ -487,6 +487,18 @@ class _AiLocales {
   final chipDecisions = 'ai.chip_decisions';
   final chipRisksNext = 'ai.chip_risks_next';
   final recapPersonPrompt = 'ai.recap_person_prompt';
+  final spacesAndChats = 'ai.spaces_and_chats';
+  final generalAllSpaces = 'ai.general_all_spaces';
+  final generalSpaceName = 'ai.general_space_name';
+  final searchChatsSpaces = 'ai.search_chats_spaces';
+  final loadMoreChats = 'ai.load_more_chats';
+  final newSpace = 'ai.new_space';
+  final moveToSpace = 'ai.move_to_space';
+  final noChatsInSpace = 'ai.no_chats_in_space';
+  final spaceNameHint = 'ai.space_name_hint';
+  final spacesCount = 'ai.spaces_count';
+  final chatsCount = 'ai.chats_count';
+  final renameChatHint = 'ai.rename_chat_hint';
 }
 
 class _PaymentLocales {
@@ -1058,6 +1070,7 @@ class _HomeLocales {
   final meetingsWithOne = 'home.meetings_with_one';
   final recapWithAi = 'home.recap_with_ai';
   final remindersActive = 'home.reminders_active';
+  final allMeetingsLabel = 'home.all_meetings_label';
   final remindersCompleted = 'home.reminders_completed';
   final noRemindersTitle = 'home.no_reminders_title';
   final noRemindersSub = 'home.no_reminders_sub';

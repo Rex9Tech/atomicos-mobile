@@ -15,7 +15,7 @@ class AppInputField extends StatelessWidget {
     this.helper,
     this.controller,
     this.obscureText = false,
-    this.keyboardType = TextInputType.text,
+    this.keyboardType,
     this.textInputAction,
     this.textAlignVertical,
     this.readOnly = false,
@@ -25,8 +25,14 @@ class AppInputField extends StatelessWidget {
     this.autoFocus = false,
     this.maxLines = 1,
     this.minLines = 1,
+    this.expands = false,
     this.enabled = true,
     this.textCapitalization = TextCapitalization.none,
+    this.contentPadding,
+    this.radius,
+    this.scrollPadding = const EdgeInsets.only(bottom: 24),
+    this.unfocusOnTapOutside = true,
+    this.tapRegionGroupId,
     this.onSubmitted,
     this.onCtrlEnter,
   });
@@ -38,7 +44,7 @@ class AppInputField extends StatelessWidget {
   final String? helper;
   final TextEditingController? controller;
   final bool obscureText;
-  final TextInputType keyboardType;
+  final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final TextAlignVertical? textAlignVertical;
   final bool readOnly;
@@ -46,10 +52,16 @@ class AppInputField extends StatelessWidget {
   final Widget? suffixIcon;
   final FocusNode? focusNode;
   final bool autoFocus;
-  final int maxLines;
+  final int? maxLines;
   final int? minLines;
+  final bool expands;
   final bool enabled;
   final TextCapitalization textCapitalization;
+  final EdgeInsetsGeometry? contentPadding;
+  final double? radius;
+  final EdgeInsets scrollPadding;
+  final bool unfocusOnTapOutside;
+  final Object? tapRegionGroupId;
   final VoidCallback? onSubmitted;
   final VoidCallback? onCtrlEnter;
 
@@ -68,30 +80,42 @@ class AppInputField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isMultiline = expands || maxLines == null || (maxLines ?? 1) > 1;
+    final resolvedKeyboardType = keyboardType ??
+        (isMultiline ? TextInputType.multiline : TextInputType.text);
+    final resolvedVerticalAlign = textAlignVertical ??
+        (isMultiline ? TextAlignVertical.top : TextAlignVertical.center);
+
     // Helper/error sit below the neumo shell - not inside the inset surface.
     final field = _NeumoFieldShell(
       focusNode: focusNode,
       hasError: error != null,
-        child: osTextField(
-          context: context,
-          controller: controller,
-          focusNode: focusNode,
-          autofocus: autoFocus,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          textAlignVertical: textAlignVertical,
-          readOnly: readOnly,
-          onChanged: onChanged,
-          maxLines: maxLines,
-          minLines: minLines,
-          enabled: enabled,
-          textCapitalization: textCapitalization,
-          hint: hint,
-          prefixIcon: prefixIcon,
-          suffixIcon: suffixIcon,
-          onSubmitted: onSubmitted != null ? (_) => onSubmitted!() : null,
-        ),
+      radius: radius,
+      child: osTextField(
+        context: context,
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autoFocus,
+        obscureText: obscureText,
+        keyboardType: resolvedKeyboardType,
+        textInputAction: textInputAction,
+        textAlignVertical: resolvedVerticalAlign,
+        readOnly: readOnly,
+        onChanged: onChanged,
+        maxLines: expands ? null : maxLines,
+        minLines: expands ? null : minLines,
+        expands: expands,
+        enabled: enabled,
+        textCapitalization: textCapitalization,
+        hint: hint,
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
+        contentPadding: contentPadding,
+        scrollPadding: scrollPadding,
+        unfocusOnTapOutside: unfocusOnTapOutside,
+        tapRegionGroupId: tapRegionGroupId,
+        onSubmitted: onSubmitted != null ? (_) => onSubmitted!() : null,
+      ),
     );
 
     final supporting = error != null
@@ -160,16 +184,32 @@ class AppInputField extends StatelessWidget {
     TextAlignVertical? textAlignVertical,
     bool readOnly = false,
     ValueChanged<String>? onChanged,
-    int maxLines = 1,
+    int? maxLines = 1,
     int? minLines,
+    bool expands = false,
     bool enabled = true,
     TextCapitalization textCapitalization = TextCapitalization.none,
     String? hint,
     Widget? prefixIcon,
     Widget? suffixIcon,
+    EdgeInsetsGeometry? contentPadding,
+    EdgeInsets scrollPadding = const EdgeInsets.only(bottom: 24),
+    bool unfocusOnTapOutside = true,
+    Object? tapRegionGroupId,
+    TextStyle? style,
     ValueChanged<String>? onSubmitted,
   }) {
     final theme = context != null ? Theme.of(context) : Get.theme;
+    final resolvedPadding = contentPadding ??
+        EdgeInsets.symmetric(
+          horizontal: Design.spacing.inputHorizontal,
+          vertical: Design.spacing.inputVertical,
+        );
+    final resolvedTapGroup = tapRegionGroupId ?? EditableText;
+    final tapOutside = unfocusOnTapOutside
+        ? (_) => FocusManager.instance.primaryFocus?.unfocus()
+        : null;
+
     if (isIOS) {
       return CupertinoTextField(
         controller: controller,
@@ -179,26 +219,26 @@ class AppInputField extends StatelessWidget {
         keyboardType: keyboardType,
         textInputAction: textInputAction,
         textAlignVertical: textAlignVertical,
-        scrollPadding: const EdgeInsets.only(bottom: 120),
+        scrollPadding: scrollPadding,
         readOnly: readOnly,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        maxLines: maxLines,
-        minLines: minLines,
+        onTapOutside: tapOutside,
+        groupId: resolvedTapGroup,
+        maxLines: expands ? null : maxLines,
+        minLines: expands ? null : minLines,
+        expands: expands,
         enabled: enabled,
         textCapitalization: textCapitalization,
         placeholder: hint,
         placeholderStyle: Design.typo.helper.copyWith(
           color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
         ),
-        style: Design.typo.bodyMedium.copyWith(
-          color: theme.colorScheme.onSurface,
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: Design.spacing.inputHorizontal,
-          vertical: Design.spacing.inputVertical,
-        ),
+        style: style ??
+            Design.typo.bodyMedium.copyWith(
+              color: theme.colorScheme.onSurface,
+            ),
+        padding: resolvedPadding,
         prefix: prefixIcon != null
             ? Padding(
                 padding: EdgeInsets.only(left: Design.spacing.md),
@@ -225,18 +265,22 @@ class AppInputField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       textAlignVertical: textAlignVertical,
-      scrollPadding: const EdgeInsets.only(bottom: 120),
+      scrollPadding: scrollPadding,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
-      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-      maxLines: maxLines,
-      minLines: minLines,
+      onTapOutside: tapOutside,
+      groupId: resolvedTapGroup,
+      maxLines: expands ? null : maxLines,
+      minLines: expands ? null : minLines,
+      expands: expands,
       enabled: enabled,
       textCapitalization: textCapitalization,
+      style: style,
       decoration: Design.styles.input(
         hint: hint,
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,
+        contentPadding: resolvedPadding,
       ),
     );
   }
@@ -250,10 +294,12 @@ class _NeumoFieldShell extends StatefulWidget {
     required this.focusNode,
     required this.hasError,
     required this.child,
+    this.radius,
   });
 
   final FocusNode? focusNode;
   final bool hasError;
+  final double? radius;
   final Widget child;
 
   @override
@@ -301,7 +347,7 @@ class _NeumoFieldShellState extends State<_NeumoFieldShell> {
 
     // Inputs remain recessed wells at rest and carry a soft primary/error ring
     // on top when focused or invalid so depth never abruptly flattens.
-    final radius = Design.spacing.radiusMedium;
+    final resolvedRadius = widget.radius ?? Design.spacing.radiusMedium;
     final outline = widget.hasError
         ? Border.all(color: colors.error, width: 1.2)
         : (_focused
@@ -322,13 +368,13 @@ class _NeumoFieldShellState extends State<_NeumoFieldShell> {
         duration: Design.timers.short,
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: BorderRadius.circular(resolvedRadius),
           border: outline,
         ),
         child: AppNeumoSurface(
           depth: ENeumoDepth.inset,
           soft: true,
-          radius: radius,
+          radius: resolvedRadius,
           padding: EdgeInsets.zero,
           child: widget.child,
         ),

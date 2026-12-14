@@ -43,30 +43,23 @@ class AuthPage extends GetView<AuthController> {
               ),
             ),
             Obx(
-              () => PopupMenuButton<String>(
-                icon: buildFlagIcon(context),
+              () => AppNeumoMenuButton<String>(
+                selectedValue: settingsController.localeCode.value,
                 onSelected: settingsController.changeLocale,
-                itemBuilder: (context) => settingsController.supportedLocales
+                items: settingsController.supportedLocales
                     .map(
-                      (entry) => PopupMenuItem<String>(
+                      (entry) => AppNeumoMenuItem<String>(
                         value: entry.key,
-                        child: Obx(
-                          () => Row(
-                            children: [
-                              buildFlagIcon(context, locale: entry.key),
-                              SizedBox(width: Design.spacing.sm),
-                              Text(entry.value),
-                              if (settingsController.isLocale(entry.key))
-                                Icon(
-                                  Design.icons.check,
-                                  size: Design.spacing.iconSmall,
-                                ),
-                            ],
-                          ),
-                        ),
+                        label: entry.value,
+                        leading: buildFlagIcon(context, locale: entry.key),
                       ),
                     )
                     .toList(),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(child: buildFlagIcon(context)),
+                ),
               ),
             ),
           ],

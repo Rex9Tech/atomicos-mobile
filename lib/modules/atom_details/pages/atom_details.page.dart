@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
-import 'package:atomicos_mobile/modules/ai/models/ai.model.dart';
 import 'package:atomicos_mobile/modules/home/home.dart';
 import 'package:atomicos_mobile/modules/home/widgets/edit_reminder_sheet.dart';
 import 'package:atomicos_mobile/modules/molecule/molecule.dart';
@@ -92,17 +91,30 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             ),
           ),
         ),
-        _CircleButton(
-          icon: Design.icons.more,
-          onTap: () => _showActions(context),
-        ),
+        Obx(() {
+          final atom = controller.atom.value;
+          final disabled = controller.isLoading.value ||
+              atom == null ||
+              controller.isAiProcessing ||
+              controller.isSummaryPending;
+          return _CircleButton(
+            icon: Design.icons.more,
+            disabled: disabled,
+            onTap: disabled ? null : () => _showActions(context),
+          );
+        }),
       ],
     );
   }
 
   void _showActions(BuildContext context) {
     final atom = controller.atom.value;
-    if (atom == null) return;
+    if (atom == null ||
+        controller.isLoading.value ||
+        controller.isAiProcessing ||
+        controller.isSummaryPending) {
+      return;
+    }
     final colors = context.colors;
 
     Get.bottomSheet<void>(
@@ -163,7 +175,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 SizedBox(width: Design.spacing.sm),
                 Expanded(
                   child: _SheetQuickTile(
-                    icon: Design.icons.category,
+                    icon: Design.icons.space,
                     label: AppLocales.atom.setCategory.tr,
                     onTap: () {
                       Get.back();
@@ -274,7 +286,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                           in categoryService.categories) ...[
                         SizedBox(height: Design.spacing.sm),
                         _SheetAction(
-                          icon: Design.icons.category,
+                          icon: Design.icons.space,
                           label: category.name,
                           selected: atom.categoryId == category.id,
                           onTap: () async {
@@ -338,7 +350,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              hasMolecule ? Design.icons.molecule : Design.icons.add,
+              hasMolecule ? Design.icons.space : Design.icons.add,
               size: 13,
               color: hasMolecule ? colors.primary : colors.textSecondary,
             ),
@@ -366,20 +378,21 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
     return Obx(() {
       final editingNote = controller.isEditingNote.value;
+      final keyboardOpen = AppKeyboardInset.isOpen(context);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(
               Design.spacing.screenPadding,
-              Design.spacing.lg,
+              keyboardOpen ? Design.spacing.sm : Design.spacing.lg,
               Design.spacing.screenPadding,
               0,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!editingNote) ...[
+                if (!editingNote && !keyboardOpen) ...[
                   _buildMeta(context, atom),
                   if (hasAudio) ...[
                     SizedBox(height: Design.spacing.lg),
@@ -1344,14 +1357,15 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                 ),
               ),
             ),
-            AppButton(
-              type: EButtonType.icon,
-              icon: Design.icons.edit,
-              color: colors.textMuted,
-              onPressed: id.isEmpty
-                  ? null
-                  : () => _showEditReminderSheet(context, item),
-            ),
+            if (!completed)
+              AppButton(
+                type: EButtonType.icon,
+                icon: Design.icons.edit,
+                color: colors.textMuted,
+                onPressed: id.isEmpty
+                    ? null
+                    : () => _showEditReminderSheet(context, item),
+              ),
           ],
         ),
       );
@@ -1362,6 +1376,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     BuildContext context,
     Map<String, dynamic> item,
   ) async {
+    if (item[AtomKeys.completed] == true) return;
     final id = item[ApiKeys.id]?.toString() ?? '';
     if (id.isEmpty) return;
 
@@ -2539,275 +2554,122 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     );
   }
 
-  // ===== Bottom bar: contextual suggestions + inline Ask composer =====
+  // ===== Bottom bar: contextual suggestions + shared AppAskComposer =====
 
   Widget _buildBottomBar(BuildContext context, AtomModel atom) {
     final colors = context.colors;
-    final slashChips = AiPresetModel.fallbackDefaults.take(3);
     final chips = <(String, String)>[
       (AppLocales.ai.chipWhatMissed.tr, AppLocales.ai.chipWhatMissed.tr),
       (AppLocales.ai.chipDecisions.tr, AppLocales.ai.chipDecisions.tr),
-      for (final preset in slashChips) (preset.command, preset.command),
       (AppLocales.ai.chipRisksNext.tr, AppLocales.ai.chipRisksNext.tr),
     ];
 
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final keyboardOpen = AppKeyboardInset.isOpen(context);
 
     return Padding(
       padding: EdgeInsets.only(
         top: Design.spacing.xs,
         bottom: keyboardOpen
-            ? Design.spacing.md
-            : Design.spacing.xl + MediaQuery.paddingOf(context).bottom,
+            ? Design.spacing.xs
+            : Design.spacing.lg + MediaQuery.paddingOf(context).bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 44,
-            child: Obx(() {
-              final selectedSlash =
-                  controller.selectedInlineSlashCommands.toSet();
-              return ShadowSafeScrollClip(
-                scrollDirection: Axis.horizontal,
-                child: ListView.separated(
-                  clipBehavior: Clip.none,
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Design.spacing.screenPadding,
-                    vertical: 5,
-                  ),
-                  itemCount: chips.length,
-                  separatorBuilder: (_, _) =>
-                      SizedBox(width: Design.spacing.sm),
-                  itemBuilder: (context, index) {
-                    final (label, prompt) = chips[index];
-                    final isSlash = label.startsWith('/');
-                    final isSelected =
-                        isSlash && selectedSlash.contains(label);
-                    return AppNeumoPressable(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        controller.appendInlineAskSuggestion(prompt);
-                      },
-                      soft: true,
-                      height: 34,
-                      radius: 999,
-                      color: isSelected
-                          ? colors.primary.withValues(alpha: 0.22)
-                          : (isSlash ? colors.neumoTinted : null),
+      child: Obx(() {
+        final selectedSlash = controller.selectedInlineSlashCommands;
+        final ready =
+            controller.inlineAskDraft.value.trim().isNotEmpty ||
+            selectedSlash.isNotEmpty;
+        final presets = controller.filteredInlineSlashPresets;
+        final showPalette =
+            controller.showInlineSlashPalette && presets.isNotEmpty;
+
+        return AppAskComposer(
+          textController: controller.inlineAskController,
+          focusNode: controller.inlineAskFocusNode,
+          onChanged: controller.updateInlineAskDraft,
+          onSend: controller.submitInlineAsk,
+          onAttachTap: () {
+            if (!requireOnline()) return;
+            _showAddAssetSourceSheet(context);
+          },
+          hintText: AppLocales.ai.askAboutAtomHint.tr,
+          isReady: ready,
+          maxLines: 3,
+          padding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.screenPadding,
+          ),
+          contextChips: [
+            for (final cmd in selectedSlash)
+              AppComposerChip(
+                icon: Design.icons.sparkles,
+                label: cmd,
+                accent: true,
+                onRemove: () {
+                  HapticFeedback.selectionClick();
+                  controller.removeInlineSlashCommand(cmd);
+                },
+              ),
+          ],
+          showSlashPalette: showPalette,
+          slashPaletteTitle: AppLocales.ai.slashPresetsTitle.tr,
+          slashPresets: presets
+              .map(
+                (p) => AppSlashPresetItem(
+                  key: p.key,
+                  command: p.command,
+                  name: p.name,
+                  description: p.description,
+                ),
+              )
+              .toList(growable: false),
+          selectedSlashCommands: selectedSlash.toSet(),
+          onSelectSlashPreset: controller.selectInlineSlashPreset,
+          onCloseSlashPalette: controller.closeInlineSlashPalette,
+          suggestionRail: showPalette
+              ? null
+              : SizedBox(
+                  height: 44,
+                  child: ShadowSafeScrollClip(
+                    scrollDirection: Axis.horizontal,
+                    child: ListView.separated(
+                      clipBehavior: Clip.none,
+                      scrollDirection: Axis.horizontal,
                       padding: EdgeInsets.symmetric(
-                        horizontal: Design.spacing.md,
+                        horizontal: Design.spacing.screenPadding,
+                        vertical: 5,
                       ),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Text(
-                          label,
-                          style: context.typo.caption.copyWith(
-                            color: isSlash
-                                ? colors.primary
-                                : colors.textPrimary,
-                            fontWeight: isSlash || isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
+                      itemCount: chips.length,
+                      separatorBuilder: (_, _) =>
+                          SizedBox(width: Design.spacing.sm),
+                      itemBuilder: (context, index) {
+                        final (label, prompt) = chips[index];
+                        return AppNeumoPressable(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            controller.appendInlineAskSuggestion(prompt);
+                          },
+                          soft: true,
+                          height: 34,
+                          radius: 999,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Design.spacing.md,
                           ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              );
-            }),
-          ),
-          SizedBox(height: Design.spacing.sm),
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: Design.spacing.screenPadding,
-            ),
-            child: Obx(() {
-              final selectedSlash = controller.selectedInlineSlashCommands;
-              final draftEmpty = controller.inlineAskDraft.value.isEmpty;
-              final ready =
-                  controller.inlineAskDraft.value.trim().isNotEmpty ||
-                  selectedSlash.isNotEmpty;
-              return Container(
-                decoration: BoxDecoration(
-                  color: colors.neumo,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: ready
-                        ? colors.primary.withValues(alpha: 0.34)
-                        : colors.border.withValues(alpha: 0.35),
-                  ),
-                  boxShadow: colors.neumoShadow,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (selectedSlash.isNotEmpty)
-                      AppScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < selectedSlash.length; i++) ...[
-                              if (i > 0) SizedBox(width: Design.spacing.xs),
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  controller.removeInlineSlashCommand(
-                                    selectedSlash[i],
-                                  );
-                                },
-                                child: Container(
-                                  height: 28,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    10,
-                                    4,
-                                    8,
-                                    4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colors.neumoTinted,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: colors.primary.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        selectedSlash[i],
-                                        style: context.typo.caption.copyWith(
-                                          color: colors.primary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        Design.icons.close,
-                                        size: 13,
-                                        color: colors.primary,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 42),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Stack(
-                                  alignment: Alignment.centerLeft,
-                                  children: [
-                                    if (draftEmpty)
-                                      IgnorePointer(
-                                        child: Text(
-                                          AppLocales.ai.askAboutAtomHint.tr,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: context.typo.bodyMedium
-                                              .copyWith(
-                                                color: colors.textMuted,
-                                                height: 1.4,
-                                              ),
-                                        ),
-                                      ),
-                                    TextField(
-                                      controller:
-                                          controller.inlineAskController,
-                                      focusNode: controller.inlineAskFocusNode,
-                                      onChanged: controller.updateInlineAskDraft,
-                                      onSubmitted: (_) {
-                                        if (ready) controller.submitInlineAsk();
-                                      },
-                                      onTapOutside: (_) =>
-                                          FocusScope.of(context).unfocus(),
-                                      textCapitalization:
-                                          TextCapitalization.sentences,
-                                      cursorColor: colors.primary,
-                                      minLines: 1,
-                                      maxLines: 3,
-                                      style: context.typo.bodyMedium.copyWith(
-                                        color: colors.textPrimary,
-                                        height: 1.4,
-                                      ),
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        isCollapsed: true,
-                                        filled: true,
-                                        fillColor: Colors.transparent,
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                          child: Center(
+                            widthFactor: 1,
+                            child: Text(
+                              label,
+                              style: context.typo.caption.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          if (!ready)
-                            AppNeumoSurface(
-                              circle: true,
-                              soft: true,
-                              width: 42,
-                              height: 42,
-                              padding: EdgeInsets.zero,
-                              child: Icon(
-                                Design.icons.send,
-                                size: 18,
-                                color: colors.textMuted,
-                              ),
-                            )
-                          else
-                            GestureDetector(
-                              onTap: () {
-                                HapticFeedback.lightImpact();
-                                controller.submitInlineAsk();
-                              },
-                              child: Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: colors.neumoPrimaryGradient(),
-                                  boxShadow: colors.neumoPrimaryShadowSoft,
-                                ),
-                                child: Icon(
-                                  Design.icons.send,
-                                  size: 18,
-                                  color: colors.onPrimary,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
-                  ],
+                  ),
                 ),
-              );
-            }),
-          ),
-        ],
-      ),
+        );
+      }),
     );
   }
 
@@ -3120,8 +2982,19 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     return MarkdownBody(
       data: text,
       shrinkWrap: true,
+      onTapLink: (_, href, _) {
+        if (href != null && href.isNotEmpty) {
+          AppRoutes.handleDeepLink(href);
+        }
+      },
       styleSheet: MarkdownStyleSheet(
         p: base,
+        a: base.copyWith(
+          color: colors.primary,
+          fontWeight: FontWeight.w600,
+          decoration: TextDecoration.underline,
+          decorationColor: colors.primary.withValues(alpha: 0.45),
+        ),
         strong: base.copyWith(fontWeight: FontWeight.w700),
         em: base.copyWith(fontStyle: FontStyle.italic),
         h1: context.typo.headline2.copyWith(color: colors.textPrimary),
@@ -3140,28 +3013,38 @@ class _CircleButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.size = 44,
+    this.disabled = false,
   });
 
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final double size;
+  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AppNeumoSurface(
-        circle: true,
-        soft: true,
-        width: size,
-        height: size,
-        padding: EdgeInsets.zero,
-        child: Icon(
-          icon,
-          size: Design.spacing.iconSmall,
-          color: colors.textSecondary,
+    return Semantics(
+      button: true,
+      enabled: !disabled && onTap != null,
+      child: Opacity(
+        opacity: disabled ? 0.35 : 1.0,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: disabled ? null : onTap,
+          child: AppNeumoSurface(
+            circle: true,
+            soft: true,
+            width: size,
+            height: size,
+            padding: EdgeInsets.zero,
+            child: Icon(
+              icon,
+              size: Design.spacing.iconSmall,
+              color: colors.textSecondary,
+            ),
+          ),
         ),
       ),
     );

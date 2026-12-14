@@ -535,7 +535,7 @@ class HomePage extends GetView<AuthController> {
 
   Widget _buildNoMoleculesState(BuildContext context) {
     return _StatusCard(
-      icon: Design.icons.molecule,
+      icon: Design.icons.space,
       title: AppLocales.home.noMolecules.tr,
       subtitle: AppLocales.home.noMoleculesSub.tr,
       primaryLabel: AppLocales.category.createNew.tr,
@@ -675,7 +675,7 @@ class _MoleculeCard extends StatelessWidget {
                               ),
                             ),
                             child: Icon(
-                              Design.icons.molecule,
+                              Design.icons.space,
                               size: Design.spacing.iconSmall,
                               color: colors.primary,
                             ),
@@ -914,7 +914,7 @@ class _MoleculeCard extends StatelessWidget {
             ),
             SizedBox(height: Design.spacing.md),
             _NewAtomAction(
-              icon: Design.icons.molecule,
+              icon: Design.icons.space,
               title: AppLocales.molecule.open.tr,
               iconColor: colors.primary,
               onTap: () {

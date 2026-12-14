@@ -14,6 +14,7 @@ class AppStyles {
     String? helper,
     Widget? prefixIcon,
     Widget? suffixIcon,
+    EdgeInsetsGeometry? contentPadding,
   }) {
     final colors = Get.theme.colorScheme;
 
@@ -35,10 +36,11 @@ class AppStyles {
       errorBorder: InputBorder.none,
       focusedErrorBorder: InputBorder.none,
       disabledBorder: InputBorder.none,
-      contentPadding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.lg,
-        vertical: Design.spacing.md + 2,
-      ),
+      contentPadding: contentPadding ??
+          EdgeInsets.symmetric(
+            horizontal: Design.spacing.lg,
+            vertical: Design.spacing.md + 2,
+          ),
       labelStyle: Design.typo.labelMedium,
       hintStyle: Design.typo.helper,
       errorStyle: Design.typo.caption.copyWith(color: colors.error),

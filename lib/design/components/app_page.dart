@@ -8,6 +8,31 @@ import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
+/// Broadcasts the raw soft-keyboard bottom inset captured above [Scaffold] /
+/// [CupertinoPageScaffold] so descendants can adapt reliably even after a
+/// scaffold consumes `MediaQuery.viewInsets.bottom`.
+class AppKeyboardInset extends InheritedWidget {
+  const AppKeyboardInset({
+    super.key,
+    required this.bottom,
+    required super.child,
+  });
+
+  final double bottom;
+
+  static double of(BuildContext context) {
+    final inherited = context
+        .dependOnInheritedWidgetOfExactType<AppKeyboardInset>();
+    return inherited?.bottom ?? MediaQuery.viewInsetsOf(context).bottom;
+  }
+
+  static bool isOpen(BuildContext context) => of(context) > 0;
+
+  @override
+  bool updateShouldNotify(AppKeyboardInset oldWidget) =>
+      bottom != oldWidget.bottom;
+}
+
 class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
@@ -57,24 +82,31 @@ class AppPage extends StatelessWidget {
         onBackPressed != null ||
         (!routeCanPop && showExitConfirmation);
 
-    return PopScope(
-      canPop: !shouldIntercept,
-      onPopInvokedWithResult: (bool didPop, dynamic result) async {
-        if (didPop) {
-          onPopped?.call();
-          return;
-        }
-        if (!allowBack) return;
-        if (onBackPressed != null) {
-          onBackPressed!();
-          return;
-        }
-        _handleBackPressed(context);
-      },
+    final wrapped = AppKeyboardInset(
+      bottom: MediaQuery.viewInsetsOf(context).bottom,
+      child: PopScope(
+        canPop: !shouldIntercept,
+        onPopInvokedWithResult: (bool didPop, dynamic result) async {
+          if (didPop) {
+            onPopped?.call();
+            return;
+          }
+          if (!allowBack) return;
+          if (onBackPressed != null) {
+            onBackPressed!();
+            return;
+          }
+          _handleBackPressed(context);
+        },
+        child: page,
+      ),
+    );
+
+    return TapRegionSurface(
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        child: page,
+        child: wrapped,
       ),
     );
   }

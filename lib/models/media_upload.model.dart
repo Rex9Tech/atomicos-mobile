@@ -15,6 +15,7 @@ class MediaUploadModel {
   final String? errorMessage;
   final String? assetId;
   final String? atomId;
+  final String? recordingId;
   final String followUpType;
   final String? categoryId;
   final String? language;
@@ -36,6 +37,7 @@ class MediaUploadModel {
     this.errorMessage,
     this.assetId,
     this.atomId,
+    this.recordingId,
     this.followUpType = MediaUploadConstants.followUpNone,
     this.categoryId,
     this.language,
@@ -72,6 +74,7 @@ class MediaUploadModel {
     String? errorMessage,
     String? assetId,
     String? atomId,
+    String? recordingId,
     String? followUpType,
     String? categoryId,
     String? language,
@@ -95,6 +98,7 @@ class MediaUploadModel {
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
       assetId: assetId ?? this.assetId,
       atomId: atomId ?? this.atomId,
+      recordingId: recordingId ?? this.recordingId,
       followUpType: followUpType ?? this.followUpType,
       categoryId: categoryId ?? this.categoryId,
       language: language ?? this.language,
@@ -122,6 +126,8 @@ class MediaUploadModel {
       if ((assetId ?? '').isNotEmpty)
         MediaUploadConstants.jsonAssetId: assetId,
       if ((atomId ?? '').isNotEmpty) MediaUploadConstants.jsonAtomId: atomId,
+      if ((recordingId ?? '').isNotEmpty)
+        MediaUploadConstants.jsonRecordingId: recordingId,
       MediaUploadConstants.jsonFollowUpType: followUpType,
       if ((categoryId ?? '').isNotEmpty)
         MediaUploadConstants.jsonCategoryId: categoryId,
@@ -158,6 +164,7 @@ class MediaUploadModel {
           json[MediaUploadConstants.jsonErrorMessage]?.toString(),
       assetId: json[MediaUploadConstants.jsonAssetId]?.toString(),
       atomId: json[MediaUploadConstants.jsonAtomId]?.toString(),
+      recordingId: json[MediaUploadConstants.jsonRecordingId]?.toString(),
       followUpType:
           json[MediaUploadConstants.jsonFollowUpType]?.toString() ??
               MediaUploadConstants.followUpNone,

@@ -434,6 +434,7 @@ class LiveActivityController extends GetxController {
     if (isFinishing.value) return;
     isFinishing.value = true;
     _ticker?.cancel();
+    String? audioPath;
 
     try {
       // Best-effort teardown: every step is bounded so a stalled mic, socket
@@ -450,7 +451,7 @@ class LiveActivityController extends GetxController {
       _socket.allowBackgroundReconnect = false;
       await _background.stop();
       // Closes the WAV so it can be uploaded.
-      final audioPath = await _speech.finishCapture();
+      audioPath = await _speech.finishCapture();
       // Report the file's real length, not the timer - background chunks can
       // be dropped, which made the atom show more time than the audio
       // actually has.
@@ -487,6 +488,7 @@ class LiveActivityController extends GetxController {
             final audioQueued = await _uploadAudio(
               atomId,
               audioPath,
+              recordingId: id,
             ).timeout(uploadWaitTimeout, onTimeout: () => false);
             if (!audioQueued) {
               unawaited(_recording.reprocess(id));
@@ -527,7 +529,12 @@ class LiveActivityController extends GetxController {
       // leave the screen usable. The request may have SUCCEEDED server-side
       // while the client timed out, so check before reporting a failure.
       debugPrint('🎙️ [LiveActivity] finish failed: $error');
-      if (await _recoverFinishedRecording(recordingId.value)) return;
+      if (await _recoverFinishedRecording(
+        recordingId.value,
+        audioPath: audioPath,
+      )) {
+        return;
+      }
       AppSnackbar.error(AppLocales.recording.finishFailed.tr);
       isFinishing.value = false;
     }
@@ -536,7 +543,10 @@ class LiveActivityController extends GetxController {
   /// The finish request can time out on the device while the server has
   /// already completed the session. Poll once and, when the atom exists, go
   /// there instead of showing a failure the user would misread.
-  Future<bool> _recoverFinishedRecording(String? id) async {
+  Future<bool> _recoverFinishedRecording(
+    String? id, {
+    String? audioPath,
+  }) async {
     if (id == null || id.isEmpty) return false;
     try {
       final result = await _recording
@@ -544,6 +554,18 @@ class LiveActivityController extends GetxController {
           .timeout(const Duration(seconds: 12));
       final atomId = result.data?.atomId ?? '';
       if (result.success && atomId.isNotEmpty) {
+        if (audioPath != null) {
+          final queued = await _uploadAudio(
+            atomId,
+            audioPath,
+            recordingId: id,
+          ).timeout(const Duration(seconds: 10), onTimeout: () => false);
+          if (!queued) {
+            unawaited(_recording.reprocess(id));
+          }
+        } else {
+          unawaited(_recording.reprocess(id));
+        }
         AppRoutes.toHome();
         AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
         return true;
@@ -556,7 +578,11 @@ class LiveActivityController extends GetxController {
 
   /// Uploads the captured audio and attaches it to the finished atom, so the
   /// recording is playable from atom details.
-  Future<bool> _uploadAudio(String atomId, String path) async {
+  Future<bool> _uploadAudio(
+    String atomId,
+    String path, {
+    String? recordingId,
+  }) async {
     try {
       // The asset keeps the FILE's real length, not the wall-clock timer: the
       // file is what plays back, and the timer runs past it when background
@@ -578,6 +604,7 @@ class LiveActivityController extends GetxController {
         displayName: AppLocales.media.voiceRecording.tr,
         followUpType: MediaUploadConstants.followUpAttachToAtom,
         atomId: atomId,
+        recordingId: recordingId,
         deleteSourceAfter: true,
       );
       if (entry.isFailed) {

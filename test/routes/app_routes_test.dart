@@ -103,6 +103,26 @@ void main() {
         AppRoutes.resolveNotificationRoute('$scheme://settings'),
         equals(AppRoutes.settings),
       );
+      expect(
+        AppRoutes.resolveNotificationRoute('$scheme://atoms/atom-uuid-123'),
+        equals('${AppRoutes.atomDetail}?atom_id=atom-uuid-123'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('$scheme://spaces/Space-Abc-1'),
+        equals('${AppRoutes.molecule}?molecule_id=Space-Abc-1'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('$scheme://molecules/space-99'),
+        equals('${AppRoutes.molecule}?molecule_id=space-99'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('$scheme://contacts/contact-42'),
+        equals('${AppRoutes.agenda}?tab=people&contact_id=contact-42'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('$scheme://agenda?tab=reminders'),
+        equals('${AppRoutes.agenda}?tab=reminders'),
+      );
     });
 
     test('rejects unrecognized schemes or invalid routes', () {

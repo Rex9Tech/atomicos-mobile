@@ -29,12 +29,22 @@ class LiveActivityPage extends GetView<LiveActivityController> {
         onBackPressed: controller.isFinishing.value || hasSession
             ? () => _confirmDiscard(context)
             : null,
-        child: Column(
-          children: [
-            _buildHeader(context),
-            Expanded(child: _buildSheet(context)),
-            _buildRecordingBar(context),
-          ],
+        child: Builder(
+          builder: (pageContext) {
+            final keyboardOpen = AppKeyboardInset.isOpen(pageContext);
+            final hideBarForNotes =
+                keyboardOpen && controller.notesExpanded.value;
+            return Column(
+              children: [
+                _buildHeader(pageContext),
+                Expanded(child: _buildSheet(pageContext)),
+                if (!hideBarForNotes)
+                  _buildRecordingBar(pageContext)
+                else
+                  SizedBox(height: Design.spacing.md),
+              ],
+            );
+          },
         ),
       );
     });
@@ -333,6 +343,26 @@ class LiveActivityPage extends GetView<LiveActivityController> {
                 ),
               ),
             ),
+            if (expanded && AppKeyboardInset.isOpen(context)) ...[
+              AppNeumoPressable(
+                onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                soft: true,
+                radius: 999,
+                height: 44,
+                padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+                semanticLabel: AppLocales.common.ok.tr,
+                child: Center(
+                  child: Text(
+                    AppLocales.common.ok.tr,
+                    style: context.typo.caption.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: Design.spacing.xs),
+            ],
             AppNeumoPressable(
               onTap: () {
                 if (!controller.notesExpanded.value) {

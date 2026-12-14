@@ -7,7 +7,7 @@ import 'package:atomicos_mobile/design/components/app_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:atomicos_mobile/routes/guard.routes.dart';
 import 'package:atomicos_mobile/routes/server.routes.dart';
-import 'package:atomicos_mobile/services/storage.service.dart';
+import 'package:atomicos_mobile/services/services.dart';
 
 import '../modules/ai/ai.dart';
 import '../modules/atom_create/atom_create.dart';
@@ -139,6 +139,29 @@ class AppRoutes {
           return;
         }
       }
+      if (continueRoute.startsWith('$molecule?')) {
+        final moleculeId =
+            Uri.tryParse(continueRoute)?.queryParameters['molecule_id'];
+        if (moleculeId != null && moleculeId.isNotEmpty) {
+          final spaceName = Get.isRegistered<CategoryService>()
+              ? Get.find<CategoryService>().byId(moleculeId)?.name
+              : null;
+          storage.saveRouteStack([home, continueRoute]);
+          Get.offAllNamed(home);
+          toMolecule(moleculeId: moleculeId, moleculeName: spaceName);
+          return;
+        }
+      }
+      if (continueRoute == agenda || continueRoute.startsWith('$agenda?')) {
+        final query = Uri.tryParse(continueRoute)?.queryParameters ?? const {};
+        storage.saveRouteStack([home, continueRoute]);
+        Get.offAllNamed(home);
+        toAgenda(
+          initialTab: query['tab'],
+          contactId: query['contact_id'],
+        );
+        return;
+      }
       storage.saveRouteStack([home, continueRoute]);
       Get.offAllNamed(home);
       Get.toNamed(continueRoute);
@@ -238,12 +261,13 @@ class AppRoutes {
   static void toNotifications() => Get.toNamed(notifications);
   static void toPermissionOnboarding() => Get.toNamed(permissionOnboarding);
   static void toWelcomeIntro() => Get.toNamed(welcomeIntro);
-  static void toAgenda({String? initialTab}) => Get.toNamed(
-    agenda,
-    arguments: initialTab != null && initialTab.isNotEmpty
-        ? {'tab': initialTab}
-        : null,
-  );
+  static void toAgenda({String? initialTab, String? contactId}) {
+    final args = <String, dynamic>{
+      if (initialTab != null && initialTab.isNotEmpty) 'tab': initialTab,
+      if (contactId != null && contactId.isNotEmpty) 'contact_id': contactId,
+    };
+    Get.toNamed(agenda, arguments: args.isEmpty ? null : args);
+  }
 
   /// Admin-only category management (Settings → Categories).
   static void toAdminCategories() => Get.toNamed(adminCategories);
@@ -322,6 +346,25 @@ class AppRoutes {
           return;
         }
       }
+      if (target.startsWith('$molecule?')) {
+        final query = Uri.tryParse(target)?.queryParameters ?? const {};
+        final id = query['molecule_id'];
+        if (id != null && id.isNotEmpty) {
+          final spaceName = Get.isRegistered<CategoryService>()
+              ? Get.find<CategoryService>().byId(id)?.name
+              : null;
+          toMolecule(moleculeId: id, moleculeName: spaceName);
+          return;
+        }
+      }
+      if (target == agenda || target.startsWith('$agenda?')) {
+        final query = Uri.tryParse(target)?.queryParameters ?? const {};
+        toAgenda(
+          initialTab: query['tab'],
+          contactId: query['contact_id'],
+        );
+        return;
+      }
       if (target == ai || target.startsWith('$ai?')) {
         // AI links carry the room (and its molecule) so the tap lands on the
         // related conversation rather than the default one.
@@ -363,7 +406,7 @@ class AppRoutes {
     final uri = Uri.tryParse(value);
     if (uri == null) return null;
 
-    String path;
+    String rawPath;
     String? query;
 
     if (uri.hasScheme) {
@@ -372,21 +415,21 @@ class AppRoutes {
         return null;
       }
       final host = uri.host.isNotEmpty ? '/${uri.host}' : '';
-      path = '$host${uri.path}';
+      rawPath = '$host${uri.path}';
       if (uri.hasQuery) {
         query = uri.query;
       }
     } else {
-      path = uri.path;
+      rawPath = uri.path;
       if (uri.hasQuery) {
         query = uri.query;
       }
     }
 
-    path = path.toLowerCase();
-    if (path.length > 1 && path.endsWith('/')) {
-      path = path.substring(0, path.length - 1);
+    if (rawPath.length > 1 && rawPath.endsWith('/')) {
+      rawPath = rawPath.substring(0, rawPath.length - 1);
     }
+    final path = rawPath.toLowerCase();
 
     if (path == '/' || path == home) return home;
     if (path == profile) return profile;
@@ -394,13 +437,28 @@ class AppRoutes {
     if (path == ai) {
       return query != null && query.isNotEmpty ? '$ai?$query' : ai;
     }
+    if (path == agenda) {
+      return query != null && query.isNotEmpty ? '$agenda?$query' : agenda;
+    }
     if (path == notifications) return notifications;
     if (path == settings) return settings;
     if (path == mediaPlaylist) return mediaPlaylist;
     if (path == liveActivity || path == '/recordings/start') return liveActivity;
     if (path.startsWith('/atoms/')) {
-      final id = path.substring('/atoms/'.length).split('/').first;
+      final id = rawPath.substring('/atoms/'.length).split('/').first;
       if (id.isNotEmpty) return '$atomDetail?atom_id=$id';
+    }
+    if (path.startsWith('/spaces/')) {
+      final id = rawPath.substring('/spaces/'.length).split('/').first;
+      if (id.isNotEmpty) return '$molecule?molecule_id=$id';
+    }
+    if (path.startsWith('/molecules/')) {
+      final id = rawPath.substring('/molecules/'.length).split('/').first;
+      if (id.isNotEmpty) return '$molecule?molecule_id=$id';
+    }
+    if (path.startsWith('/contacts/')) {
+      final id = rawPath.substring('/contacts/'.length).split('/').first;
+      if (id.isNotEmpty) return '$agenda?tab=people&contact_id=$id';
     }
 
     // Non-existent route from custom scheme defaults directly to home
