@@ -660,9 +660,6 @@ class AppRoutes {
     GetPage(
       name: liveActivity,
       page: () => const LiveActivityPage(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<LiveActivityController>(() => LiveActivityController());
-      }),
       middlewares: [GuardRoutes()],
     ),
     GetPage(

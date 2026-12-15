@@ -125,16 +125,29 @@ class SocketController extends GetxController {
         opStatus == NotificationConstants.statusProcessing;
   }
 
+  bool _isViewedInActiveAiRoom(SocketMessage event) {
+    final ai = AiController.active;
+    if (Get.currentRoute != AppRoutes.ai || ai == null) return false;
+    final roomId = event.data?[AiKeys.roomId]?.toString() ?? '';
+    return roomId.isEmpty || roomId == ai.currentRoomId.value;
+  }
+
   @visibleForTesting
   bool shouldSuppressToast(SocketMessage event, EWsEventType eventType) {
     if (event.data?[NotificationKeys.silent] == true) return true;
+    if (_isIntermediateAiEvent(event, eventType)) return true;
+
+    if (eventType == EWsEventType.aiResponseReady ||
+        eventType == EWsEventType.aiResponseFailed) {
+      return _isViewedInActiveAiRoom(event);
+    }
+
     final opStatus = event.operationStatus?.toLowerCase();
     final isFailed = opStatus == NotificationConstants.statusFailed;
     if (isFailed) return false;
 
     switch (eventType) {
       case EWsEventType.paymentFailed:
-      case EWsEventType.aiResponseFailed:
       case EWsEventType.assetCompressionFailed:
       case EWsEventType.ttsFailed:
       case EWsEventType.subscriptionCanceled:
@@ -152,7 +165,6 @@ class SocketController extends GetxController {
       case EWsEventType.assetCompressed:
         return true;
 
-      case EWsEventType.aiResponseReady:
       case EWsEventType.ttsReady:
         final ai = AiController.active;
         if (Get.currentRoute != AppRoutes.ai || ai == null) return false;
@@ -218,9 +230,16 @@ class SocketController extends GetxController {
         );
         break;
 
+      case EWsEventType.aiResponseFailed:
+        AppSnackbar.error(
+          message,
+          title: customTitle,
+          onTap: () => _openAiFromReadySnackbar(event),
+        );
+        break;
+
       case EWsEventType.paymentFailed:
       case EWsEventType.subscriptionCanceled:
-      case EWsEventType.aiResponseFailed:
       case EWsEventType.assetCompressionFailed:
       case EWsEventType.ttsFailed:
         AppSnackbar.error(message, title: customTitle);
@@ -303,8 +322,15 @@ class SocketController extends GetxController {
     }
 
     // --- Notification ---
-    if (Get.isRegistered<NotificationController>()) {
-      Get.find<NotificationController>().onSocketNotification(event);
+    if (Get.isRegistered<NotificationController>() && !isIntermediateAi) {
+      final viewedInActiveAiRoom =
+          (eventType == EWsEventType.aiResponseReady ||
+              eventType == EWsEventType.aiResponseFailed) &&
+          _isViewedInActiveAiRoom(event);
+      Get.find<NotificationController>().onSocketNotification(
+        event,
+        markReadImmediately: viewedInActiveAiRoom,
+      );
     }
 
     // --- Atoms / Molecules ---

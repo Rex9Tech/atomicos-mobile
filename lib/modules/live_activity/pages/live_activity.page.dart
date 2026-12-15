@@ -12,8 +12,26 @@ import '../controllers/live_activity.controller.dart';
 /// Live recording sheet - matches the AtomicOS morphism design:
 /// header (logo + close), frosted sheet with the live transcript, and a
 /// floating glass recording bar.
-class LiveActivityPage extends GetView<LiveActivityController> {
+class LiveActivityPage extends StatefulWidget {
   const LiveActivityPage({super.key});
+
+  @override
+  State<LiveActivityPage> createState() => _LiveActivityPageState();
+}
+
+class _LiveActivityPageState extends State<LiveActivityPage> {
+  // Owned by this page instance (not GetX route bindings) so a quick
+  // finish -> start-next-meeting cannot dispose the new session's controller
+  // during late route cleanup.
+  late final LiveActivityController controller = LiveActivityController()
+    ..onInit()
+    ..onReady();
+
+  @override
+  void dispose() {
+    controller.onClose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

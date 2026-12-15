@@ -23,6 +23,7 @@ class _NoopApiService extends ApiService {
 class _TrackingSocketService extends FakeSocketService {
   int subscribeCalls = 0;
   int unsubscribeCalls = 0;
+  Map<String, dynamic>? lastSubscribeParams;
 
   @override
   Future<bool> subscribe(
@@ -30,6 +31,7 @@ class _TrackingSocketService extends FakeSocketService {
     Map<String, dynamic>? params,
   }) async {
     subscribeCalls++;
+    lastSubscribeParams = params;
     return true;
   }
 
@@ -63,6 +65,7 @@ void main() {
   group('Speech Constants & Routes', () {
     test('SpeechKeys defines all necessary keys', () {
       expect(SpeechKeys.channel, equals('SpeechLiveChannel'));
+      expect(SpeechKeys.sessionId, equals('session_id'));
       expect(SpeechKeys.action, equals('action'));
       expect(SpeechKeys.audio, equals('audio'));
       expect(SpeechKeys.ttsMediaId, equals('tts'));
@@ -142,6 +145,7 @@ void main() {
       // 1. Watchdog notices unsubscribed caption channel and re-attaches.
       await speech.runWatchdogCheck();
       expect(socket.subscribeCalls, 1);
+      expect(socket.lastSubscribeParams?[SpeechKeys.sessionId], isNotEmpty);
       expect(speech.isReconnectingCaptions.value, isFalse);
 
       // 2. Feed 36s of audible classroom speech with no caption events arriving.

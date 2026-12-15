@@ -386,7 +386,7 @@ void main() {
       expect(fakeTransport.enqueued.length, 2);
     });
 
-    test('compresses recording WAV to M4A before enqueueing when compressor shrinks it', () async {
+    test('compresses recording WAV to M4A asynchronously before enqueueing upload task', () async {
       final wav = File('${tempRoot.path}/recording.wav')
         ..writeAsBytesSync(List<int>.filled(4096, 1));
       AudioCompressionService.debugCompressOverride =
@@ -403,10 +403,13 @@ void main() {
         deleteSourceAfter: true,
       );
 
-      expect(entry.name, 'recording.m4a');
-      expect(entry.localPath, endsWith('.m4a'));
-      expect(File(entry.localPath).existsSync(), isTrue);
       expect(wav.existsSync(), isFalse);
+      await waitFor(() => fakeTransport.enqueued.isNotEmpty);
+
+      final updated = uploads.entries[entry.taskId]!;
+      expect(updated.name, 'recording.m4a');
+      expect(updated.localPath, endsWith('.m4a'));
+      expect(File(updated.localPath).existsSync(), isTrue);
       expect(fakeTransport.enqueued.single.filename, endsWith('.m4a'));
     });
 

@@ -32,6 +32,7 @@ class NotificationConstants {
   static const String assetCompressionFailed = 'asset_compression_failed';
   static const String assetCompressing = 'asset_compressing';
   static const String signInAlert = 'sign_in_alert';
+  static const String meetingReminder = 'meeting_reminder';
   static const String iamUpdated = 'iam_updated';
   static const String accessUpdated = 'access_updated';
   static const String accessRevoked = 'access_revoked';

@@ -162,6 +162,8 @@ class MediaUploadService extends GetxService {
   final Map<String, double> _lastPersistedProgress = {};
   Directory? _uploadsDir;
   bool _started = false;
+  Future<void> _compressionChain = Future.value();
+  bool _isFlushingOfflineRecordings = false;
 
   @override
   void onInit() {
@@ -242,27 +244,13 @@ class MediaUploadService extends GetxService {
   }) async {
     await _ensureDir();
 
-    var effectivePath = filePath;
-    var effectiveName = filename;
-    var compressedTempCreated = false;
-    if (folder == 'recordings' && effectiveName.toLowerCase().endsWith('.wav')) {
-      final compressedPath =
-          await AudioCompressionService.compressWavToM4aIfPossible(filePath);
-      if (compressedPath != filePath) {
-        effectivePath = compressedPath;
-        final dot = effectiveName.lastIndexOf('.');
-        effectiveName = dot > 0 ? '${effectiveName.substring(0, dot)}.m4a' : '$effectiveName.m4a';
-        compressedTempCreated = true;
-      }
-    }
-
-    final source = File(effectivePath);
+    final source = File(filePath);
     if (!await source.exists()) {
       throw const MediaUploadException('File is no longer available');
     }
 
     final taskId = _buildTaskId();
-    final safeName = _safeFileName(effectiveName);
+    final safeName = _safeFileName(filename);
     final storedDir = Directory(
       '${_uploadsDir!.path}/$taskId',
     );
@@ -273,11 +261,8 @@ class MediaUploadService extends GetxService {
         await source.rename(stored.path);
       } catch (_) {
         await source.copy(stored.path);
-      }
-      if (compressedTempCreated && filePath != effectivePath) {
-        final origWav = File(filePath);
-        if (await origWav.exists()) {
-          await origWav.delete().catchError((_) => origWav);
+        if (await source.exists()) {
+          await source.delete().catchError((_) => source);
         }
       }
     } else {
@@ -286,8 +271,8 @@ class MediaUploadService extends GetxService {
 
     final entry = MediaUploadModel(
       taskId: taskId,
-      name: effectiveName,
-      displayName: displayName ?? effectiveName,
+      name: filename,
+      displayName: displayName ?? filename,
       type: type,
       folder: folder,
       durationSecs: durationSecs,
@@ -304,6 +289,11 @@ class MediaUploadService extends GetxService {
     );
     _setEntry(entry);
 
+    if (_shouldCompressRecordingWav(entry)) {
+      unawaited(_queueSerializedWavCompressionAndUpload(taskId));
+      return entries[taskId] ?? entry;
+    }
+
     final queued = await _enqueueTask(entry, safeName);
     if (!queued) {
       _setEntry(
@@ -314,6 +304,93 @@ class MediaUploadService extends GetxService {
       );
     }
     return entries[taskId] ?? entry;
+  }
+
+  bool _shouldCompressRecordingWav(MediaUploadModel entry) =>
+      entry.folder == 'recordings' &&
+      entry.localPath.toLowerCase().endsWith('.wav');
+
+  Future<MediaUploadModel?> _compressStoredWavIfNeeded(String taskId) async {
+    final current = entries[taskId];
+    if (current == null || current.isDone) return null;
+    if (!_shouldCompressRecordingWav(current)) return current;
+
+    final file = File(current.localPath);
+    if (!await file.exists()) return current;
+
+    final compressedPath =
+        await AudioCompressionService.compressWavToM4aIfPossible(
+          current.localPath,
+        );
+    final afterCompress = entries[taskId];
+    if (afterCompress == null || afterCompress.isDone) return null;
+    if (compressedPath == afterCompress.localPath) return afterCompress;
+
+    final dot = afterCompress.name.lastIndexOf('.');
+    final nextName = dot > 0
+        ? '${afterCompress.name.substring(0, dot)}.m4a'
+        : '${afterCompress.name}.m4a';
+    final nextSafeName = _safeFileName(nextName);
+    final nextStored = File('${file.parent.path}/$nextSafeName');
+    try {
+      await File(compressedPath).rename(nextStored.path);
+    } catch (_) {
+      await File(compressedPath).copy(nextStored.path);
+    }
+    if (await file.exists()) {
+      await file.delete().catchError((_) => file);
+    }
+
+    final updated = afterCompress.copyWith(
+      name: nextName,
+      localPath: nextStored.path,
+    );
+    _setEntry(updated);
+    return updated;
+  }
+
+  Future<void> _queueSerializedWavCompressionAndUpload(String taskId) {
+    final completer = Completer<void>();
+    _compressionChain = _compressionChain.then((_) async {
+      try {
+        final prepared = await _compressStoredWavIfNeeded(taskId);
+        if (prepared == null) return;
+        final queued = await _enqueueTask(
+          prepared,
+          _safeFileName(prepared.name),
+        );
+        if (!queued && entries[taskId] != null) {
+          _setEntry(
+            entries[taskId]!.copyWith(
+              state: MediaUploadConstants.stateFailed,
+              errorMessage: 'Could not queue the upload',
+            ),
+          );
+        }
+      } catch (error) {
+        debugPrint('⚠️ [MediaUploadService] queued WAV compression failed: $error');
+        final current = entries[taskId];
+        if (current != null && !current.isDone) {
+          final queued = await _enqueueTask(
+            current,
+            _safeFileName(current.name),
+          );
+          if (!queued && entries[taskId] != null) {
+            _setEntry(
+              entries[taskId]!.copyWith(
+                state: MediaUploadConstants.stateFailed,
+                errorMessage: 'Could not queue the upload',
+              ),
+            );
+          }
+        }
+      } finally {
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
+      }
+    });
+    return completer.future;
   }
 
   /// Retries a failed/interrupted upload, or re-runs a pending follow-up.
@@ -338,46 +415,23 @@ class MediaUploadService extends GetxService {
       return;
     }
 
-    var updatedEntry = entry;
-    var safeName = _safeFileName(updatedEntry.name);
-    if (updatedEntry.folder == 'recordings' &&
-        updatedEntry.localPath.toLowerCase().endsWith('.wav')) {
-      final compressedPath =
-          await AudioCompressionService.compressWavToM4aIfPossible(
-            updatedEntry.localPath,
-          );
-      if (compressedPath != updatedEntry.localPath) {
-        final dot = updatedEntry.name.lastIndexOf('.');
-        final nextName = dot > 0
-            ? '${updatedEntry.name.substring(0, dot)}.m4a'
-            : '${updatedEntry.name}.m4a';
-        final nextSafeName = _safeFileName(nextName);
-        final nextStored = File('${file.parent.path}/$nextSafeName');
-        try {
-          await File(compressedPath).rename(nextStored.path);
-        } catch (_) {
-          await File(compressedPath).copy(nextStored.path);
-        }
-        if (await file.exists()) {
-          await file.delete().catchError((_) => file);
-        }
-        updatedEntry = updatedEntry.copyWith(
-          name: nextName,
-          localPath: nextStored.path,
-        );
-        safeName = nextSafeName;
-      }
-    }
-
     _setEntry(
-      updatedEntry.copyWith(
+      entry.copyWith(
         state: MediaUploadConstants.stateQueued,
         progress: 0,
         secureRetryDone: false,
         clearErrorMessage: true,
       ),
     );
-    final queued = await _enqueueTask(entries[taskId]!, safeName);
+    if (_shouldCompressRecordingWav(entry)) {
+      await _queueSerializedWavCompressionAndUpload(taskId);
+      return;
+    }
+
+    final queued = await _enqueueTask(
+      entries[taskId]!,
+      _safeFileName(entry.name),
+    );
     if (!queued) {
       _setEntry(
         entries[taskId]!.copyWith(
@@ -833,81 +887,88 @@ class MediaUploadService extends GetxService {
   }
 
   Future<void> _flushPendingOfflineRecordings() async {
-    if (!Get.isRegistered<RecordingService>()) return;
+    if (_isFlushingOfflineRecordings || !Get.isRegistered<RecordingService>()) {
+      return;
+    }
     final pending = _storage.getPendingRecordings();
     if (pending.isEmpty) return;
 
-    final recordingService = Get.find<RecordingService>();
-    final remaining = <Map<String, dynamic>>[];
+    _isFlushingOfflineRecordings = true;
+    try {
+      final recordingService = Get.find<RecordingService>();
+      final remaining = <Map<String, dynamic>>[];
 
-    for (final item in pending) {
-      try {
-        var recId = item['recording_id']?.toString().trim() ?? '';
-        final title = item['title']?.toString().trim() ?? '';
-        final audioPath = item['audio_path']?.toString().trim() ?? '';
-        final durationSecs = (item['duration_secs'] as num?)?.toInt() ?? 0;
-        final transcript = item['transcript']?.toString() ?? '';
-        final note = item['note']?.toString() ?? '';
-        final rawContacts = item['contacts'];
-        final contacts = rawContacts is List
-            ? rawContacts
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList(growable: false)
-            : null;
+      for (final item in pending) {
+        try {
+          var recId = item['recording_id']?.toString().trim() ?? '';
+          final title = item['title']?.toString().trim() ?? '';
+          final audioPath = item['audio_path']?.toString().trim() ?? '';
+          final durationSecs = (item['duration_secs'] as num?)?.toInt() ?? 0;
+          final transcript = item['transcript']?.toString() ?? '';
+          final note = item['note']?.toString() ?? '';
+          final rawContacts = item['contacts'];
+          final contacts = rawContacts is List
+              ? rawContacts
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList(growable: false)
+              : null;
 
-        final hasAudioFile = audioPath.isNotEmpty && await File(audioPath).exists();
-        if (hasAudioFile) {
-          await SpeechService.repairWavHeaderIfNeeded(audioPath);
-        }
+          final hasAudioFile = audioPath.isNotEmpty && await File(audioPath).exists();
+          if (hasAudioFile) {
+            await SpeechService.repairWavHeaderIfNeeded(audioPath);
+          }
 
-        if (recId.isEmpty) {
-          final started = await recordingService.start(
-            title.isEmpty ? AppLocales.recording.liveMeeting.tr : title,
+          if (recId.isEmpty) {
+            final started = await recordingService.start(
+              title.isEmpty ? AppLocales.recording.liveMeeting.tr : title,
+              contacts: contacts,
+            );
+            if (!started.success || (started.data?.id ?? '').isEmpty) {
+              remaining.add(item);
+              continue;
+            }
+            recId = started.data!.id;
+          }
+
+          final finished = await recordingService.finish(
+            recId,
+            durationSecs: durationSecs,
+            hasAudio: hasAudioFile,
+            transcript: transcript,
+            note: note,
             contacts: contacts,
           );
-          if (!started.success || (started.data?.id ?? '').isEmpty) {
-            remaining.add(item);
+          final atomId = finished.data?.atomId ?? '';
+          if (!finished.success || atomId.isEmpty) {
+            remaining.add({...item, 'recording_id': recId});
             continue;
           }
-          recId = started.data!.id;
-        }
 
-        final finished = await recordingService.finish(
-          recId,
-          durationSecs: durationSecs,
-          hasAudio: hasAudioFile,
-          transcript: transcript,
-          note: note,
-          contacts: contacts,
-        );
-        final atomId = finished.data?.atomId ?? '';
-        if (!finished.success || atomId.isEmpty) {
-          remaining.add({...item, 'recording_id': recId});
-          continue;
+          if (hasAudioFile) {
+            await enqueueUpload(
+              filePath: audioPath,
+              filename: 'recording.wav',
+              type: AssetKeys.typeGeneral,
+              folder: 'recordings',
+              durationSecs: durationSecs,
+              displayName: AppLocales.media.voiceRecording.tr,
+              followUpType: MediaUploadConstants.followUpAttachToAtom,
+              atomId: atomId,
+              recordingId: recId,
+              deleteSourceAfter: true,
+            );
+          }
+        } catch (error) {
+          debugPrint('⚠️ [MediaUploadService] offline recording sync deferred: $error');
+          remaining.add(item);
         }
-
-        if (hasAudioFile) {
-          await enqueueUpload(
-            filePath: audioPath,
-            filename: 'recording.wav',
-            type: AssetKeys.typeGeneral,
-            folder: 'recordings',
-            durationSecs: durationSecs,
-            displayName: AppLocales.media.voiceRecording.tr,
-            followUpType: MediaUploadConstants.followUpAttachToAtom,
-            atomId: atomId,
-            recordingId: recId,
-            deleteSourceAfter: true,
-          );
-        }
-      } catch (error) {
-        debugPrint('⚠️ [MediaUploadService] offline recording sync deferred: $error');
-        remaining.add(item);
       }
-    }
 
-    _storage.savePendingRecordings(remaining);
+      _storage.savePendingRecordings(remaining);
+    } finally {
+      _isFlushingOfflineRecordings = false;
+    }
   }
 
   void _triggerRecordingReprocessFallback(MediaUploadModel entry) {

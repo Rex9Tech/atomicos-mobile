@@ -3,6 +3,7 @@ class SpeechKeys {
   const SpeechKeys._();
 
   static const channel = 'SpeechLiveChannel';
+  static const sessionId = 'session_id';
   static const language = 'language';
   static const action = 'action';
   static const audio = 'audio';

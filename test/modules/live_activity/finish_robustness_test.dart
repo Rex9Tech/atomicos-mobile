@@ -138,4 +138,32 @@ void main() {
     expect(pending.length, 1);
     expect(pending.single['audio_path'], wav.path);
   });
+
+  test('closing an earlier session after a newer session starts never kills the newer session', () {
+    final storage = FakeStorageService();
+    Get.put<StorageService>(storage);
+    storage.saveActiveRecordingCheckpoint({
+      'recording_id': 'rec-2',
+      'audio_path': '/tmp/rec-2.wav',
+    });
+
+    final speech = FakeSpeechService()..isListening.value = true;
+    Get.put<SpeechService>(speech);
+
+    final first = LiveActivityController()..onInit();
+    first.recordingId.value = 'rec-1';
+
+    final second = LiveActivityController()..onInit();
+    second.recordingId.value = 'rec-2';
+
+    // Simulate delayed route cleanup disposing the first controller after the
+    // second meeting has already opened.
+    first.onClose();
+
+    expect(speech.isListening.value, isTrue);
+    expect(storage.getActiveRecordingCheckpoint()?['recording_id'], 'rec-2');
+
+    second.onClose();
+    expect(speech.isListening.value, isFalse);
+  });
 }

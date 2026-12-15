@@ -12,9 +12,12 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/models/models.dart';
+import 'package:atomicos_mobile/modules/ai/ai.dart';
+import 'package:atomicos_mobile/modules/atom_details/atom_details.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/analytics.service.dart';
 import 'package:atomicos_mobile/services/meeting_reminder.service.dart';
+import 'package:atomicos_mobile/services/socket.service.dart';
 
 /// App-level notification stack: OneSignal (remote), local notifications, Live Activities.
 class PushNotificationService extends GetxService {
@@ -72,27 +75,77 @@ class PushNotificationService extends GetxService {
     }
   }
 
+  @visibleForTesting
+  bool shouldDisplayForegroundNotification(Map<String, dynamic>? data) {
+    final type = data?[NotificationKeys.type]?.toString() ?? '';
+    final opStatus =
+        data?[NotificationKeys.operationStatus]?.toString().toLowerCase() ?? '';
+
+    if (type == NotificationConstants.aiResponseReady &&
+        (opStatus == NotificationConstants.statusQueued ||
+            opStatus == NotificationConstants.statusProcessing)) {
+      return false;
+    }
+
+    final isSocketConnected =
+        Get.isRegistered<SocketService>() &&
+        Get.find<SocketService>().isConnected.value;
+
+    if (type == NotificationConstants.aiResponseReady ||
+        type == NotificationConstants.aiResponseFailed) {
+      if (isSocketConnected) return false;
+      final ai = AiController.active;
+      if (Get.currentRoute == AppRoutes.ai && ai != null) {
+        final roomId = data?[AiKeys.roomId]?.toString() ?? '';
+        if (roomId.isEmpty || roomId == ai.currentRoomId.value) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    if (type == EWsEventType.atomUpdated.value ||
+        type == EWsEventType.assetProcessed.value ||
+        type == EWsEventType.recordingCompleted.value) {
+      if (isSocketConnected) return false;
+      final details = AtomDetailsController.active;
+      if (Get.currentRoute == AppRoutes.atomDetail && details != null) {
+        final atomId = data?[AtomKeys.atomId]?.toString() ?? '';
+        if (atomId.isNotEmpty && atomId == details.atomId.value) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    if (type == NotificationConstants.meetingReminder) {
+      final startAtIso = data?[AtomKeys.startAt]?.toString() ?? '';
+      final title = data?[NotificationKeys.title]?.toString() ?? '';
+      final startUtc = DateTime.tryParse(startAtIso)?.toUtc();
+      final alreadyPast =
+          startUtc != null && !startUtc.isAfter(DateTime.now().toUtc());
+      final alreadyTriggeredOffline =
+          Get.isRegistered<MeetingReminderService>() &&
+          Get.find<MeetingReminderService>().wasTriggeredOffline(
+            title: title,
+            startAtIso: startAtIso,
+          );
+      if (alreadyPast || alreadyTriggeredOffline) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   void _setupListeners() {
     try {
       OneSignal.Notifications.addForegroundWillDisplayListener((event) {
-        final data = event.notification.additionalData;
-        final type = data?[NotificationKeys.type]?.toString();
-        if (type == 'meeting_reminder') {
-          final startAtIso = data?['start_at']?.toString() ?? '';
-          final title = data?['title']?.toString() ?? '';
-          final startUtc = DateTime.tryParse(startAtIso)?.toUtc();
-          final alreadyPast =
-              startUtc != null && !startUtc.isAfter(DateTime.now().toUtc());
-          final alreadyTriggeredOffline =
-              Get.isRegistered<MeetingReminderService>() &&
-              Get.find<MeetingReminderService>().wasTriggeredOffline(
-                title: title,
-                startAtIso: startAtIso,
-              );
-          if (alreadyPast || alreadyTriggeredOffline) {
-            event.preventDefault();
-            return;
-          }
+        if (!shouldDisplayForegroundNotification(
+          event.notification.additionalData,
+        )) {
+          event.preventDefault();
+          return;
         }
         event.notification.display();
       });

@@ -1,4 +1,5 @@
 // lib/modules/notification/controllers/notification.controller.dart
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
@@ -180,9 +181,20 @@ class NotificationController extends GetxController {
   }
 
   /// Handle incoming real-time socket notification
-  void onSocketNotification(SocketMessage event) {
+  void onSocketNotification(
+    SocketMessage event, {
+    bool markReadImmediately = false,
+  }) {
     if (event.clients != null &&
         !event.clients!.contains(AppConstants.platformMobile)) {
+      return;
+    }
+
+    final eventType = event.data?[NotificationKeys.type]?.toString() ?? '';
+    final opStatus = event.operationStatus?.toLowerCase() ?? '';
+    if (eventType == NotificationConstants.aiResponseReady &&
+        (opStatus == NotificationConstants.statusQueued ||
+            opStatus == NotificationConstants.statusProcessing)) {
       return;
     }
 
@@ -210,6 +222,9 @@ class NotificationController extends GetxController {
           NotificationKeys.operationId: operationId,
           NotificationKeys.operationType: event.operationType,
           NotificationKeys.operationStatus: event.operationStatus,
+          if (markReadImmediately) NotificationKeys.read: true,
+          if (markReadImmediately)
+            NotificationKeys.readAt: DateTime.now().toUtc().toIso8601String(),
           NotificationKeys.createdAt: event.createdAt,
         };
         final newNotification = NotificationModel.fromJson(notiMap);
@@ -234,7 +249,9 @@ class NotificationController extends GetxController {
       }
     }
 
-    if (isNewNotification) {
+    if (markReadImmediately) {
+      unawaited(_service.markAsRead(eventId));
+    } else if (isNewNotification) {
       unreadCount.value++;
     }
 

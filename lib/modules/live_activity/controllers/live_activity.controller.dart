@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -78,6 +79,12 @@ class LiveActivityController extends GetxController {
   Worker? _reconnectingWorker;
   bool _started = false;
 
+  static int _nextSessionToken = 0;
+  static int? _activeSessionToken;
+  late final int _sessionToken = ++_nextSessionToken;
+
+  bool get _ownsActiveSession => _activeSessionToken == _sessionToken;
+
   /// Bounds how long every teardown step of [finishRecording] may wait - a
   /// stalled mic, socket or OEM plugin must never trap the user on the
   /// recording screen. Static so tests can shorten it.
@@ -122,6 +129,7 @@ class LiveActivityController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _activeSessionToken = _sessionToken;
     _readInitialMeetingArgs();
     // Mirror the shared live-STT stream into this screen's transcript panel.
     _transcriptWorker = ever<String>(
@@ -194,11 +202,14 @@ class LiveActivityController extends GetxController {
     _ticker?.cancel();
     _transcriptWorker?.dispose();
     _reconnectingWorker?.dispose();
-    _background.onAction = null;
-    _speech.allowBackgroundListening = false;
-    _socket.allowBackgroundReconnect = false;
-    unawaited(_background.stop());
-    unawaited(_speech.stopListening());
+    if (_ownsActiveSession) {
+      _activeSessionToken = null;
+      _background.onAction = null;
+      _speech.allowBackgroundListening = false;
+      _socket.allowBackgroundReconnect = false;
+      unawaited(_background.stop());
+      unawaited(_speech.stopListening());
+    }
     noteController.dispose();
     super.onClose();
   }
@@ -408,7 +419,7 @@ class LiveActivityController extends GetxController {
     isFinishing.value = true;
     isRecording.value = false;
     _ticker?.cancel();
-    _storage?.clearActiveRecordingCheckpoint();
+    _clearOwnRecordingCheckpoint();
 
     try {
       await _speech
@@ -495,7 +506,7 @@ class LiveActivityController extends GetxController {
           transcript: transcript,
           note: note,
         );
-        _storage?.clearActiveRecordingCheckpoint();
+        _clearOwnRecordingCheckpoint();
         AppRoutes.toHome();
         AppSnackbar.info(AppLocales.media.recordingSavedOffline.tr);
         return;
@@ -533,7 +544,7 @@ class LiveActivityController extends GetxController {
               attachments.toList(),
             ).timeout(uploadWaitTimeout, onTimeout: () {});
           }
-          _storage?.clearActiveRecordingCheckpoint();
+          _clearOwnRecordingCheckpoint();
           _finalizedAudioPath = null;
           // Ask which space the new note belongs to - dismissing leaves it
           // in General, and a failure here must never block the finish.
@@ -548,7 +559,7 @@ class LiveActivityController extends GetxController {
           AppSnackbar.success(AppLocales.ai.recordingSaved.tr);
           return;
         }
-        _storage?.clearActiveRecordingCheckpoint();
+        _clearOwnRecordingCheckpoint();
         _finalizedAudioPath = null;
         AppSnackbar.dismiss();
         AppRoutes.toHome();
@@ -562,7 +573,7 @@ class LiveActivityController extends GetxController {
         recordingId.value,
         audioPath: audioPath,
       )) {
-        _storage?.clearActiveRecordingCheckpoint();
+        _clearOwnRecordingCheckpoint();
         _finalizedAudioPath = null;
         return;
       }
@@ -687,7 +698,27 @@ class LiveActivityController extends GetxController {
       await activeDir.create(recursive: true);
     }
     final stamp = DateTime.now().millisecondsSinceEpoch;
-    return '${activeDir.path}/atomicos_recording_$stamp.wav';
+    final salt = math.Random().nextInt(0x7fffffff).toRadixString(36);
+    return '${activeDir.path}/atomicos_recording_${stamp}_$salt.wav';
+  }
+
+  void _clearOwnRecordingCheckpoint() {
+    final storage = _storage;
+    if (storage == null) return;
+    final checkpoint = storage.getActiveRecordingCheckpoint();
+    if (checkpoint == null) return;
+
+    final ownPath = _finalizedAudioPath ?? _capturePath ?? '';
+    final cpPath = checkpoint['audio_path']?.toString() ?? '';
+    final ownId = recordingId.value ?? '';
+    final cpId = checkpoint['recording_id']?.toString() ?? '';
+
+    final matchesPath = ownPath.isNotEmpty && cpPath == ownPath;
+    final matchesId = ownId.isNotEmpty && cpId == ownId;
+    final emptyCheckpoint = cpPath.isEmpty && cpId.isEmpty;
+    if (matchesPath || matchesId || emptyCheckpoint) {
+      storage.clearActiveRecordingCheckpoint();
+    }
   }
 
   void _saveRecordingCheckpoint({String? title}) {

@@ -214,10 +214,46 @@ void main() {
         socketController.shouldSuppressToast(
           SocketMessage(
             type: SocketKeys.notification,
+            message: 'Failed',
+            operationStatus: NotificationConstants.statusFailed,
+            data: {AiKeys.roomId: 'room-1'},
+          ),
+          EWsEventType.aiResponseFailed,
+        ),
+        isTrue,
+      );
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(
+            type: SocketKeys.notification,
+            message: 'Queued',
+            operationStatus: NotificationConstants.statusQueued,
+            data: {AiKeys.roomId: 'room-other'},
+          ),
+          EWsEventType.aiResponseReady,
+        ),
+        isTrue,
+      );
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(
+            type: SocketKeys.notification,
             message: 'Ready',
             data: {AiKeys.roomId: 'room-other'},
           ),
           EWsEventType.aiResponseReady,
+        ),
+        isFalse,
+      );
+      expect(
+        socketController.shouldSuppressToast(
+          SocketMessage(
+            type: SocketKeys.notification,
+            message: 'Failed',
+            operationStatus: NotificationConstants.statusFailed,
+            data: {AiKeys.roomId: 'room-other'},
+          ),
+          EWsEventType.aiResponseFailed,
         ),
         isFalse,
       );
@@ -241,6 +277,83 @@ void main() {
       );
       AiController.active = null;
       AtomDetailsController.active = null;
+    });
+
+    test('marks viewed in-room AI notifications read without bumping unread count', () async {
+      fakeNotiService.unreadCount = 0;
+      Get.put<AiService>(FakeAiService());
+      Get.put<PermissionService>(FakePermissionService());
+      Get.put<RecordingService>(FakeRecordingService());
+      Get.put<HomeService>(FakeHomeService());
+      Get.put<CategoryService>(FakeCategoryService());
+      final ai = Get.put(AiController());
+      ai.currentRoomId.value = 'room-1';
+      AiController.active = ai;
+      Get.routing.current = AppRoutes.ai;
+
+      fakeSocket.emit(
+        SocketMessage(
+          id: 'notif_ai_read',
+          type: SocketKeys.notification,
+          title: 'AI Ready',
+          message: 'Response ready',
+          data: {
+            SocketKeys.type: NotificationConstants.aiResponseReady,
+            AiKeys.roomId: 'room-1',
+          },
+          createdAt: DateTime.now().toIso8601String(),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final stored = notiController.notifications.firstWhere(
+        (n) => n.id == 'notif_ai_read',
+      );
+      expect(stored.read, isTrue);
+      expect(notiController.unreadCount.value, equals(0));
+      AiController.active = null;
+    });
+
+    test('suppresses duplicate foreground push notifications inside active chat or connected socket', () {
+      Get.put<AnalyticsService>(FakeAnalyticsService());
+      final push = PushNotificationService();
+
+      Get.put<AiService>(FakeAiService());
+      Get.put<PermissionService>(FakePermissionService());
+      Get.put<RecordingService>(FakeRecordingService());
+      Get.put<HomeService>(FakeHomeService());
+      Get.put<CategoryService>(FakeCategoryService());
+      final ai = Get.put(AiController());
+      ai.currentRoomId.value = 'room-1';
+      AiController.active = ai;
+      Get.routing.current = AppRoutes.ai;
+
+      fakeSocket.isConnected.value = false;
+      expect(
+        push.shouldDisplayForegroundNotification({
+          NotificationKeys.type: NotificationConstants.aiResponseReady,
+          AiKeys.roomId: 'room-1',
+        }),
+        isFalse,
+      );
+      expect(
+        push.shouldDisplayForegroundNotification({
+          NotificationKeys.type: NotificationConstants.aiResponseReady,
+          AiKeys.roomId: 'room-other',
+        }),
+        isTrue,
+      );
+
+      fakeSocket.isConnected.value = true;
+      expect(
+        push.shouldDisplayForegroundNotification({
+          NotificationKeys.type: NotificationConstants.aiResponseReady,
+          AiKeys.roomId: 'room-other',
+        }),
+        isFalse,
+      );
+
+      AiController.active = null;
     });
   });
 }

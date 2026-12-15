@@ -67,7 +67,7 @@ class RecordingSessionService extends GetxService {
 
     // Start the real-time ActivityKit Live Activity immediately on iOS.
     if (Platform.isIOS) {
-      unawaited(_startIosLiveActivity(title));
+      unawaited(_startIosLiveActivity(title, generation));
     }
 
     // Deliberately not awaited: on some OEM builds (MIUI) the plugin's own
@@ -76,16 +76,23 @@ class RecordingSessionService extends GetxService {
     unawaited(_startService(title, generation));
   }
 
-  Future<void> _startIosLiveActivity(String title) async {
+  Future<void> _startIosLiveActivity(String title, int generation) async {
     final push = _pushNotification;
     if (push == null) return;
-    _liveActivityActive = await push.createLiveActivity(_liveActivityId, {
+    final created = await push.createLiveActivity(_liveActivityId, {
       'kind': 'recording',
       'title': title,
       'paused': false,
       'startedAtMs': DateTime.now().millisecondsSinceEpoch,
       'elapsedSeconds': 0,
     });
+    if (generation != _generation) {
+      if (created) {
+        await push.endLiveActivity(_liveActivityId);
+      }
+      return;
+    }
+    _liveActivityActive = created;
   }
 
   Future<void> _updateIosLiveActivity({
@@ -106,8 +113,10 @@ class RecordingSessionService extends GetxService {
     });
   }
 
-  Future<void> _endIosLiveActivity() async {
-    if (!Platform.isIOS || !_liveActivityActive) return;
+  Future<void> _endIosLiveActivity(int stopGeneration) async {
+    if (!Platform.isIOS || !_liveActivityActive || stopGeneration != _generation) {
+      return;
+    }
     _liveActivityActive = false;
     await _pushNotification?.endLiveActivity(_liveActivityId);
   }
@@ -247,12 +256,12 @@ class RecordingSessionService extends GetxService {
   /// that verdict. The teardown still runs - bounded and retried - in the
   /// background.
   Future<void> stop() async {
-    _generation++;
+    final stopGeneration = ++_generation;
     FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
     _active = false;
 
-    unawaited(_endIosLiveActivity());
-    unawaited(_stopService());
+    unawaited(_endIosLiveActivity(stopGeneration));
+    unawaited(_stopService(stopGeneration));
   }
 
   int _parseElapsedSeconds(String elapsed) {
@@ -268,13 +277,15 @@ class RecordingSessionService extends GetxService {
 
   /// Bounded teardown for [stop]: every plugin call gets a timeout, and the
   /// whole stop is retried once before giving up.
-  Future<void> _stopService() async {
+  Future<void> _stopService(int stopGeneration) async {
     for (var attempt = 0; attempt < 2; attempt++) {
+      if (stopGeneration != _generation) return;
       try {
         if (!await FlutterForegroundTask.isRunningService
             .timeout(_pluginStopTimeout)) {
           return;
         }
+        if (stopGeneration != _generation) return;
         await FlutterForegroundTask.stopService().timeout(_pluginStopTimeout);
         return;
       } catch (error) {

@@ -511,6 +511,9 @@ class FakePushNotificationService extends GetxService
   bool get isLocalNotificationsReady => true;
 
   @override
+  bool shouldDisplayForegroundNotification(Map<String, dynamic>? data) => true;
+
+  @override
   Stream<UrlSchemeData>? liveActivityUrlSchemeStream() => null;
 
   @override

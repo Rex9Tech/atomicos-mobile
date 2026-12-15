@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:audio_session/audio_session.dart';
@@ -84,9 +85,11 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
 
   bool _isStartingListen = false;
   bool _isTearingDown = false;
+  Future<void>? _teardownFuture;
   bool _speechSubscribed = false;
   bool _isReattaching = false;
   int _listenEpoch = 0;
+  String _speechSessionId = '';
   int _speechRetryCount = 0;
   int _micRestartAttempts = 0;
   bool _isRestartingMic = false;
@@ -279,12 +282,23 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   // ============================================================
   // LIVE STT
   // ============================================================
+  String _newSessionId() {
+    final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final salt = math.Random().nextInt(0x7fffffff).toRadixString(36);
+    return '${stamp}_$salt';
+  }
+
   Future<ESpeechListenResult> startListening({
     String seed = '',
     String? capturePath,
     bool allowOfflineCapture = false,
     bool liveStt = true,
   }) async {
+    final pendingTeardown = _teardownFuture;
+    if (pendingTeardown != null) {
+      await pendingTeardown;
+    }
+
     if (isListening.value || _isStartingListen) {
       return ESpeechListenResult.alreadyListening;
     }
@@ -320,6 +334,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       _watchdogTimer = null;
       isReconnectingCaptions.value = false;
       final epoch = ++_listenEpoch;
+      _speechSessionId = _newSessionId();
     try {
       _committedText = seed;
       _partialText = '';
@@ -330,7 +345,10 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       if (canStream) {
         final subscribed = await _socket.subscribe(
           SpeechKeys.channel,
-          params: {SpeechKeys.language: activeRecordingLanguage},
+          params: {
+            SpeechKeys.language: activeRecordingLanguage,
+            SpeechKeys.sessionId: _speechSessionId,
+          },
         );
         if (epoch != _listenEpoch) {
           if (subscribed) {
@@ -426,58 +444,65 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> stopListening() async {
-    if (!isListening.value && !_speechSubscribed && !_isStartingListen) {
-      return;
+  Future<void> stopListening() {
+    if (_isTearingDown && _teardownFuture != null) {
+      return _teardownFuture!;
     }
-    if (_isTearingDown) return;
+    if (!isListening.value && !_speechSubscribed && !_isStartingListen) {
+      return Future.value();
+    }
     _isTearingDown = true;
     _listenEpoch++;
-    try {
-      _retryTimer?.cancel();
-      _retryTimer = null;
-      _watchdogTimer?.cancel();
-      _watchdogTimer = null;
-      _isRestartingMic = false;
-      _audibleSpeechSeconds = 0.0;
-      _gainProcessor.reset();
-      isReconnectingCaptions.value = false;
-      await _pcmSub?.cancel();
-      _pcmSub = null;
-      await _amplitudeSub?.cancel();
-      _amplitudeSub = null;
-      await _connSub?.cancel();
-      _connSub = null;
-
-      if (_pcmBuffer.isNotEmpty) {
-        _flushPcm();
-      }
-      _pcmBuffer.clear();
-
-      try {
-        if (await _recorder.isRecording()) {
-          await _recorder.stop();
-        }
-      } catch (e) {
-        debugPrint('🎤 [SpeechService] Teardown recorder stop error: $e');
-      }
-
-      if (_speechSubscribed) {
-        _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
-        // The backend keeps the Azure socket alive briefly so the turn's
-        // final phrase - proper casing and punctuation - still reaches us.
-        await Future<void>.delayed(_finalPhraseGrace);
-        _socket.unsubscribe(SpeechKeys.channel);
-        _speechSubscribed = false;
-      }
-
-      isListening.value = false;
-      voiceLevel.value = 0;
-      _committedText = liveText.value;
-      _partialText = '';
-    } finally {
+    final future = _performStopListening().whenComplete(() {
       _isTearingDown = false;
+      _teardownFuture = null;
+    });
+    _teardownFuture = future;
+    return future;
+  }
+
+  Future<void> _performStopListening() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _watchdogTimer?.cancel();
+    _watchdogTimer = null;
+    _isRestartingMic = false;
+    _audibleSpeechSeconds = 0.0;
+    _gainProcessor.reset();
+    isReconnectingCaptions.value = false;
+    await _pcmSub?.cancel();
+    _pcmSub = null;
+    await _amplitudeSub?.cancel();
+    _amplitudeSub = null;
+    await _connSub?.cancel();
+    _connSub = null;
+
+    if (_pcmBuffer.isNotEmpty) {
+      _flushPcm();
     }
+    _pcmBuffer.clear();
+
+    try {
+      if (await _recorder.isRecording()) {
+        await _recorder.stop();
+      }
+    } catch (e) {
+      debugPrint('🎤 [SpeechService] Teardown recorder stop error: $e');
+    }
+
+    if (_speechSubscribed) {
+      _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
+      // The backend keeps the Azure socket alive briefly so the turn's
+      // final phrase - proper casing and punctuation - still reaches us.
+      await Future<void>.delayed(_finalPhraseGrace);
+      _socket.unsubscribe(SpeechKeys.channel);
+      _speechSubscribed = false;
+    }
+
+    isListening.value = false;
+    voiceLevel.value = 0;
+    _committedText = liveText.value;
+    _partialText = '';
   }
 
   /// Called by [SocketController] for SpeechLiveChannel partial/final/error.
@@ -748,7 +773,10 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   /// Opens [path] for capture. Called on resume too - an already open file is
   /// kept, so one recording produces one continuous WAV.
   Future<void> _openCapture(String path) async {
-    if (_captureFile != null) return;
+    if (_captureFile != null) {
+      if (_capturePath == path) return;
+      await finishCapture();
+    }
 
     try {
       final file = File(path);
@@ -968,10 +996,16 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
 
     _isReattaching = true;
     final epoch = _listenEpoch;
+    if (_speechSessionId.isEmpty) {
+      _speechSessionId = _newSessionId();
+    }
     try {
       final subscribed = await _socket.subscribe(
         SpeechKeys.channel,
-        params: {SpeechKeys.language: activeRecordingLanguage},
+        params: {
+          SpeechKeys.language: activeRecordingLanguage,
+          SpeechKeys.sessionId: _speechSessionId,
+        },
       );
       if (epoch != _listenEpoch) {
         if (subscribed) {
