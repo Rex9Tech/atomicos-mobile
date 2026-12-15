@@ -48,7 +48,7 @@ class _LiveActivityPageState extends State<LiveActivityPage> {
             ? () => _confirmDiscard(context)
             : null,
         child: Builder(
-          builder: (pageContext) {
+          builder: (pageContext) => Obx(() {
             final keyboardOpen = AppKeyboardInset.isOpen(pageContext);
             final hideBarForNotes =
                 keyboardOpen && controller.notesExpanded.value;
@@ -62,7 +62,7 @@ class _LiveActivityPageState extends State<LiveActivityPage> {
                   SizedBox(height: Design.spacing.md),
               ],
             );
-          },
+          }),
         ),
       );
     });
@@ -208,12 +208,16 @@ class _LiveActivityPageState extends State<LiveActivityPage> {
                         ),
                       ),
                       SizedBox(width: Design.spacing.sm),
-                      Text(
-                        controller.isRecording.value
-                            ? AppLocales.recording.statusRecording.tr
-                            : AppLocales.recording.statusPaused.tr,
-                        style: context.typo.bodySmall.copyWith(
-                          color: colors.textMuted,
+                      Flexible(
+                        child: Text(
+                          controller.isRecording.value
+                              ? AppLocales.recording.statusRecording.tr
+                              : AppLocales.recording.statusPaused.tr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.typo.bodySmall.copyWith(
+                            color: colors.textMuted,
+                          ),
                         ),
                       ),
                     ],

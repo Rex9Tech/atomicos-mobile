@@ -48,17 +48,6 @@ abstract class UploadTransport {
   Future<TaskRecord?> recordForId(String taskId);
 
   Future<void> trackTasks(String group);
-
-  /// Sets the notification content for a single upload task. Uploads show one
-  /// progress notification and one final notice, with human wording instead of
-  /// the raw file name or HTTP status.
-  void configureTaskNotifications(
-    UploadTask task, {
-    TaskNotification? running,
-    TaskNotification? complete,
-    TaskNotification? error,
-    bool progressBar = false,
-  });
 }
 
 class BackgroundUploaderTransport implements UploadTransport {
@@ -79,12 +68,8 @@ class BackgroundUploaderTransport implements UploadTransport {
 
   @override
   Future<void> configure() async {
-    // Do not force foreground upload notifications - uploads run silently in
-    // the background while the app surfaces processing state and the backend
-    // sends a push notification when the atom completes.
-    await FileDownloader().configure(
-      androidConfig: [(Config.runInForeground, Config.never)],
-    );
+    // Global FileDownloader config (such as Android foreground mode) is owned
+    // by MediaDownloadService. Do not override it here.
   }
 
   @override
@@ -117,23 +102,6 @@ class BackgroundUploaderTransport implements UploadTransport {
     // Flushes updates that were processed while the app was backgrounded.
     await FileDownloader().resumeFromBackground();
   }
-
-  @override
-  void configureTaskNotifications(
-    UploadTask task, {
-    TaskNotification? running,
-    TaskNotification? complete,
-    TaskNotification? error,
-    bool progressBar = false,
-  }) {
-    FileDownloader().configureNotificationForTask(
-      task,
-      running: running,
-      complete: complete,
-      error: error,
-      progressBar: progressBar,
-    );
-  }
 }
 
 /// Background upload queue for atom files, recordings, and attachments.
@@ -155,6 +123,11 @@ class MediaUploadService extends GetxService {
   @visibleForTesting
   Future<String?> Function(MediaUploadModel entry, String assetId)?
       debugFollowUpOverride;
+
+  /// Test seam: replaces the direct multipart fallback upload when the native
+  /// background uploader exhausts retries.
+  @visibleForTesting
+  Future<String?> Function(MediaUploadModel entry)? debugDirectUploadOverride;
 
   final RxMap<String, MediaUploadModel> entries =
       <String, MediaUploadModel>{}.obs;
@@ -494,7 +467,6 @@ class MediaUploadService extends GetxService {
 
   Future<bool> _enqueueTask(MediaUploadModel entry, String safeName) async {
     final task = _buildTask(entry, safeName);
-    _configureTaskNotifications(task, entry);
     try {
       return await _transport.enqueue(task);
     } catch (error) {
@@ -540,25 +512,11 @@ class MediaUploadService extends GetxService {
       },
       group: MediaUploadConstants.uploadTaskGroup,
       updates: Updates.statusAndProgress,
+      retries: 3,
       displayName: entry.displayName.isNotEmpty ? entry.displayName : entry.name,
       metaData: jsonEncode({
         MediaUploadConstants.metaTaskId: entry.taskId,
       }),
-    );
-  }
-
-  /// Upload progress and completion intentionally have no system notification -
-  /// the UI surfaces the processing state in-app and the backend sends a push
-  /// notification when AI processing completes. Only failures notify so the
-  /// user can tap retry.
-  void _configureTaskNotifications(UploadTask task, MediaUploadModel entry) {
-    _transport.configureTaskNotifications(
-      task,
-      error: TaskNotification(
-        AppConfig.appName,
-        AppLocales.media.uploadFailedRetry.tr,
-      ),
-      progressBar: false,
     );
   }
 
@@ -801,29 +759,121 @@ class MediaUploadService extends GetxService {
       }
     }
 
-    final isTerminal = statusCode == 400 ||
-        statusCode == 403 ||
-        statusCode == 404 ||
-        statusCode == 413 ||
-        statusCode == 422;
+    var effectiveStatus = statusCode;
+    var isTerminal = _isTerminalStatus(effectiveStatus);
+
+    final canDirectFallback =
+        !isTerminal &&
+        !entry.hasUploadedAsset &&
+        entry.localPath.isNotEmpty &&
+        await File(entry.localPath).exists();
+    if (canDirectFallback) {
+      final direct = await _tryDirectMultipartUpload(entry);
+      final assetId = direct.assetId ?? '';
+      if (assetId.isNotEmpty) {
+        debugPrint(
+          '♻️ [MediaUploadService] direct fallback succeeded for ${entry.taskId} ($assetId)',
+        );
+        _setEntry(
+          entry.copyWith(
+            assetId: assetId,
+            state: MediaUploadConstants.stateProcessing,
+            progress: 1,
+            clearErrorMessage: true,
+          ),
+        );
+        await _runFollowUp(entries[entry.taskId]!);
+        return;
+      }
+      if (direct.statusCode != null) {
+        effectiveStatus = direct.statusCode;
+        isTerminal = _isTerminalStatus(effectiveStatus) || effectiveStatus == 400;
+      }
+    }
 
     debugPrint(
       '⚠️ [MediaUploadService] upload ${entry.taskId} failed: $message '
-      '(status: ${statusCode ?? '-'}, terminal: $isTerminal)',
+      '(status: ${effectiveStatus ?? '-'}, terminal: $isTerminal)',
     );
     final failureMessage = staleSession
         ? AppLocales.media.uploadSessionRenewed.tr
-        : _friendlyUploadFailure(message, statusCode: statusCode);
+        : _friendlyUploadFailure(message, statusCode: effectiveStatus);
     _setEntry(
       entry.copyWith(
         state: MediaUploadConstants.stateFailed,
         errorMessage: failureMessage,
-        statusCode: statusCode,
+        statusCode: effectiveStatus,
         terminalFailure: isTerminal,
       ),
     );
-    _reportRecordingUploadFailure(entry, message, statusCode: statusCode);
+    _reportRecordingUploadFailure(entry, message, statusCode: effectiveStatus);
     _triggerRecordingReprocessFallback(entry);
+  }
+
+  bool _isTerminalStatus(int? statusCode) =>
+      statusCode == 403 ||
+      statusCode == 404 ||
+      statusCode == 413 ||
+      statusCode == 422;
+
+  Future<({String? assetId, int? statusCode})> _tryDirectMultipartUpload(
+    MediaUploadModel entry,
+  ) async {
+    try {
+      if (debugDirectUploadOverride != null) {
+        final assetId = await debugDirectUploadOverride!(entry);
+        if (assetId != null && assetId.isNotEmpty) {
+          return (assetId: assetId, statusCode: 200);
+        }
+        return (assetId: null, statusCode: null);
+      }
+
+      if (!Get.isRegistered<ApiService>()) {
+        return (assetId: null, statusCode: null);
+      }
+
+      final safeName = _safeFileName(entry.name);
+      final cleanTitle = AssetModel.cleanTitle(
+        title: entry.displayName,
+        name: entry.name,
+        type: entry.type,
+      );
+      final form = FormData({
+        AssetKeys.file: MultipartFile(
+          File(entry.localPath),
+          filename: safeName,
+        ),
+        if ((entry.type ?? '').isNotEmpty) AssetKeys.type: entry.type!,
+        if (entry.folder.isNotEmpty) AssetKeys.folder: entry.folder,
+        if (cleanTitle.isNotEmpty) AssetKeys.title: cleanTitle,
+        if (entry.durationSecs != null)
+          AssetKeys.durationSecs: entry.durationSecs!.toString(),
+      });
+
+      final response = await Get.find<ApiService>().postMultipart<dynamic>(
+        ServerRoutes.uploadAsset,
+        form,
+        showLoading: false,
+      );
+
+      if (!response.isOk) {
+        return (assetId: null, statusCode: response.statusCode);
+      }
+
+      var assetId = _extractAssetIdFromDecoded(response.body);
+      if (assetId.isEmpty) {
+        assetId = _extractAssetId(response.bodyString);
+      }
+      return (
+        assetId: assetId.isEmpty ? null : assetId,
+        statusCode: response.statusCode,
+      );
+    } catch (error) {
+      debugPrint(
+        '⚠️ [MediaUploadService] direct fallback failed for ${entry.taskId}: $error',
+      );
+      return (assetId: null, statusCode: null);
+    }
   }
 
   Future<void> _handleCanceled(MediaUploadModel entry) async {
@@ -1144,20 +1194,27 @@ class MediaUploadService extends GetxService {
   String _extractAssetId(String? responseBody) {
     if (responseBody == null || responseBody.isEmpty) return '';
     try {
-      final decoded = jsonDecode(responseBody);
-      if (decoded is! Map) return '';
-      final data = decoded['data'];
-      if (data is Map) {
-        final id = data['id'];
-        if (id != null && id.toString().isNotEmpty) return id.toString();
-        final asset = data['asset'];
-        if (asset is Map && asset['id'] != null) {
-          return asset['id'].toString();
-        }
-      }
-      return '';
+      return _extractAssetIdFromDecoded(jsonDecode(responseBody));
     } catch (_) {
       return '';
     }
+  }
+
+  String _extractAssetIdFromDecoded(dynamic decoded) {
+    if (decoded is! Map) return '';
+    final data = decoded['data'];
+    if (data is Map) {
+      final id = data['id'];
+      if (id != null && id.toString().isNotEmpty) return id.toString();
+      final asset = data['asset'];
+      if (asset is Map && asset['id'] != null) {
+        return asset['id'].toString();
+      }
+    }
+    final directId = decoded['id'];
+    if (directId != null && directId.toString().isNotEmpty) {
+      return directId.toString();
+    }
+    return '';
   }
 }

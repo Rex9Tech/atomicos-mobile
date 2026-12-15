@@ -56,8 +56,6 @@ void main() async {
   InitialBinding().dependencies();
 
   await Get.find<DeepLinkService>().init();
-  await Get.find<MediaDownloadNotificationService>().initialize();
-  await Get.find<MediaDownloadService>().initializeDownloader();
 
   // Best-effort boot steps. Each is time-boxed and guarded so a plugin that
   // stalls or fails can NEVER block the first frame - a wedged init here

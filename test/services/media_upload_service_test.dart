@@ -40,7 +40,6 @@ class _FakePathProvider extends Fake
 class _FakeUploadTransport implements UploadTransport {
   final List<UploadTask> enqueued = [];
   final Map<String, TaskRecord> records = {};
-  final List<TaskNotificationConfig> notificationConfigs = [];
 
   void Function(TaskStatusUpdate update)? statusCallback;
   void Function(TaskProgressUpdate update)? progressCallback;
@@ -65,25 +64,6 @@ class _FakeUploadTransport implements UploadTransport {
   Future<bool> enqueue(UploadTask task) async {
     enqueued.add(task);
     return true;
-  }
-
-  @override
-  void configureTaskNotifications(
-    UploadTask task, {
-    TaskNotification? running,
-    TaskNotification? complete,
-    TaskNotification? error,
-    bool progressBar = false,
-  }) {
-    notificationConfigs.add(
-      TaskNotificationConfig(
-        taskOrGroup: task,
-        running: running,
-        complete: complete,
-        error: error,
-        progressBar: progressBar,
-      ),
-    );
   }
 
   @override
@@ -247,16 +227,8 @@ void main() {
         '${AppConstants.bearerPrefix}tok_123',
       );
       expect(task.group, MediaUploadConstants.uploadTaskGroup);
+      expect(task.retries, 3);
       expect(task.displayName, 'Voice recording');
-
-      // Uploading and completion intentionally have no system notification -
-      // processing state is surfaced in-app and the backend sends a push
-      // notification on completion. Only failures notify so the user can retry.
-      final config = fakeTransport.notificationConfigs.single;
-      expect(config.running, isNull);
-      expect(config.complete, isNull);
-      expect(config.error?.body, AppLocales.media.uploadFailedRetry.tr);
-      expect(config.progressBar, isFalse);
     });
 
     test('progress and completion finalize a no-follow-up upload', () async {
@@ -446,6 +418,48 @@ void main() {
       // Reconnect must not infinitely retry permanent non-WAV 413/422 errors.
       await uploads.retryPendingOnReconnect();
       expect(fakeTransport.enqueued.length, 1);
+    });
+
+    test('recovers via direct multipart fallback when background upload fails transiently', () async {
+      final fakeRecording = FakeRecordingService();
+      Get.put<RecordingService>(fakeRecording);
+
+      final m4a = createSourceFile('meeting.m4a');
+      final entry = await uploads.enqueueUpload(
+        filePath: m4a.path,
+        filename: 'meeting.m4a',
+        folder: 'recordings',
+        durationSecs: 120,
+        followUpType: MediaUploadConstants.followUpAttachToAtom,
+        atomId: 'atom-99',
+        recordingId: 'rec-fallback',
+      );
+      final storedPath = entry.localPath;
+
+      uploads.debugDirectUploadOverride = (failedEntry) async {
+        expect(failedEntry.taskId, entry.taskId);
+        return 'ast_direct_1';
+      };
+      uploads.debugFollowUpOverride = (followEntry, assetId) async {
+        expect(assetId, 'ast_direct_1');
+        return 'atom-99';
+      };
+
+      final task = fakeTransport.enqueued.single;
+      fakeTransport.emitStatus(
+        task,
+        TaskStatus.failed,
+        responseStatusCode: 400,
+      );
+
+      await waitFor(() => uploads.entries[entry.taskId]!.isDone);
+      await waitFor(() => !File(storedPath).existsSync());
+
+      final done = uploads.entries[entry.taskId]!;
+      expect(done.isDone, isTrue);
+      expect(done.assetId, 'ast_direct_1');
+      expect(fakeRecording.uploadFailedCalls, isEmpty);
+      expect(File(storedPath).existsSync(), isFalse);
     });
   });
 }
