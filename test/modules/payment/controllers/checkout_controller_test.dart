@@ -159,7 +159,7 @@ void main() {
 
       expect(
         callback!(NavigationRequest(
-          url: 'https://api.atomicos.io/payment/mobile-return?status=success&session_id=cs_123',
+          url: 'https://atomicos.io/payment/mobile-return?status=success&session_id=cs_123',
           isMainFrame: true,
         )),
         equals(NavigationDecision.prevent),

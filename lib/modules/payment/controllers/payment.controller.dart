@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
@@ -360,27 +359,12 @@ class PaymentController extends GetxController
               provider == PaymentKeys.providerMyanmyanpay)
           ? PaymentKeys.providerStripe
           : provider;
-      final isMmpay = effectiveProvider == PaymentKeys.providerMyanmyanpay;
-
-      String? successUrl;
-      String? cancelUrl;
-      final apiBase = AppConfig.apiBaseUrl;
-      if (!isMmpay &&
-          (apiBase.startsWith('${NetworkSchemes.https}://') ||
-              apiBase.startsWith('${NetworkSchemes.http}://'))) {
-        final returnBase = '$apiBase/payment/mobile-return';
-        successUrl =
-            '$returnBase?status=success&session_id={CHECKOUT_SESSION_ID}';
-        cancelUrl = '$returnBase?status=cancel';
-      }
 
       final response = await _payment.createCheckout(
         CreateCheckoutRequest(
           productId: productId,
           couponCode: effectiveCode,
           provider: effectiveProvider,
-          successUrl: successUrl,
-          cancelUrl: cancelUrl,
         ),
       );
       if (response.success && response.data != null) {
