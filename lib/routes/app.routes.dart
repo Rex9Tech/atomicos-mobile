@@ -1,8 +1,9 @@
 // lib/routes/app_routes.dart
 
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/components/app_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -113,7 +114,7 @@ class AppRoutes {
       Get.offNamed(atomDetail, arguments: arguments);
       return;
     }
-    Get.toNamed(atomDetail, arguments: arguments);
+    Get.toNamed(atomDetail, arguments: arguments, preventDuplicates: false);
   }
 
   /// Navigates to the preserved continue route (e.g. from deep links) or falls back to Home,
@@ -245,6 +246,7 @@ class AppRoutes {
           if (moleculeName != null && moleculeName.isNotEmpty)
             'molecule_name': moleculeName,
         },
+        preventDuplicates: false,
       );
   static void toLiveActivity({
     String? title,
@@ -274,7 +276,11 @@ class AppRoutes {
       if (initialTab != null && initialTab.isNotEmpty) 'tab': initialTab,
       if (contactId != null && contactId.isNotEmpty) 'contact_id': contactId,
     };
-    Get.toNamed(agenda, arguments: args.isEmpty ? null : args);
+    Get.toNamed(
+      agenda,
+      arguments: args.isEmpty ? null : args,
+      preventDuplicates: false,
+    );
   }
 
   /// Admin-only category management (Settings → Categories).
@@ -299,27 +305,26 @@ class AppRoutes {
   /// Web-only routes keep the current page open and notify the user.
   static Future<void> handleDeepLink(String? rawLink) async {
     try {
-      if (isExternalNotificationLink(rawLink)) {
-        final context = Get.context;
-        if (context == null) return;
-
-        final shouldOpen = await AppDialog.confirm(
-          context: context,
-          title: AppLocales.notification.externalTitle.tr,
-          message: AppLocales.notification.externalMessage.tr,
-          confirmLabel: AppLocales.notification.externalConfirm.tr,
-        );
-        if (shouldOpen) {
-          await launchUrl(
-            Uri.parse(rawLink!.trim()),
-            mode: LaunchMode.externalApplication,
-          );
-        }
-        return;
-      }
-
       final target = resolveNotificationRoute(rawLink);
       if (target == null) {
+        if (isExternalNotificationLink(rawLink)) {
+          final context = Get.context;
+          if (context == null) return;
+
+          final shouldOpen = await AppDialog.confirm(
+            context: context,
+            title: AppLocales.notification.externalTitle.tr,
+            message: AppLocales.notification.externalMessage.tr,
+            confirmLabel: AppLocales.notification.externalConfirm.tr,
+          );
+          if (shouldOpen) {
+            await launchUrl(
+              Uri.parse(_cleanLinkInput(rawLink) ?? rawLink!.trim()),
+              mode: LaunchMode.externalApplication,
+            );
+          }
+          return;
+        }
         if (rawLink?.trim().isNotEmpty == true) {
           await showWebOnlyNotificationNotice();
         }
@@ -430,30 +435,71 @@ class AppRoutes {
     }
   }
 
+  static String? _cleanLinkInput(String? rawLink) {
+    var value = rawLink?.trim();
+    if (value == null || value.isEmpty) return null;
+    value = value.replaceFirst(RegExp(r'[.,;)]+$'), '').trim();
+    if (value.startsWith('<') && value.endsWith('>') && value.length > 2) {
+      value = value.substring(1, value.length - 1).trim();
+    }
+    value = value.replaceFirst(RegExp(r'[.,;)]+$'), '').trim();
+    return value.isEmpty ? null : value;
+  }
+
+  static bool _isOwnWebOrigin(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != NetworkSchemes.http && scheme != NetworkSchemes.https) {
+      return false;
+    }
+    final domain = AppConfig.websiteDomain.trim().toLowerCase();
+    final host = uri.host.trim().toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+    if (host.isEmpty) return false;
+    if (domain.isNotEmpty && (host == domain || host == 'app.$domain')) {
+      return true;
+    }
+    return false;
+  }
+
+  static String? _extractEntityId(String rawPath, List<String> prefixes) {
+    final lower = rawPath.toLowerCase();
+    for (final prefix in prefixes) {
+      if (lower.startsWith(prefix)) {
+        final rest = rawPath.substring(prefix.length).split('/').first.trim();
+        if (rest.isNotEmpty) return rest;
+      }
+    }
+    return null;
+  }
+
   /// Converts Core's platform-neutral link or custom scheme URI (e.g. rexone://ai)
   /// into a registered Mobile route.
   static String? resolveNotificationRoute(String? rawLink) {
-    final value = rawLink?.trim();
-    if (value == null || value.isEmpty) return null;
+    final value = _cleanLinkInput(rawLink);
+    if (value == null) return null;
 
     final uri = Uri.tryParse(value);
     if (uri == null) return null;
 
     String rawPath;
     String? query;
+    var isAppCustomScheme = false;
 
     if (uri.hasScheme) {
       final scheme = uri.scheme.toLowerCase();
-      if (!isAppScheme(scheme)) {
+      if (isAppScheme(scheme)) {
+        isAppCustomScheme = true;
+        final host = uri.host.isNotEmpty ? '/${uri.host}' : '';
+        rawPath = '$host${uri.path}';
+      } else if (_isOwnWebOrigin(uri)) {
+        rawPath = uri.path.isEmpty ? '/' : uri.path;
+      } else {
         return null;
       }
-      final host = uri.host.isNotEmpty ? '/${uri.host}' : '';
-      rawPath = '$host${uri.path}';
       if (uri.hasQuery) {
         query = uri.query;
       }
     } else {
-      rawPath = uri.path;
+      rawPath = uri.path.startsWith('/') ? uri.path : '/${uri.path}';
       if (uri.hasQuery) {
         query = uri.query;
       }
@@ -479,25 +525,31 @@ class AppRoutes {
     if (path == settings) return settings;
     if (path == mediaPlaylist) return mediaPlaylist;
     if (path == liveActivity || path == '/recordings/start') return liveActivity;
-    if (path.startsWith('/atoms/')) {
-      final id = rawPath.substring('/atoms/'.length).split('/').first;
-      if (id.isNotEmpty) return '$atomDetail?atom_id=$id';
-    }
-    if (path.startsWith('/spaces/')) {
-      final id = rawPath.substring('/spaces/'.length).split('/').first;
-      if (id.isNotEmpty) return '$molecule?molecule_id=$id';
-    }
-    if (path.startsWith('/molecules/')) {
-      final id = rawPath.substring('/molecules/'.length).split('/').first;
-      if (id.isNotEmpty) return '$molecule?molecule_id=$id';
-    }
-    if (path.startsWith('/contacts/')) {
-      final id = rawPath.substring('/contacts/'.length).split('/').first;
-      if (id.isNotEmpty) return '$agenda?tab=people&contact_id=$id';
-    }
 
-    // Non-existent route from custom scheme defaults directly to home
-    if (uri.hasScheme && isAppScheme(uri.scheme)) {
+    final atomId = _extractEntityId(rawPath, const ['/atoms/', '/atom/']);
+    if (atomId != null) return '$atomDetail?atom_id=$atomId';
+
+    final spaceId = _extractEntityId(
+      rawPath,
+      const [
+        '/spaces/',
+        '/space/',
+        '/molecules/',
+        '/molecule/',
+        '/neurons/',
+        '/neuron/',
+      ],
+    );
+    if (spaceId != null) return '$molecule?molecule_id=$spaceId';
+
+    final contactId = _extractEntityId(
+      rawPath,
+      const ['/contacts/', '/contact/'],
+    );
+    if (contactId != null) return '$agenda?tab=people&contact_id=$contactId';
+
+    // Non-existent route from custom scheme defaults directly to home.
+    if (isAppCustomScheme) {
       return home;
     }
 
@@ -508,8 +560,8 @@ class AppRoutes {
     return scheme
         .trim()
         .toLowerCase()
-        .replaceAll('_', '-')
-        .replaceFirst(RegExp(r'-(?:uat|dev|staging|prod)$'), '');
+        .replaceFirst(RegExp(r'[-_](?:uat|dev|staging|prod)$'), '')
+        .replaceAll(RegExp(r'[-_]'), '');
   }
 
   /// True when [scheme] belongs to this app (configured flavor scheme, its
@@ -527,8 +579,10 @@ class AppRoutes {
   /// and cards: routes relative paths and app schemes in-app, and opens only
   /// safe web/contact schemes externally.
   static Future<void> handleMarkdownLink(String? rawHref) async {
-    final href = rawHref?.trim() ?? '';
-    if (href.isEmpty) return;
+    final href = _cleanLinkInput(rawHref);
+    if (href == null) return;
+
+    FocusManager.instance.primaryFocus?.unfocus();
 
     if (resolveNotificationRoute(href) != null) {
       await handleDeepLink(href);
@@ -621,24 +675,11 @@ class AppRoutes {
     GetPage(
       name: atomDetail,
       page: () => const AtomDetailsPage(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AtomDetailsController>(() => AtomDetailsController());
-      }),
       middlewares: [GuardRoutes()],
     ),
     GetPage(
       name: molecule,
       page: () => const MoleculePage(),
-      binding: BindingsBuilder(() {
-        final args = Get.arguments;
-        final map = args is Map ? args : const <String, dynamic>{};
-        Get.put(
-          MoleculeController(
-            moleculeId: map['molecule_id']?.toString() ?? '',
-            moleculeName: map['molecule_name']?.toString() ?? '',
-          ),
-        );
-      }),
       middlewares: [GuardRoutes()],
     ),
     GetPage(
@@ -737,9 +778,6 @@ class AppRoutes {
     GetPage(
       name: agenda,
       page: () => const AgendaPage(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AgendaController>(() => AgendaController());
-      }),
       middlewares: [GuardRoutes()],
     ),
     GetPage(

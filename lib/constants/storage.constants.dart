@@ -38,6 +38,8 @@ class StorageKeys {
   static const calendarConnected = 'calendar_connected';
   static const calendarSelectedIds = 'calendar_selected_ids';
   static const calendarOwnerUserId = 'calendar_owner_user_id';
+  static const calendarAllMode = 'calendar_all_mode';
+  static const calendarExplicitlyDisconnected = 'calendar_explicitly_disconnected';
 
   // Meeting reminders & onboarding
   static const welcomeIntroSeen = 'welcome_intro_seen';

@@ -1,4 +1,5 @@
 // lib/services/meeting_reminder.service.dart
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -8,6 +9,8 @@ import 'package:get/get.dart';
 
 import 'package:atomicos_mobile/locales/app_locales.dart';
 import 'package:atomicos_mobile/locales/app_translations.dart';
+import 'package:atomicos_mobile/modules/agenda/controllers/agenda.controller.dart';
+import 'package:atomicos_mobile/modules/home/controllers/home.controller.dart';
 
 import 'device_calendar.service.dart';
 import 'push_notification.service.dart';
@@ -82,6 +85,16 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
     }
     _lastNativeRefresh = now;
     await refresh();
+    if (Get.isRegistered<HomeController>()) {
+      unawaited(Get.find<HomeController>().refreshUpcomingMeetings());
+    }
+    final agenda = AgendaController.active ??
+        (Get.isRegistered<AgendaController>()
+            ? Get.find<AgendaController>()
+            : null);
+    if (agenda != null && !agenda.isClosed) {
+      unawaited(agenda.refreshUpcomingMeetings());
+    }
     return null;
   }
 
@@ -140,7 +153,10 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
       );
 
       final now = DateTime.now();
-      final meetings = await _deviceCalendar.upcomingEvents(horizon: horizon);
+      final meetings = await _deviceCalendar.upcomingEvents(
+        horizon: horizon,
+        includeAllDay: false,
+      );
       final triggered = _prunedTriggeredOfflineReminders(now);
 
       // Events AtomicOS created itself (atom meeting dates, next meetings)

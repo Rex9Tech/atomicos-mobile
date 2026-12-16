@@ -32,6 +32,7 @@ class AtomCreateController extends GetxController {
   final RxString noteText = ''.obs;
   final RxBool isGeneratingSummary = false.obs;
   final RxBool isExtractingTasks = false.obs;
+  final RxBool hasExtractedTasks = false.obs;
   final RxnString noteSummary = RxnString();
   final RxList<String> noteTaskItems = <String>[].obs;
   final urlController = TextEditingController();
@@ -42,7 +43,10 @@ class AtomCreateController extends GetxController {
   void onInit() {
     super.onInit();
     urlController.addListener(() => urlText.value = urlController.text);
-    noteController.addListener(() => noteText.value = noteController.text);
+    noteController.addListener(() {
+      noteText.value = noteController.text;
+      hasExtractedTasks.value = false;
+    });
     // Category picker data - silent best-effort refresh.
     _categories.refresh();
     final args = Get.arguments;
@@ -329,6 +333,7 @@ class AtomCreateController extends GetxController {
       final result = await _ai.generateTasks(note);
       if (result.success) {
         noteTaskItems.clear();
+        hasExtractedTasks.value = true;
         final tasks = result.data?['tasks'];
         if (tasks is List) {
           for (final t in tasks) {
@@ -337,9 +342,6 @@ class AtomCreateController extends GetxController {
                 : t.toString().trim();
             if (title.isNotEmpty) noteTaskItems.add(title);
           }
-        }
-        if (noteTaskItems.isEmpty) {
-          AppSnackbar.error(AppLocales.create.noTasks.tr);
         }
       } else {
         AppSnackbar.error(result.error ?? result.message);

@@ -596,7 +596,7 @@ _Version resolution_: Core maps `app_version` to a matching `Client::Version` re
 - **Product Pricing Type Immutability & Bidirectional Stripe Sync**:
   - **Permanent Pricing Mode Lock**: Once created, a Product's pricing type (Free vs Premium) cannot be transitioned in either direction (`Payment::Product` enforces bidirectional immutability on update; Web Admin product form permanently disables the radio selector in edit mode).
   - **100% Discount Coupons**: Premium products support 100% discount coupons for zero-cost checkout without altering product classification or detaching payment provider handling.
-  - **Discarded Scope Integrity**: Discarded products remain treated as "not found" via `default_scope -> { kept }`. No access is granted for discarded products, and they are omitted from client catalogs except in administrative recycle bins.
+  - **Discarded Scope Integrity**: Discarded products remain treated as "not found" in client catalogs via `default_scope -> { kept }`. No access is granted for discarded products, and they are omitted from client catalogs except in administrative recycle bins (where `/v1/admin/payment/products/:id` remains inspectable for restoration).
   - **Hardened Webhook Ingestion**: Webhooks update product name, description, and active status directly even when `default_price` is omitted. Sync guards prevent non-default prices from overwriting primary product definitions, ignore unsupported currencies, reject remote conversions between free and premium, and restore discarded records (`undiscard`) when reactivated in Stripe.
 - **Discount Audit Breakdown**:
   - `Payment::Purchase` and `Payment::Subscription` associate `has_one :user_coupon` and `has_one :coupon`.
@@ -613,9 +613,9 @@ _Version resolution_: Core maps `app_version` to a matching `Client::Version` re
   - Coupons accept specific recipient emails via `target_user_emails: []`.
   - Core resolves emails to user UUIDs and stores them in PostgreSQL `target_user_ids: uuid[]`, rejecting unresolvable emails with a descriptive 422 error.
 - **Recycle Bin & Lifecycle Operations**:
-  - Soft delete (`discard`) moves coupons to the recycle bin while preserving Stripe sync IDs for potential restoration.
+  - Soft delete (`discard`) moves products and coupons to the recycle bin while preserving Stripe sync IDs for potential restoration.
   - Hard delete (`destroy`) permanently purges the coupon and its dependent redemption records from the database and Stripe.
-  - Discarded coupons remain inspectable via `/v1/admin/payment/coupons/:id` and `/v1/admin/payment/coupons/:id/redemptions`.
+  - Discarded products and coupons remain inspectable and restorable via `/v1/admin/payment/products/:id`, `/v1/admin/payment/coupons/:id`, and `/v1/admin/payment/coupons/:id/redemptions`.
 
 ### 8. Universal Payment & Omnichannel In-App Purchase Protocol
 

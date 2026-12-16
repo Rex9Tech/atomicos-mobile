@@ -12,8 +12,56 @@ import '../../home/pages/widgets/atom_card.dart';
 
 /// One molecule: every atom organised into it, plus an entry that hands the
 /// whole molecule (all of its atoms) to the AI.
-class MoleculePage extends GetView<MoleculeController> {
-  const MoleculePage({super.key});
+class MoleculePage extends StatefulWidget {
+  const MoleculePage({super.key, this.controller});
+
+  final MoleculeController? controller;
+
+  @override
+  State<MoleculePage> createState() => _MoleculePageState();
+}
+
+class _MoleculePageState extends State<MoleculePage> {
+  late final MoleculeController controller;
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    final args = Get.arguments;
+    final map = args is Map ? args : const <String, dynamic>{};
+    final argMoleculeId = map['molecule_id']?.toString().trim() ?? '';
+    final argMoleculeName = map['molecule_name']?.toString().trim() ?? '';
+
+    if (widget.controller != null) {
+      controller = widget.controller!;
+      _ownsController = false;
+    } else if (argMoleculeId.isEmpty && Get.isRegistered<MoleculeController>()) {
+      controller = Get.find<MoleculeController>();
+      _ownsController = false;
+    } else {
+      final resolvedName = argMoleculeName.isNotEmpty
+          ? argMoleculeName
+          : (Get.isRegistered<CategoryService>()
+                ? Get.find<CategoryService>().byId(argMoleculeId)?.name ?? ''
+                : '');
+      _ownsController = true;
+      controller = MoleculeController(
+        moleculeId: argMoleculeId,
+        moleculeName: resolvedName,
+      )
+        ..onInit()
+        ..onReady();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsController) {
+      controller.onClose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

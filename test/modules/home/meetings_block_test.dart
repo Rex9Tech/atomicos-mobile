@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/locales/app_locales.dart';
 import 'package:atomicos_mobile/locales/app_translations.dart';
 import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
 import 'package:atomicos_mobile/modules/home/widgets/meetings_block.dart';
@@ -219,5 +220,81 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Prep'), findsOneWidget);
+  });
+
+  testWidgets('all-day events display All day without missed-meeting warning and yield Next Up to today timed meetings', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final tomorrowStart = todayStart.add(const Duration(days: 1));
+
+    // Only an all-day event today -> shows "All day" and NO missed-meeting prompt.
+    await tester.pumpWidget(
+      _wrap(
+        MeetingsBlock(
+          calendarConnected: true,
+          upcoming: [
+            {
+              'id': 'allday-1',
+              'title': 'Company Offsite',
+              'start': todayStart.toIso8601String(),
+              'end': tomorrowStart.toIso8601String(),
+              'all_day': true,
+            },
+          ],
+          previous: const [],
+          onSeeAll: () {},
+          onConnect: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Company Offsite'), findsOneWidget);
+    expect(find.text('All day'), findsOneWidget);
+    expect(find.text(AppLocales.home.missedStartTitle.tr), findsNothing);
+    expect(find.text('00:00 - 00:00'), findsNothing);
+
+    // When a timed meeting exists later today alongside the all-day event,
+    // the timed meeting takes Next Up and the all-day event appears in compact rows with "All day".
+    final timedStart = DateTime(now.year, now.month, now.day, 23, 30);
+    if (timedStart.isAfter(now)) {
+      await tester.pumpWidget(
+        _wrap(
+          MeetingsBlock(
+            calendarConnected: true,
+            upcoming: [
+              {
+                'id': 'allday-1',
+                'title': 'Company Offsite',
+                'start': todayStart.toIso8601String(),
+                'end': tomorrowStart.toIso8601String(),
+                'all_day': true,
+              },
+              {
+                'id': 'timed-1',
+                'title': 'Late Night Sync',
+                'start': timedStart.toIso8601String(),
+                'end': timedStart.add(const Duration(minutes: 25)).toIso8601String(),
+                'all_day': false,
+              },
+            ],
+            previous: const [],
+            onSeeAll: () {},
+            onConnect: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Late Night Sync'), findsOneWidget);
+      expect(find.text('Company Offsite'), findsOneWidget);
+      expect(find.text('All day'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Late Night Sync')).dy,
+        lessThan(tester.getTopLeft(find.text('Company Offsite')).dy),
+      );
+    }
   });
 }

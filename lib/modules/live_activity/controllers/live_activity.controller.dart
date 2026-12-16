@@ -88,6 +88,8 @@ class LiveActivityController extends GetxController {
 
   RxBool get isReconnectingCaptions => _speech.isReconnectingCaptions;
 
+  double get liveVoiceLevel => _speech.voiceLevel.value;
+
   void dismissRecordingTip() => recordingTipDismissed.value = true;
 
   Timer? _ticker;

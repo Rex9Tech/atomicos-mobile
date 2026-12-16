@@ -436,10 +436,42 @@ class DeviceCalendarService extends GetxService {
     return _storage.getCalendarOwnerUserId() == activeId;
   }
 
-  /// True only when both the active AtomicOS user opted in on this device AND
-  /// OS calendar permission is granted.
-  Future<bool> isConnected() async =>
-      isAccountConnected && await hasPermissions();
+  /// True when the active AtomicOS user is syncing across all device calendars.
+  bool get isAllCalendarsMode =>
+      isAccountConnected && _storage.getCalendarAllMode();
+
+  /// True only when both the active AtomicOS user is connected on this device
+  /// AND OS calendar permission is granted. If OS permission was already granted
+  /// and no account owns the connection yet (nor was explicitly disconnected),
+  /// automatically adopts the permission so device calendar events sync right away.
+  Future<bool> isConnected() async {
+    if (!_supported) return false;
+    if (!await hasPermissions()) return false;
+    if (!isAccountConnected) {
+      await _ensureAccountAdoptedIfPermitted();
+    }
+    return isAccountConnected;
+  }
+
+  Future<void> _ensureAccountAdoptedIfPermitted() async {
+    if (_storage.getCalendarExplicitlyDisconnected()) return;
+    final storedOwner = _storage.getCalendarOwnerUserId();
+    final activeId = _activeUserId();
+    if (storedOwner != null && activeId != null && storedOwner != activeId) {
+      return;
+    }
+
+    final calendars = await allCalendars();
+    final syncable = _syncableCalendars(calendars);
+    if (syncable.isEmpty) return;
+
+    final ids = syncable.map((c) => c.id).toList(growable: false);
+    await setSelectedCalendarIds(ids, allCalendarsMode: true);
+    final preferred = _pickPreferredWritable(syncable);
+    if (preferred != null) {
+      await setTargetCalendar(preferred);
+    }
+  }
 
   /// Selected calendar IDs allowed for the current AtomicOS account.
   List<String> get selectedCalendarIds =>
@@ -447,7 +479,10 @@ class DeviceCalendarService extends GetxService {
 
   /// Persists the selected calendar IDs for the current AtomicOS account and
   /// ensures the account connection flag is marked active.
-  Future<void> setSelectedCalendarIds(List<String> ids) async {
+  Future<void> setSelectedCalendarIds(
+    List<String> ids, {
+    bool? allCalendarsMode,
+  }) async {
     final clean = ids
         .map((id) => id.trim())
         .where((id) => id.isNotEmpty)
@@ -456,6 +491,10 @@ class DeviceCalendarService extends GetxService {
     _storage.setCalendarSelectedIds(clean);
     _storage.setCalendarOwnerUserId(_activeUserId());
     _storage.setCalendarConnected(clean.isNotEmpty);
+    _storage.setCalendarAllMode(clean.isNotEmpty && (allCalendarsMode ?? false));
+    if (clean.isNotEmpty) {
+      _storage.setCalendarExplicitlyDisconnected(false);
+    }
 
     if (clean.isEmpty) {
       await stopWatching();
@@ -471,32 +510,52 @@ class DeviceCalendarService extends GetxService {
         await setTargetCalendar(preferred);
       }
     }
+    await startWatching();
   }
 
-  /// Requests OS calendar permission and connects calendars matching the
-  /// signed-in user's email; otherwise returns [CalendarConnectOutcome.needsCalendarPicker]
-  /// so a user on a shared device never inherits another account's calendar.
+  List<DeviceCalendar> _syncableCalendars(List<DeviceCalendar> calendars) {
+    final nonFeed = calendars.where((c) {
+      final account = c.accountName.trim().toLowerCase();
+      return !account.contains('#holiday@group.v.calendar.google.com') &&
+          !account.contains('#contacts@group.v.calendar.google.com');
+    }).toList(growable: false);
+    return nonFeed.isNotEmpty ? nonFeed : calendars;
+  }
+
+  DeviceCalendar? _pickPreferredWritable(List<DeviceCalendar> calendars) {
+    final writable = calendars.where((c) => !c.isReadOnly).toList(growable: false);
+    if (writable.isEmpty) return null;
+    final email = _activeUserEmail();
+    if (email != null && email.isNotEmpty) {
+      final emailMatch = writable
+          .where(
+            (c) =>
+                c.accountName.trim().toLowerCase() == email ||
+                c.name.trim().toLowerCase() == email,
+          )
+          .firstOrNull;
+      if (emailMatch != null) return emailMatch;
+    }
+    return writable.first;
+  }
+
+  /// Requests OS calendar permission and connects all syncable calendars on
+  /// this device by default so events added in any personal, iCloud, or Google
+  /// calendar appear in AtomicOS automatically.
   Future<CalendarConnectOutcome> connectForCurrentUser() async {
     if (!_supported) return CalendarConnectOutcome.unsupported;
 
     final granted = await ensurePermissions();
     if (!granted) return CalendarConnectOutcome.permissionDenied;
 
-    final calendars = await allCalendars();
-    final email = _activeUserEmail();
-    final matched = (email != null && email.isNotEmpty)
-        ? calendars
-              .where(
-                (c) =>
-                    c.accountName.trim().toLowerCase() == email ||
-                    c.name.trim().toLowerCase() == email,
-              )
-              .toList(growable: false)
-        : const <DeviceCalendar>[];
-
-    if (matched.isNotEmpty) {
-      await setSelectedCalendarIds(matched.map((c) => c.id).toList());
-      final writable = matched.where((c) => !c.isReadOnly).firstOrNull;
+    final syncable = _syncableCalendars(await allCalendars());
+    if (syncable.isNotEmpty) {
+      _storage.setCalendarExplicitlyDisconnected(false);
+      await setSelectedCalendarIds(
+        syncable.map((c) => c.id).toList(growable: false),
+        allCalendarsMode: true,
+      );
+      final writable = _pickPreferredWritable(syncable);
       if (writable != null) {
         await setTargetCalendar(writable);
       }
@@ -505,6 +564,7 @@ class DeviceCalendarService extends GetxService {
 
     _storage.setCalendarOwnerUserId(_activeUserId());
     _storage.setCalendarConnected(false);
+    _storage.setCalendarAllMode(false);
     _storage.setCalendarSelectedIds(const []);
     return CalendarConnectOutcome.needsCalendarPicker;
   }
@@ -515,23 +575,28 @@ class DeviceCalendarService extends GetxService {
     await stopWatching();
     await cancelBackgroundSync();
     _storage.clearCalendarConnection();
+    _storage.setCalendarExplicitlyDisconnected(true);
   }
 
-  /// Upcoming meetings from the device calendar (scoped to the active account's
-  /// selected calendars), between now and [horizon].
+  /// Upcoming events from the device calendar between [windowStart] (defaults
+  /// to 15 minutes ago so ongoing meetings stay visible) and `now + horizon`.
   Future<List<CalendarMeeting>> upcomingEvents({
     Duration horizon = const Duration(hours: 48),
+    DateTime? windowStart,
+    bool includeAllDay = true,
   }) async {
     if (!_supported) return const [];
     if (!await isConnected()) return const [];
+    final allMode = isAllCalendarsMode;
     final allowedIds = selectedCalendarIds.toSet();
-    if (allowedIds.isEmpty) return const [];
+    if (!allMode && allowedIds.isEmpty) return const [];
 
     try {
       final now = DateTime.now();
+      final start = windowStart ?? now.subtract(const Duration(minutes: 15));
       final raw = await deviceCalendarChannel
               .invokeMethod<List<dynamic>>('listUpcomingEvents', {
-        'startMillis': now.millisecondsSinceEpoch,
+        'startMillis': start.millisecondsSinceEpoch,
         'endMillis': now.add(horizon).millisecondsSinceEpoch,
       }) ??
           const [];
@@ -541,8 +606,9 @@ class DeviceCalendarService extends GetxService {
           .where(
             (meeting) =>
                 meeting.eventId.isNotEmpty &&
-                meeting.isTimed &&
-                allowedIds.contains(meeting.calendarId),
+                meeting.title.trim().isNotEmpty &&
+                (includeAllDay || meeting.isTimed) &&
+                (allMode || allowedIds.contains(meeting.calendarId)),
           )
           .toList();
     } catch (error) {
@@ -563,7 +629,10 @@ class DeviceCalendarService extends GetxService {
     if (cleanId.isNotEmpty && isAccountConnected) {
       final current = selectedCalendarIds;
       if (!current.contains(cleanId)) {
-        await setSelectedCalendarIds([...current, cleanId]);
+        await setSelectedCalendarIds(
+          [...current, cleanId],
+          allCalendarsMode: isAllCalendarsMode,
+        );
       }
     }
   }
@@ -804,6 +873,7 @@ class DeviceCalendarService extends GetxService {
 
     var overall = CalendarSyncResult.synced;
     final now = DateTime.now();
+    final seenKeys = <String>{};
 
     for (var i = 0; i < reminders.length; i++) {
       final item = reminders[i];
@@ -811,6 +881,8 @@ class DeviceCalendarService extends GetxService {
           item[ApiKeys.id]?.toString().trim().isNotEmpty == true
           ? item[ApiKeys.id].toString().trim()
           : 'rem_${i + 1}';
+      final key = reminderKey(atomId, reminderId);
+      seenKeys.add(key);
       final status =
           item[AtomKeys.status]?.toString().toLowerCase() ??
           AtomReminderStatuses.confirmed;
@@ -818,35 +890,50 @@ class DeviceCalendarService extends GetxService {
       final kind =
           item[AtomKeys.kind]?.toString().toLowerCase() ??
           AtomReminderKinds.task;
-      final dueIso = item[AtomKeys.dueAt]?.toString() ?? '';
+      final dueRaw = item[AtomKeys.dueAt]?.toString().trim() ?? '';
+      final remindRaw = item[AtomKeys.remindAt]?.toString().trim() ?? '';
+      final dueIso = dueRaw.isNotEmpty ? dueRaw : remindRaw;
       final start = DateTime.tryParse(dueIso)?.toLocal();
       final existing = reminderLinkFor(atomId, reminderId);
 
-      final isActiveMeeting =
-          status == AtomReminderStatuses.confirmed &&
-          !completed &&
-          kind == AtomReminderKinds.meeting;
-      if (!isActiveMeeting || start == null) {
+      final isActiveConfirmed =
+          status == AtomReminderStatuses.confirmed && !completed;
+      if (!isActiveConfirmed || start == null) {
         if (existing != null) {
-          await _deleteLinkedEvent(reminderKey(atomId, reminderId));
+          await _deleteLinkedEvent(key);
         }
         continue;
       }
 
-      if (!start.isAfter(now) && existing == null) continue;
+      if (start.isBefore(now.subtract(const Duration(minutes: 15))) &&
+          existing == null) {
+        continue;
+      }
 
       final cleanTitle = item[AtomKeys.title]?.toString().trim() ?? '';
       final eventTitle = cleanTitle.isNotEmpty ? cleanTitle : atomTitle;
+      final eventDuration = kind == AtomReminderKinds.meeting
+          ? const Duration(hours: 1)
+          : const Duration(minutes: 30);
       final result = await syncReminderEvent(
         atomId: atomId,
         reminderId: reminderId,
         title: eventTitle,
         start: start,
+        duration: eventDuration,
         description: description,
       );
       if (result != CalendarSyncResult.synced) {
         overall = result;
       }
+    }
+
+    final prefix = 'reminder:$atomId:';
+    final orphanedKeys = _storage.getCalendarEventLinks().keys
+        .where((k) => k.startsWith(prefix) && !seenKeys.contains(k))
+        .toList(growable: false);
+    for (final staleKey in orphanedKeys) {
+      await _deleteLinkedEvent(staleKey);
     }
 
     return overall;

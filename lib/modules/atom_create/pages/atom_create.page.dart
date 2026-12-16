@@ -856,7 +856,77 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           onTap: () => controller.selectNoteStage('draft'),
         );
       }
+      final needsSummary = (controller.noteSummary.value ?? '').trim().isEmpty;
       if (tasks.isEmpty) {
+        if (controller.hasExtractedTasks.value) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppNeumoSurface(
+                soft: true,
+                radius: Design.spacing.radiusLarge,
+                padding: EdgeInsets.all(Design.spacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: context.colors.neumoTinted,
+                          ),
+                          child: Icon(
+                            Design.icons.checkCircle,
+                            size: 18,
+                            color: context.colors.textSecondary,
+                          ),
+                        ),
+                        SizedBox(width: Design.spacing.sm),
+                        Expanded(
+                          child: Text(
+                            AppLocales.create.noTasksTitle.tr,
+                            style: context.typo.labelLarge.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: Design.spacing.xs),
+                    Text(
+                      AppLocales.create.noTasksSub.tr,
+                      style: context.typo.bodySmall.copyWith(
+                        color: context.colors.textSecondary,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: Design.spacing.md),
+              Wrap(
+                spacing: Design.spacing.sm,
+                runSpacing: Design.spacing.sm,
+                children: [
+                  _NoteActionChip(
+                    icon: Design.icons.refresh,
+                    label: AppLocales.create.rescanTasks.tr,
+                    onTap: controller.extractNoteTasks,
+                  ),
+                  if (needsSummary)
+                    _NoteActionChip(
+                      icon: Design.icons.sparkles,
+                      label: AppLocales.create.generateSummary.tr,
+                      onTap: () => controller.selectNoteStage('summary'),
+                    ),
+                ],
+              ),
+            ],
+          );
+        }
         return _ImportActionTile(
           icon: Design.icons.task,
           title: AppLocales.create.extractTasks.tr,
@@ -864,7 +934,6 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           onTap: controller.extractNoteTasks,
         );
       }
-      final needsSummary = (controller.noteSummary.value ?? '').trim().isEmpty;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

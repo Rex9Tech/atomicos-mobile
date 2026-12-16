@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -485,7 +483,16 @@ class _LiveActivityPageState extends State<LiveActivityPage> {
               ),
             ),
             SizedBox(width: Design.spacing.md),
-            Expanded(child: _WaveformBar(active: controller.isRecording.value)),
+            Expanded(
+              child: AppVoiceWaveform(
+                active: controller.isRecording.value,
+                level: controller.isTranscriptLive.value
+                    ? controller.liveVoiceLevel
+                    : null,
+                barCount: 16,
+                height: 26,
+              ),
+            ),
             SizedBox(width: Design.spacing.md),
             _GlassRoundButton(
               icon: controller.isRecording.value
@@ -854,45 +861,44 @@ class _EndPillState extends State<_EndPill> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return GestureDetector(
-      onTap: widget.loading
-          ? null
-          : () {
-              HapticFeedback.mediumImpact();
-              widget.onTap();
-            },
-      onTapDown: widget.loading ? null : (_) => setState(() => _pressed = true),
-      onTapUp: widget.loading ? null : (_) => setState(() => _pressed = false),
-      onTapCancel: widget.loading ? null : () => setState(() => _pressed = false),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: Design.timers.short,
-        curve: Curves.easeOutCubic,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: EdgeInsets.symmetric(
-            horizontal: Design.spacing.md,
-            vertical: Design.spacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: colors.error,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          alignment: Alignment.center,
-          child: widget.loading
-              ? AppLoading(
-                  size: LoadingSize.small,
-                  color: colors.onError,
-                  strokeWidth: 2,
-                )
-              : Text(
-                  AppLocales.recording.end.tr,
-                  style: context.typo.labelMedium.copyWith(
+    return Semantics(
+      button: true,
+      label: AppLocales.recording.end.tr,
+      child: GestureDetector(
+        onTap: widget.loading
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                widget.onTap();
+              },
+        onTapDown: widget.loading ? null : (_) => setState(() => _pressed = true),
+        onTapUp: widget.loading ? null : (_) => setState(() => _pressed = false),
+        onTapCancel: widget.loading ? null : () => setState(() => _pressed = false),
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedScale(
+          scale: _pressed ? 0.94 : 1.0,
+          duration: Design.timers.short,
+          curve: Curves.easeOutCubic,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: colors.error,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: widget.loading
+                ? AppLoading(
+                    size: LoadingSize.small,
                     color: colors.onError,
-                    fontWeight: FontWeight.w700,
+                    strokeWidth: 2,
+                  )
+                : Icon(
+                    Design.icons.stop,
+                    size: 20,
+                    color: colors.onError,
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -972,97 +978,6 @@ class _PulsingRecordDotState extends State<_PulsingRecordDot>
           ),
         );
       },
-    );
-  }
-}
-
-class _WaveformBar extends StatefulWidget {
-  const _WaveformBar({this.active = false});
-
-  final bool active;
-
-  @override
-  State<_WaveformBar> createState() => _WaveformBarState();
-}
-
-class _WaveformBarState extends State<_WaveformBar>
-    with SingleTickerProviderStateMixin {
-  static const _baseHeights = <double>[
-    10,
-    16,
-    22,
-    14,
-    26,
-    24,
-    18,
-    16,
-    22,
-    14,
-    12,
-    8,
-  ];
-
-  late final AnimationController _wave = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active) _wave.repeat();
-  }
-
-  @override
-  void didUpdateWidget(covariant _WaveformBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.active && !_wave.isAnimating) {
-      _wave.repeat();
-    } else if (!widget.active && _wave.isAnimating) {
-      _wave.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _wave.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return SizedBox(
-      height: 26,
-      child: AnimatedBuilder(
-        animation: _wave,
-        builder: (context, _) {
-          final phase = _wave.value * 2 * math.pi;
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(_baseHeights.length, (i) {
-              final base = _baseHeights[i];
-              final height = widget.active
-                  ? (6 +
-                          ((base - 6) *
-                              (0.55 + 0.45 * math.sin(phase + i * 0.65))))
-                      .clamp(6.0, 26.0)
-                  : (base * 0.45).clamp(5.0, 14.0);
-              return Container(
-                width: 4,
-                height: height,
-                decoration: BoxDecoration(
-                  color: widget.active
-                      ? colors.primary
-                      : colors.textMuted.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              );
-            }),
-          );
-        },
-      ),
     );
   }
 }

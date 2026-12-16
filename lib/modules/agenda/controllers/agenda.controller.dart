@@ -40,7 +40,14 @@ class PersonMeetingsGroup {
 }
 
 /// Full meetings & knowledge agenda: Calendar Timeline | People | Reminders.
-class AgendaController extends GetxController {
+class AgendaController extends GetxController with WidgetsBindingObserver {
+  AgendaController({this.initialTab, this.initialContactId});
+
+  static AgendaController? active;
+  AgendaController? _previousActive;
+
+  final String? initialTab;
+  final String? initialContactId;
   late final HomeService _home;
 
   final RxString activeTab = 'timeline'.obs; // 'timeline' | 'people' | 'reminders'
@@ -75,18 +82,41 @@ class AgendaController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _previousActive = active;
+    active = this;
+    WidgetsBinding.instance.addObserver(this);
     _home = Get.find<HomeService>();
     final args = Get.arguments;
-    if (args is Map && args['tab'] != null) {
-      final rawTab = args['tab'].toString();
-      if (rawTab == 'timeline' || rawTab == 'people' || rawTab == 'reminders') {
-        activeTab.value = rawTab;
-      }
+    final rawTab = initialTab?.trim().isNotEmpty == true
+        ? initialTab!.trim()
+        : (args is Map && args['tab'] != null ? args['tab'].toString() : '');
+    if (rawTab == 'timeline' || rawTab == 'people' || rawTab == 'reminders') {
+      activeTab.value = rawTab;
     }
-    if (args is Map && args['contact_id'] != null) {
+    if (initialContactId?.trim().isNotEmpty == true) {
+      _initialContactId = initialContactId!.trim();
+    } else if (args is Map && args['contact_id'] != null) {
       _initialContactId = args['contact_id'].toString().trim();
     }
     load();
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (active == this) {
+      active = (_previousActive != null && !_previousActive!.isClosed)
+          ? _previousActive
+          : null;
+    }
+    super.onClose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !isClosed) {
+      unawaited(refreshUpcomingMeetings());
+    }
   }
 
   void setActiveTab(String value) {
@@ -511,8 +541,12 @@ class AgendaController extends GetxController {
         upcoming.clear();
         return;
       }
+      unawaited(device.startWatching());
+      final now = DateTime.now();
       final events = await device.upcomingEvents(
         horizon: const Duration(days: 30),
+        windowStart: DateTime(now.year, now.month, now.day),
+        includeAllDay: true,
       );
       upcoming.assignAll(
         events
@@ -583,6 +617,9 @@ class AgendaController extends GetxController {
     unawaited(_loadUpcoming());
     if (Get.isRegistered<HomeController>()) {
       unawaited(Get.find<HomeController>().refreshUpcomingMeetings());
+    }
+    if (Get.isRegistered<MeetingReminderService>()) {
+      unawaited(Get.find<MeetingReminderService>().refresh());
     }
   }
 }

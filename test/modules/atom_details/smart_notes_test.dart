@@ -142,7 +142,7 @@ void main() {
     expect(find.text('Ask finance about tax invoice'), findsOneWidget);
     expect(find.text(AppLocales.atom.smartNotesHint.tr), findsOneWidget);
 
-    await tester.tap(find.text(AppLocales.atom.editNote.tr));
+    await tester.tap(find.byTooltip(AppLocales.atom.editNote.tr));
     await tester.pumpAndSettle();
 
     expect(find.text(AppLocales.atom.smartNotesEditHint.tr), findsOneWidget);

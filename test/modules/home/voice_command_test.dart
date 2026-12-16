@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/locales/app_translations.dart';
-import 'package:atomicos_mobile/modules/ai/components/voice_level_bars.dart';
 import 'package:atomicos_mobile/modules/ai/services/ai.service.dart';
 import 'package:atomicos_mobile/modules/home/widgets/voice_command_sheet.dart';
 import 'package:atomicos_mobile/services/services.dart';
@@ -87,7 +86,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(VoiceLevelBars), findsOneWidget);
+    expect(find.byType(AppVoiceWaveform), findsOneWidget);
     expect(find.text(AppLocales.ai.voiceCommandHint.tr), findsOneWidget);
 
     // Speaking "atom go" executes immediately without waiting for silence timer

@@ -85,6 +85,7 @@ class StorageService extends GetxService {
     _box.remove(StorageKeys.meetingAlertsEnabled);
     _box.remove(StorageKeys.meetingAlertLeadMinutes);
     clearCalendarConnection();
+    _box.remove(StorageKeys.calendarExplicitlyDisconnected);
   }
 
   // ============================================================
@@ -196,10 +197,23 @@ class StorageService extends GetxService {
     }
   }
 
+  bool getCalendarAllMode() =>
+      (_box.read(StorageKeys.calendarAllMode) as bool?) ?? false;
+
+  void setCalendarAllMode(bool enabled) =>
+      _box.write(StorageKeys.calendarAllMode, enabled);
+
+  bool getCalendarExplicitlyDisconnected() =>
+      (_box.read(StorageKeys.calendarExplicitlyDisconnected) as bool?) ?? false;
+
+  void setCalendarExplicitlyDisconnected(bool disconnected) =>
+      _box.write(StorageKeys.calendarExplicitlyDisconnected, disconnected);
+
   void clearCalendarConnection() {
     _box.remove(StorageKeys.calendarConnected);
     _box.remove(StorageKeys.calendarSelectedIds);
     _box.remove(StorageKeys.calendarOwnerUserId);
+    _box.remove(StorageKeys.calendarAllMode);
     _box.remove(StorageKeys.calendarTarget);
     _box.remove(StorageKeys.calendarLinks);
   }

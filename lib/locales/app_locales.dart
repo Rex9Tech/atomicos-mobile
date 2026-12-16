@@ -712,6 +712,7 @@ class _AtomLocales {
   final thatsMe = 'atom.thatsMe';
   final emailOptional = 'atom.emailOptional';
   final emailOptionalHint = 'atom.emailOptionalHint';
+  final linkedEmailChangeHint = 'atom.linkedEmailChangeHint';
   final voiceMatched = 'atom.voiceMatched';
   final atomicUserBadge = 'atom.atomicUserBadge';
   final searchTranscript = 'atom.searchTranscript';
@@ -997,6 +998,9 @@ class _CreateLocales {
   final sharedTextEmpty = 'create.shared_text_empty';
   final noSummary = 'create.no_summary';
   final noTasks = 'create.no_tasks';
+  final noTasksTitle = 'create.no_tasks_title';
+  final noTasksSub = 'create.no_tasks_sub';
+  final rescanTasks = 'create.rescan_tasks';
   final uploadStartFailed = 'create.upload_start_failed';
   final pickFailed = 'create.pick_failed';
   final actionFailed = 'create.action_failed';
@@ -1031,6 +1035,7 @@ class _HomeLocales {
   final loadFailedSub = 'home.loadFailedSub';
   final askAtom = 'home.askAtom';
   final voiceCommand = 'home.voice_command';
+  final holdBrainHint = 'home.hold_brain_hint';
   final newAtomSheetSub = 'home.newAtomSheetSub';
   final devTools = 'home.devTools';
   final debugContent = 'home.debugContent';
@@ -1047,6 +1052,7 @@ class _HomeLocales {
   final meetingsUpcoming = 'home.meetingsUpcoming';
   final meetingsPrevious = 'home.meetingsPrevious';
   final nextUp = 'home.nextUp';
+  final allDay = 'home.allDay';
   final startingSoon = 'home.startingSoon';
   final inTime = 'home.inTime';
   final noUpcomingMeetings = 'home.noUpcomingMeetings';

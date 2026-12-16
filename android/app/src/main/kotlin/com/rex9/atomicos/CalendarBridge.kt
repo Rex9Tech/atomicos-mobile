@@ -8,6 +8,7 @@ import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.Calendar
 import java.util.TimeZone
 
 /**
@@ -98,26 +99,23 @@ object CalendarBridge {
     }
 
     /**
-     * Returns visible, writable calendar IDs, excluding Google holiday and
-     * contact/birthday feed calendars so home/reminder meeting lists stay clean.
+     * Returns visible calendar IDs for reading events, excluding Google
+     * holiday and contact/birthday feed calendars.
      */
-    private fun writableMeetingCalendarIds(context: Context): List<String> {
+    private fun readableMeetingCalendarIds(context: Context): List<String> {
         val ids = mutableListOf<String>()
         val projection = arrayOf(
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.ACCOUNT_NAME,
             CalendarContract.Calendars.OWNER_ACCOUNT,
         )
-        val selection =
-            CalendarContract.Calendars.VISIBLE + " = 1 AND " +
-                CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL + " >= ?"
-        val selectionArgs = arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString())
+        val selection = CalendarContract.Calendars.VISIBLE + " = 1"
 
         context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI,
             projection,
             selection,
-            selectionArgs,
+            null,
             null,
         )?.use { cursor ->
             while (cursor.moveToNext()) {
@@ -138,8 +136,8 @@ object CalendarBridge {
     }
 
     /**
-     * Reads upcoming timed, non-declined meetings from user/writable calendars
-     * between two instants. Cancelled, all-day, holiday, and birthday events are excluded.
+     * Reads upcoming non-declined events from visible user/shared calendars
+     * between two instants. Cancelled, holiday, and birthday feeds are excluded.
      */
     private fun listUpcomingEvents(context: Context, call: MethodCall): List<Map<String, Any?>> {
         val startMillis =
@@ -148,7 +146,7 @@ object CalendarBridge {
             call.argument<Number>("endMillis")?.toLong()
                 ?: (startMillis + 7L * 24L * 60L * 60L * 1000L)
 
-        val allowedCalendarIds = writableMeetingCalendarIds(context)
+        val allowedCalendarIds = readableMeetingCalendarIds(context)
         if (allowedCalendarIds.isEmpty()) return emptyList()
 
         val events = mutableListOf<MutableMap<String, Any?>>()
@@ -162,14 +160,17 @@ object CalendarBridge {
             CalendarContract.Instances.ALL_DAY,
             CalendarContract.Instances.SELF_ATTENDEE_STATUS,
         )
+        // Android CalendarContract stores all-day bounds at UTC midnight; pad
+        // the instance query window so local-day events are never clipped in
+        // non-UTC timezones.
+        val tzBufferMillis = 14L * 60L * 60L * 1000L
         val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
-        ContentUris.appendId(builder, startMillis)
-        ContentUris.appendId(builder, endMillis)
+        ContentUris.appendId(builder, (startMillis - tzBufferMillis).coerceAtLeast(0L))
+        ContentUris.appendId(builder, endMillis + tzBufferMillis)
 
         val placeholders = allowedCalendarIds.joinToString(",") { "?" }
         val selection =
             CalendarContract.Instances.STATUS + " != " + CalendarContract.Events.STATUS_CANCELED +
-                " AND " + CalendarContract.Instances.ALL_DAY + " = 0" +
                 " AND " + CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")"
 
         context.contentResolver.query(
@@ -185,6 +186,23 @@ object CalendarBridge {
                     continue
                 }
                 val rawEventId = cursor.getString(0) ?: continue
+                val isAllDay = cursor.getInt(5) == 1
+                var rowStart = cursor.getLong(3)
+                var rowEnd = cursor.getLong(4)
+                if (isAllDay) {
+                    rowStart = utcMidnightToLocalMidnight(rowStart)
+                    rowEnd = utcMidnightToLocalMidnight(rowEnd)
+                    if (rowEnd <= rowStart) {
+                        val localEnd = Calendar.getInstance().apply {
+                            timeInMillis = rowStart
+                            add(Calendar.DAY_OF_MONTH, 1)
+                        }
+                        rowEnd = localEnd.timeInMillis
+                    }
+                }
+                if (rowEnd <= startMillis || rowStart >= endMillis) {
+                    continue
+                }
                 val numericEventId = rawEventId.toLongOrNull()
                 if (numericEventId != null && !eventIds.contains(numericEventId)) {
                     eventIds.add(numericEventId)
@@ -194,9 +212,9 @@ object CalendarBridge {
                         "eventId" to rawEventId,
                         "calendarId" to cursor.getString(1),
                         "title" to (cursor.getString(2) ?: ""),
-                        "startMillis" to cursor.getLong(3),
-                        "endMillis" to cursor.getLong(4),
-                        "allDay" to (cursor.getInt(5) == 1),
+                        "startMillis" to rowStart,
+                        "endMillis" to rowEnd,
+                        "allDay" to isAllDay,
                     ),
                 )
             }
@@ -211,7 +229,19 @@ object CalendarBridge {
                 emptyList<Map<String, Any>>()
             }
         }
+        events.sortBy { (it["startMillis"] as? Long) ?: 0L }
         return events
+    }
+
+    private fun utcMidnightToLocalMidnight(utcMillis: Long): Long {
+        val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            timeInMillis = utcMillis
+        }
+        val local = Calendar.getInstance().apply {
+            clear()
+            set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
+        }
+        return local.timeInMillis
     }
 
     private fun queryContacts(

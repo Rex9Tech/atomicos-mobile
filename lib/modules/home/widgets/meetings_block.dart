@@ -506,8 +506,18 @@ class MeetingsBlock extends StatelessWidget {
   }
 
   Widget _buildUpcoming(BuildContext context) {
-    final hero = upcoming.first;
-    final rest = upcoming.skip(1).take(2).toList();
+    final now = DateTime.now();
+    final hero =
+        upcoming.firstWhereOrNull((e) {
+          if (e['all_day'] == true) return false;
+          final start = parseMeetingTime(e['start']);
+          return start != null &&
+              start.year == now.year &&
+              start.month == now.month &&
+              start.day == now.day;
+        }) ??
+        upcoming.first;
+    final rest = upcoming.where((e) => !identical(e, hero)).take(2).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -531,6 +541,7 @@ class MeetingsBlock extends StatelessWidget {
   }
 
   String _eventTimeRange(Map<String, dynamic> event) {
+    if (event['all_day'] == true) return AppLocales.home.allDay.tr;
     final start = parseMeetingTime(event['start']);
     if (start == null) return '--:--';
     final end = parseMeetingTime(event['end']);
@@ -622,10 +633,11 @@ class _NextUpHeroState extends State<_NextUpHero> {
     final colors = context.colors;
     final start = parseMeetingTime(widget.event['start']);
     final end = parseMeetingTime(widget.event['end']);
+    final isAllDay = widget.event['all_day'] == true;
     final title = widget.event['title']?.toString() ?? '';
     final link = widget.event['link']?.toString() ?? '';
     final now = DateTime.now();
-    final isStarted = start != null && now.isAfter(start);
+    final isStarted = !isAllDay && start != null && now.isAfter(start);
     final isMissedPromptVisible =
         isStarted &&
         !(_storage?.getDismissedMissedMeetings().contains(_eventKey) ?? false);
@@ -659,7 +671,9 @@ class _NextUpHeroState extends State<_NextUpHero> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    meetingCountdown(start, now),
+                    isAllDay
+                        ? meetingDateLabel(start, now)
+                        : meetingCountdown(start, now),
                     style: context.typo.caption.copyWith(
                       color: isStarted ? colors.warning : colors.primary,
                       fontWeight: FontWeight.w700,
@@ -670,7 +684,9 @@ class _NextUpHeroState extends State<_NextUpHero> {
               ],
               Expanded(
                 child: Text(
-                  start == null
+                  isAllDay
+                      ? AppLocales.home.allDay.tr
+                      : start == null
                       ? ''
                       : end == null
                       ? meetingTimeLabel(start)

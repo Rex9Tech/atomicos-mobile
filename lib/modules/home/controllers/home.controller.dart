@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -340,12 +342,16 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         upcomingMeetings.clear();
         return;
       }
+      unawaited(device.startWatching());
 
+      final now = DateTime.now();
       final events = await device.upcomingEvents(
         horizon: const Duration(days: 7),
+        includeAllDay: true,
       );
       upcomingMeetings.assignAll(
         events
+            .where((m) => m.end.isAfter(now))
             .map(
               (m) => {
                 'id': m.eventId,

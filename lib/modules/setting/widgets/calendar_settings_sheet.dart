@@ -21,8 +21,12 @@ Future<void> refreshCalendarConsumers() async {
   if (Get.isRegistered<HomeController>()) {
     unawaited(Get.find<HomeController>().refreshUpcomingMeetings());
   }
-  if (Get.isRegistered<AgendaController>()) {
-    unawaited(Get.find<AgendaController>().refreshUpcomingMeetings());
+  final agenda = AgendaController.active ??
+      (Get.isRegistered<AgendaController>()
+          ? Get.find<AgendaController>()
+          : null);
+  if (agenda != null && !agenda.isClosed) {
+    unawaited(agenda.refreshUpcomingMeetings());
   }
 }
 
@@ -132,13 +136,16 @@ class _CalendarSettingsSheetState extends State<_CalendarSettingsSheet> {
     final items = await device.allCalendars();
     final saved = device.selectedCalendarIds;
     final availableIds = items.map((c) => c.id).toSet();
+    final preselected = device.isAllCalendarsMode
+        ? availableIds
+        : saved.where(availableIds.contains);
 
     if (!mounted) return;
     setState(() {
       _calendars = items;
       _selectedIds
         ..clear()
-        ..addAll(saved.where(availableIds.contains));
+        ..addAll(preselected);
       _loading = false;
     });
   }
@@ -159,7 +166,11 @@ class _CalendarSettingsSheetState extends State<_CalendarSettingsSheet> {
 
     try {
       final device = Get.find<DeviceCalendarService>();
-      await device.setSelectedCalendarIds(_selectedIds.toList(growable: false));
+      await device.setSelectedCalendarIds(
+        _selectedIds.toList(growable: false),
+        allCalendarsMode:
+            _calendars.isNotEmpty && _selectedIds.length == _calendars.length,
+      );
       await refreshCalendarConsumers();
       if (mounted) {
         Get.back(result: true);

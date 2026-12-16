@@ -6,4 +6,3 @@ export 'pages/widgets/ai_workspace_drawer.dart';
 export './controllers/ai.controller.dart';
 export './services/ai.service.dart';
 export './services/recording.service.dart';
-export 'components/voice_level_bars.dart';

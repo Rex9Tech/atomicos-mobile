@@ -1,7 +1,6 @@
 // lib/modules/home/pages/widgets/atom_card.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
@@ -59,44 +58,10 @@ class AtomCard extends StatelessWidget {
             ),
             if (summary.isNotEmpty) ...[
               SizedBox(height: Design.spacing.xs),
-              MarkdownBody(
+              AppMarkdown(
                 data: summary,
-                shrinkWrap: true,
-                onTapLink: (_, href, _) {
-                  AppRoutes.handleMarkdownLink(href);
-                },
-                styleSheet: MarkdownStyleSheet(
-                  p: context.typo.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.4,
-                  ),
-                  a: context.typo.bodySmall.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.4,
-                    decoration: TextDecoration.underline,
-                    decorationColor: colors.primary.withValues(alpha: 0.45),
-                  ),
-                  strong: context.typo.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.4,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  em: context.typo.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.4,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  listBullet: context.typo.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.4,
-                  ),
-                  blockquote: context.typo.bodySmall.copyWith(
-                    color: colors.textMuted,
-                    height: 1.4,
-                  ),
-                  code: context.typo.caption.copyWith(color: colors.primary),
-                ),
+                compact: true,
+                showRichBlocks: false,
               ),
             ],
             if (date.isNotEmpty || duration.isNotEmpty) ...[

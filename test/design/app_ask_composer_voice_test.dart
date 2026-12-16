@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
-import 'package:atomicos_mobile/modules/ai/components/voice_level_bars.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -80,7 +79,7 @@ void main() {
     expect(sendTaps, 1);
   });
 
-  testWidgets('AppAskComposer shows neumorphic VoiceLevelBars, timer, Cancel and Stop while listening', (
+  testWidgets('AppAskComposer shows neumorphic AppVoiceWaveform, timer, Cancel and Stop while listening', (
     tester,
   ) async {
     final textController = TextEditingController();
@@ -114,7 +113,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(VoiceLevelBars), findsOneWidget);
+    expect(find.byType(AppVoiceWaveform), findsOneWidget);
     expect(find.text('0:14 / 2:00'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.byKey(const ValueKey('voice_stop')), findsOneWidget);

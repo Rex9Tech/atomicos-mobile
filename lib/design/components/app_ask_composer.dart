@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:atomicos_mobile/design/design.dart';
-import 'package:atomicos_mobile/modules/ai/components/voice_level_bars.dart';
 
 /// Descriptor for a `/slash` preset displayed inside [AppSlashPresetPalette].
 class AppSlashPresetItem {
@@ -230,7 +229,7 @@ class _AppAskComposerState extends State<AppAskComposer> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: VoiceLevelBars(
+                              child: AppVoiceWaveform(
                                 level: widget.voiceLevel,
                                 barCount: 16,
                                 height: 22,
@@ -327,7 +326,7 @@ class _AppAskComposerState extends State<AppAskComposer> {
                                     widget.onSend();
                                   }
                                 },
-                                unfocusOnTapOutside: false,
+                                unfocusOnTapOutside: true,
                                 tapRegionGroupId: _tapGroup,
                                 textCapitalization:
                                     TextCapitalization.sentences,

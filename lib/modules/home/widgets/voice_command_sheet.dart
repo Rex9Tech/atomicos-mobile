@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
-import 'package:atomicos_mobile/modules/ai/components/voice_level_bars.dart';
 import 'package:atomicos_mobile/modules/ai/services/ai.service.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
@@ -366,16 +365,18 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           SizedBox(height: Design.spacing.md),
           if (speech != null)
             Obx(
-              () => VoiceLevelBars(
+              () => AppVoiceWaveform(
                 level: _executing ? 0.15 : speech.voiceLevel.value,
+                active: !_executing,
                 barCount: 22,
                 framed: true,
                 height: 30,
               ),
             )
           else
-            const VoiceLevelBars(
+            const AppVoiceWaveform(
               level: 0.0,
+              active: false,
               barCount: 22,
               framed: true,
               height: 30,
@@ -387,7 +388,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
             padding: EdgeInsets.all(Design.spacing.md),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 68, maxHeight: 132),
-              child: SingleChildScrollView(
+              child: AppScrollView(
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(

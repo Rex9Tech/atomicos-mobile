@@ -117,6 +117,7 @@ class FakeStorageService extends StorageService {
     memory.remove(StorageKeys.meetingAlertsEnabled);
     memory.remove(StorageKeys.meetingAlertLeadMinutes);
     clearCalendarConnection();
+    memory.remove(StorageKeys.calendarExplicitlyDisconnected);
   }
 
   @override
@@ -218,10 +219,27 @@ class FakeStorageService extends StorageService {
   }
 
   @override
+  bool getCalendarAllMode() =>
+      (memory[StorageKeys.calendarAllMode] as bool?) ?? false;
+
+  @override
+  void setCalendarAllMode(bool enabled) =>
+      memory[StorageKeys.calendarAllMode] = enabled;
+
+  @override
+  bool getCalendarExplicitlyDisconnected() =>
+      (memory[StorageKeys.calendarExplicitlyDisconnected] as bool?) ?? false;
+
+  @override
+  void setCalendarExplicitlyDisconnected(bool disconnected) =>
+      memory[StorageKeys.calendarExplicitlyDisconnected] = disconnected;
+
+  @override
   void clearCalendarConnection() {
     memory.remove(StorageKeys.calendarConnected);
     memory.remove(StorageKeys.calendarSelectedIds);
     memory.remove(StorageKeys.calendarOwnerUserId);
+    memory.remove(StorageKeys.calendarAllMode);
     memory.remove(StorageKeys.calendarTarget);
     memory.remove(StorageKeys.calendarLinks);
   }

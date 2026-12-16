@@ -126,6 +126,7 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                           intervalStart: 0.24,
                           icon: Design.icons.mic,
                           label: AppLocales.home.voiceCommand.tr,
+                          badgeLabel: AppLocales.home.holdBrainHint.tr,
                           onTap: () => _trigger(widget.onVoiceCommand!),
                         ),
                         const SizedBox(height: 12),
@@ -175,45 +176,80 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                               widget.onVoiceCommand!();
                             }
                           : null,
-                      child: AppNeumoSurface(
-                        circle: true,
-                        width: 50,
-                        height: 50,
-                        padding: EdgeInsets.zero,
-                        depth: _isOpen ? ENeumoDepth.inset : ENeumoDepth.raised,
-                        color: _isOpen ? colors.neumo : null,
-                        gradient: _isOpen ? null : colors.neumoPrimaryGradient(),
-                        shadows: _isOpen
-                            ? colors.neumoInsetShadow
-                            : colors.neumoPrimaryShadowSoft,
-                        child: Center(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            transitionBuilder: (child, animation) =>
-                                ScaleTransition(
-                              scale: animation,
-                              child: FadeTransition(
-                                opacity: animation,
-                                child: child,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          AppNeumoSurface(
+                            circle: true,
+                            width: 50,
+                            height: 50,
+                            padding: EdgeInsets.zero,
+                            depth: _isOpen
+                                ? ENeumoDepth.inset
+                                : ENeumoDepth.raised,
+                            color: _isOpen ? colors.neumo : null,
+                            gradient: _isOpen
+                                ? null
+                                : colors.neumoPrimaryGradient(),
+                            shadows: _isOpen
+                                ? colors.neumoInsetShadow
+                                : colors.neumoPrimaryShadowSoft,
+                            child: Center(
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                transitionBuilder: (child, animation) =>
+                                    ScaleTransition(
+                                  scale: animation,
+                                  child: FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  ),
+                                ),
+                                child: _isOpen
+                                    ? Icon(
+                                        Design.icons.close,
+                                        key: const ValueKey('open'),
+                                        size: 22,
+                                        color: colors.textPrimary,
+                                      )
+                                    : Image.asset(
+                                        'assets/icons/ai_brain.png',
+                                        key: const ValueKey('closed'),
+                                        width: 24,
+                                        height: 24,
+                                        color: colors.onPrimary,
+                                        filterQuality: FilterQuality.high,
+                                      ),
                               ),
                             ),
-                            child: _isOpen
-                                ? Icon(
-                                    Design.icons.close,
-                                    key: const ValueKey('open'),
-                                    size: 22,
-                                    color: colors.textPrimary,
-                                  )
-                                : Image.asset(
-                                    'assets/icons/ai_brain.png',
-                                    key: const ValueKey('closed'),
-                                    width: 24,
-                                    height: 24,
-                                    color: colors.onPrimary,
-                                    filterQuality: FilterQuality.high,
-                                  ),
                           ),
-                        ),
+                          if (widget.onVoiceCommand != null && !_isOpen)
+                            Positioned(
+                              right: -2,
+                              bottom: -2,
+                              child: IgnorePointer(
+                                child: Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    color: colors.neumo,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: colors.primary.withValues(
+                                        alpha: 0.55,
+                                      ),
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Design.icons.mic,
+                                    size: 10,
+                                    color: colors.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -234,6 +270,7 @@ class _SpeedDialActionItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.badgeLabel,
     this.highlighted = false,
   });
 
@@ -241,6 +278,7 @@ class _SpeedDialActionItem extends StatelessWidget {
   final double intervalStart;
   final IconData icon;
   final String label;
+  final String? badgeLabel;
   final VoidCallback onTap;
   final bool highlighted;
 
@@ -287,6 +325,27 @@ class _SpeedDialActionItem extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              if (badgeLabel != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.neumoTinted,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    badgeLabel!,
+                    style: context.typo.caption.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(width: 10),
               AppNeumoSurface(
                 circle: true,

@@ -17,8 +17,54 @@ import '../controllers/agenda.controller.dart';
 
 /// Multi-lens meetings & knowledge workspace:
 /// Timeline (Calendar Strip + Date Jump) | People | Reminders.
-class AgendaPage extends GetView<AgendaController> {
-  const AgendaPage({super.key});
+class AgendaPage extends StatefulWidget {
+  const AgendaPage({super.key, this.controller});
+
+  final AgendaController? controller;
+
+  @override
+  State<AgendaPage> createState() => _AgendaPageState();
+}
+
+class _AgendaPageState extends State<AgendaPage> {
+  late final AgendaController controller;
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    final args = Get.arguments;
+    final map = args is Map ? args : const <String, dynamic>{};
+    final argTab = map['tab']?.toString().trim();
+    final argContactId = map['contact_id']?.toString().trim();
+    final hasRouteArgs =
+        (argTab != null && argTab.isNotEmpty) ||
+        (argContactId != null && argContactId.isNotEmpty);
+
+    if (widget.controller != null) {
+      controller = widget.controller!;
+      _ownsController = false;
+    } else if (!hasRouteArgs && Get.isRegistered<AgendaController>()) {
+      controller = Get.find<AgendaController>();
+      _ownsController = false;
+    } else {
+      _ownsController = true;
+      controller = AgendaController(
+        initialTab: argTab,
+        initialContactId: argContactId,
+      )
+        ..onInit()
+        ..onReady();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsController) {
+      controller.onClose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -458,12 +504,15 @@ class AgendaPage extends GetView<AgendaController> {
         );
       }
       for (final event in group.items) {
+        final isAllDay = event['all_day'] == true;
         final start = parseMeetingTime(event['start']);
         final end = parseMeetingTime(event['end']);
-        final timeLabel = start == null
+        final timeLabel = isAllDay
+            ? AppLocales.home.allDay.tr
+            : start == null
             ? '--:--'
             : meetingTimeRangeLabel(start, end);
-        final countdown = start != null && start.isAfter(now)
+        final countdown = !isAllDay && start != null && start.isAfter(now)
             ? meetingCountdown(start, now)
             : null;
         final isSameDay =

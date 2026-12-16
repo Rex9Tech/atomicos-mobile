@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
@@ -15,8 +14,49 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../controllers/atom_details.controller.dart';
 
-class AtomDetailsPage extends GetView<AtomDetailsController> {
-  const AtomDetailsPage({super.key});
+class AtomDetailsPage extends StatefulWidget {
+  const AtomDetailsPage({super.key, this.controller});
+
+  final AtomDetailsController? controller;
+
+  @override
+  State<AtomDetailsPage> createState() => _AtomDetailsPageState();
+}
+
+class _AtomDetailsPageState extends State<AtomDetailsPage> {
+  late final AtomDetailsController controller;
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    final args = Get.arguments;
+    final argAtomId = args is Map
+        ? args['atom_id']?.toString().trim()
+        : (args is String ? args.trim() : null);
+
+    if (widget.controller != null) {
+      controller = widget.controller!;
+      _ownsController = false;
+    } else if ((argAtomId == null || argAtomId.isEmpty) &&
+        Get.isRegistered<AtomDetailsController>()) {
+      controller = Get.find<AtomDetailsController>();
+      _ownsController = false;
+    } else {
+      _ownsController = true;
+      controller = AtomDetailsController(initialAtomId: argAtomId)
+        ..onInit()
+        ..onReady();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsController) {
+      controller.onClose();
+    }
+    super.dispose();
+  }
 
   List<String> get _tabs => [
     AppLocales.atom.summary.tr,
@@ -1824,14 +1864,36 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
     required String speaker,
     required int segmentIndex,
   }) {
+    AtomContactModel? findMatchingContact(String candidate) {
+      final normalized = candidate.trim().toLowerCase();
+      if (normalized.isEmpty) return null;
+      final contacts = controller.atom.value?.contacts ?? const [];
+      for (final c in contacts) {
+        final label = (c.speakerLabel ?? '').trim().toLowerCase();
+        final name = c.displayName.trim().toLowerCase();
+        if (label == normalized || name == normalized) {
+          return c;
+        }
+      }
+      return null;
+    }
+
     final textController = TextEditingController(text: _speakerLabel(speaker));
-    final emailController = TextEditingController();
+    final initialMatch =
+        findMatchingContact(speaker) ??
+        findMatchingContact(textController.text);
+    var prefilledEmail = initialMatch?.email.trim() ?? '';
+    final emailController = TextEditingController(text: prefilledEmail);
     controller.loadSpeakerSuggestions();
     final ownerName = controller.currentOwnerDisplayName;
     var applyToAll = true;
     var isOwner =
         ownerName != null &&
         textController.text.trim().toLowerCase() == ownerName.toLowerCase();
+    if (isOwner) {
+      prefilledEmail = '';
+      emailController.clear();
+    }
     var saving = false;
 
     Get.bottomSheet<void>(
@@ -1929,6 +1991,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                           textController.selection = TextSelection.collapsed(
                             offset: resolved.length,
                           );
+                          prefilledEmail = '';
                           emailController.clear();
                         }
                         setSheetState(() {});
@@ -1998,6 +2061,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                       controller: emailController,
                       label: AppLocales.atom.emailOptional.tr,
                       hint: AppLocales.atom.emailOptionalHint.tr,
+                      helper: prefilledEmail.isNotEmpty &&
+                              emailController.text.trim().isNotEmpty
+                          ? AppLocales.atom.linkedEmailChangeHint.tr
+                          : null,
                       keyboardType: TextInputType.emailAddress,
                       onChanged: (_) => setSheetState(() {}),
                     ),
@@ -2053,6 +2120,19 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                                     ownerName != null &&
                                     name.trim().toLowerCase() ==
                                         ownerName.toLowerCase();
+                                if (isOwner) {
+                                  prefilledEmail = '';
+                                  emailController.clear();
+                                } else {
+                                  final matched = findMatchingContact(name);
+                                  final nextEmail = matched?.email.trim() ?? '';
+                                  prefilledEmail = nextEmail;
+                                  emailController.text = nextEmail;
+                                  emailController.selection =
+                                      TextSelection.collapsed(
+                                        offset: nextEmail.length,
+                                      );
+                                }
                                 setSheetState(() {});
                               },
                               soft: true,
@@ -2288,11 +2368,19 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!keyboardOpen && smartNotes.isNotEmpty) ...[
-                _buildSmartNotesCard(context, atom, compact: true),
-                SizedBox(height: Design.spacing.md),
-              ],
+              if (!keyboardOpen && smartNotes.isNotEmpty)
+                KeyedSubtree(
+                  key: const ValueKey('smart_notes_compact'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSmartNotesCard(context, atom, compact: true),
+                      SizedBox(height: Design.spacing.md),
+                    ],
+                  ),
+                ),
               SizedBox(
+                key: const ValueKey('note_editor_card'),
                 width: double.infinity,
                 child: AppGlassCard(
                   padding: EdgeInsets.all(Design.spacing.lg),
@@ -2321,9 +2409,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                       SizedBox(height: Design.spacing.sm),
                       AppInputField(
                         controller: controller.noteController,
+                        focusNode: controller.noteFocusNode,
                         maxLines: null,
                         minLines: minLines,
-                        autoFocus: true,
+                        autoFocus: false,
                         textCapitalization: TextCapitalization.sentences,
                         hint: AppLocales.atom.notePlaceholder.tr,
                         scrollPadding: const EdgeInsets.only(bottom: 96),
@@ -2493,7 +2582,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
             else if (compact)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 148),
-                child: SingleChildScrollView(child: buildBullets()),
+                child: AppScrollView(child: buildBullets()),
               )
             else
               buildBullets(),
@@ -2530,6 +2619,21 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                     ),
                   ),
                 ),
+                Semantics(
+                  button: true,
+                  label: note.isEmpty
+                      ? AppLocales.atom.addNote.tr
+                      : AppLocales.atom.editNote.tr,
+                  child: AppButton(
+                    type: EButtonType.icon,
+                    icon: Design.icons.edit,
+                    color: colors.primary,
+                    tooltip: note.isEmpty
+                        ? AppLocales.atom.addNote.tr
+                        : AppLocales.atom.editNote.tr,
+                    onPressed: controller.startEditingNote,
+                  ),
+                ),
               ],
             ),
             SizedBox(height: Design.spacing.sm),
@@ -2550,18 +2654,6 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
                   ),
                 ),
               ),
-            SizedBox(height: Design.spacing.md),
-            Align(
-              alignment: Alignment.centerRight,
-              child: AppButton(
-                type: EButtonType.secondary,
-                icon: Design.icons.edit,
-                text: note.isEmpty
-                    ? AppLocales.atom.addNote.tr
-                    : AppLocales.atom.editNote.tr,
-                onPressed: controller.startEditingNote,
-              ),
-            ),
           ],
         ),
       ),
@@ -3314,36 +3406,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   }
 
   Widget _markdown(BuildContext context, String text) {
-    final colors = context.colors;
-    final base = context.typo.bodyMedium.copyWith(
-      color: colors.textPrimary,
-      height: 1.5,
-    );
-
-    return MarkdownBody(
-      data: text,
-      shrinkWrap: true,
-      onTapLink: (_, href, _) {
-        AppRoutes.handleMarkdownLink(href);
-      },
-      styleSheet: MarkdownStyleSheet(
-        p: base,
-        a: base.copyWith(
-          color: colors.primary,
-          fontWeight: FontWeight.w600,
-          decoration: TextDecoration.underline,
-          decorationColor: colors.primary.withValues(alpha: 0.45),
-        ),
-        strong: base.copyWith(fontWeight: FontWeight.w700),
-        em: base.copyWith(fontStyle: FontStyle.italic),
-        h1: context.typo.headline2.copyWith(color: colors.textPrimary),
-        h2: context.typo.headline3.copyWith(color: colors.textPrimary),
-        h3: context.typo.headline4.copyWith(color: colors.textPrimary),
-        listBullet: base,
-        blockquote: base.copyWith(color: colors.textSecondary),
-        code: context.typo.bodySmall.copyWith(color: colors.primary),
-      ),
-    );
+    return AppMarkdown(data: text);
   }
 }
 

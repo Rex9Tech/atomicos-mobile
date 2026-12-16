@@ -563,6 +563,10 @@ class AppTranslations extends Translations {
       AppLocales.create.sharedTextEmpty: 'Shared text is empty',
       AppLocales.create.noSummary: 'No summary returned',
       AppLocales.create.noTasks: 'No tasks returned',
+      AppLocales.create.noTasksTitle: 'No action items found',
+      AppLocales.create.noTasksSub:
+          'This note has no clear action items yet. Edit your note or scan again.',
+      AppLocales.create.rescanTasks: 'Scan again',
       AppLocales.create.uploadStartFailed: 'Could not start the upload',
       AppLocales.create.pickFailed: 'Could not open the file picker',
       AppLocales.create.actionFailed:
@@ -702,6 +706,8 @@ class AppTranslations extends Translations {
       AppLocales.atom.thatsMe: "That's me",
       AppLocales.atom.emailOptional: 'Email (optional)',
       AppLocales.atom.emailOptionalHint: 'Link email or AtomicOS account',
+      AppLocales.atom.linkedEmailChangeHint:
+          'Linked email is prefilled. Edit above to update it.',
       AppLocales.atom.voiceMatched: 'Voice learned',
       AppLocales.atom.atomicUserBadge: 'AtomicOS',
       AppLocales.atom.searchTranscript: 'Search transcript...',
@@ -896,6 +902,7 @@ class AppTranslations extends Translations {
       AppLocales.home.loadFailedSub: 'Check your connection and try again.',
       AppLocales.home.askAtom: 'Ask AtomicOS',
       AppLocales.home.voiceCommand: 'Voice Command',
+      AppLocales.home.holdBrainHint: 'Hold brain',
       AppLocales.home.newAtomSheetSub:
           'Choose the fastest way to capture context into AtomicOS.',
       AppLocales.home.devTools: 'Dev tools',
@@ -980,6 +987,7 @@ class AppTranslations extends Translations {
       AppLocales.home.meetingsUpcoming: 'Upcoming',
       AppLocales.home.meetingsPrevious: 'Previous',
       AppLocales.home.nextUp: 'Next up',
+      AppLocales.home.allDay: 'All day',
       AppLocales.home.startingSoon: 'starting soon',
       AppLocales.home.inTime: 'in @time',
       AppLocales.home.noUpcomingMeetings: 'No Upcoming Meetings',
@@ -1875,6 +1883,10 @@ class AppTranslations extends Translations {
       AppLocales.create.sharedTextEmpty: 'မျှဝေထားသော စာ ဗလာဖြစ်နေသည်',
       AppLocales.create.noSummary: 'အနှစ်ချုပ် မရရှိပါ',
       AppLocales.create.noTasks: 'လုပ်ငန်းစာရင်း မရရှိပါ',
+      AppLocales.create.noTasksTitle: 'လုပ်ဆောင်ရန် အချက်မတွေ့ပါ',
+      AppLocales.create.noTasksSub:
+          'မှတ်စုတွင် လုပ်ဆောင်ရန်အချက် မရှိသေးပါ။ ပြင်ဆင်ပြီး ပြန်စစ်နိုင်ပါသည်။',
+      AppLocales.create.rescanTasks: 'ထပ်စစ်မည်',
       AppLocales.create.uploadStartFailed: 'အပ်လုဒ် စတင်၍မရပါ',
       AppLocales.create.pickFailed: 'ဖိုင်ရွေးချယ်မှု ဖွင့်၍မရပါ',
       AppLocales.create.actionFailed:
@@ -2015,6 +2027,8 @@ class AppTranslations extends Translations {
       AppLocales.atom.thatsMe: 'ကျွန်ုပ်ဖြစ်သည်',
       AppLocales.atom.emailOptional: 'အီးမေးလ် (ရွေးချယ်နိုင်)',
       AppLocales.atom.emailOptionalHint: 'အီးမေးလ် သို့မဟုတ် AtomicOS အကောင့် ချိတ်ရန်',
+      AppLocales.atom.linkedEmailChangeHint:
+          'ချိတ်ဆက်ထားသော အီးမေးလ်ကို ပြထားပါသည်။ ပြောင်းရန် အပေါ်တွင် ပြင်ပါ။',
       AppLocales.atom.voiceMatched: 'အသံမှတ်မိပြီး',
       AppLocales.atom.atomicUserBadge: 'AtomicOS',
       AppLocales.atom.searchTranscript: 'စာသားတွင် ရှာပါ...',
@@ -2211,6 +2225,7 @@ class AppTranslations extends Translations {
       AppLocales.home.loadFailedSub: 'ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။',
       AppLocales.home.askAtom: 'မေးမည်',
       AppLocales.home.voiceCommand: 'အသံဖြင့် ခိုင်းစေမည်',
+      AppLocales.home.holdBrainHint: 'Brain ကို ဖိထားပါ',
       AppLocales.home.newAtomSheetSub:
           'AtomicOS ထဲ အမြန်ဆုံး ထည့်နည်းကို ရွေးပါ။',
       AppLocales.home.devTools: 'Dev tools',
@@ -2296,6 +2311,7 @@ class AppTranslations extends Translations {
       AppLocales.home.meetingsUpcoming: 'လာမည့်',
       AppLocales.home.meetingsPrevious: 'ပြီးခဲ့သည်',
       AppLocales.home.nextUp: 'နောက်တစ်ခု',
+      AppLocales.home.allDay: 'တစ်နေ့လုံး',
       AppLocales.home.startingSoon: 'မကြာမီ စတင်တော့မည်',
       AppLocales.home.inTime: 'နောက် @time',
       AppLocales.home.noUpcomingMeetings: 'လာမည့် အစည်းအဝေး မရှိပါ',

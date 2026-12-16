@@ -66,6 +66,7 @@ void main() {
         case 'createOrUpdateEvent':
           return nextEventId;
         case 'deleteEvent':
+        case 'startWatching':
           return true;
         case 'listUpcomingEvents':
           return upcomingRawEvents;
@@ -315,7 +316,7 @@ void main() {
       },
     ];
 
-    final events = await service.upcomingEvents();
+    final events = await service.upcomingEvents(includeAllDay: false);
 
     expect(events.map((e) => e.eventId), equals(['evt-meeting']));
     expect(events.single.title, 'Product Sync');
@@ -355,7 +356,7 @@ void main() {
       },
     ];
 
-    final events = await service.upcomingEvents();
+    final events = await service.upcomingEvents(includeAllDay: false);
     final active = CalendarMeeting.findActiveMeeting(events, now: now);
 
     expect(active?.eventId, 'evt-now');
@@ -365,12 +366,17 @@ void main() {
   });
 
   group('Per-account calendar isolation and selection', () {
-    test('isConnected is false by default even when OS permission is granted',
+    test('adopts OS permission automatically unless explicitly disconnected',
         () async {
       storage.clearCalendarConnection();
+      storage.setCalendarExplicitlyDisconnected(false);
       permissionGranted = true;
 
       expect(await service.hasPermissions(), isTrue);
+      expect(await service.isConnected(), isTrue);
+      expect(service.isAllCalendarsMode, isTrue);
+
+      await service.disconnectForCurrentUser();
       expect(await service.isConnected(), isFalse);
       expect(await service.upcomingEvents(), isEmpty);
     });
@@ -379,6 +385,7 @@ void main() {
         'cross-account isolation hides previous user calendar on account switch',
         () async {
       storage.clearCalendarConnection();
+      storage.setCalendarExplicitlyDisconnected(false);
       calendars = [
         {
           'id': 'cal-alice',
@@ -418,14 +425,14 @@ void main() {
     });
 
     test(
-        'connectForCurrentUser auto-matches only calendars matching signed-in email',
+        'connectForCurrentUser connects all syncable calendars and prefers signed-in email target',
         () async {
       storage.clearCalendarConnection();
       calendars = [
         {
           'id': 'cal-other',
-          'name': 'Other Account',
-          'accountName': 'owner@phone.com',
+          'name': 'iCloud',
+          'accountName': 'iCloud',
           'isReadOnly': false,
         },
         {
@@ -449,24 +456,19 @@ void main() {
 
       expect(outcome, CalendarConnectOutcome.connectedAutoMatched);
       expect(await service.isConnected(), isTrue);
+      expect(service.isAllCalendarsMode, isTrue);
       expect(
         service.selectedCalendarIds,
-        equals(['cal-match-account', 'cal-match-name']),
+        equals(['cal-other', 'cal-match-account', 'cal-match-name']),
       );
+      expect(service.targetCalendar?.id, 'cal-match-account');
     });
 
     test(
-        'connectForCurrentUser returns needsCalendarPicker and stays disconnected on borrowed phone',
+        'connectForCurrentUser returns needsCalendarPicker only when device has no calendars',
         () async {
       storage.clearCalendarConnection();
-      calendars = [
-        {
-          'id': 'cal-owner',
-          'name': 'Owner Personal',
-          'accountName': 'owner@phone.com',
-          'isReadOnly': false,
-        },
-      ];
+      calendars = [];
       storage.setUserData(
         UserModel(id: 'user-guest', email: 'guest@example.com'),
       );
@@ -478,12 +480,13 @@ void main() {
       expect(service.selectedCalendarIds, isEmpty);
     });
 
-    test('upcomingEvents filters strictly to selectedCalendarIds', () async {
+    test('upcomingEvents filters to subset when selected manually and respects includeAllDay', () async {
       storage.clearCalendarConnection();
       storage.setUserData(
         UserModel(id: 'user-a', email: 'alice@example.com'),
       );
       await service.setSelectedCalendarIds(const ['cal-selected']);
+      expect(calls.any((c) => c.method == 'startWatching'), isTrue);
 
       final now = DateTime(2026, 12, 11, 10, 0);
       upcomingRawEvents = [
@@ -496,6 +499,14 @@ void main() {
           'allDay': false,
         },
         {
+          'eventId': 'evt-allday',
+          'calendarId': 'cal-selected',
+          'title': 'Team Offsite',
+          'startMillis': now.millisecondsSinceEpoch,
+          'endMillis': now.add(const Duration(days: 1)).millisecondsSinceEpoch,
+          'allDay': true,
+        },
+        {
           'eventId': 'evt-hidden',
           'calendarId': 'cal-unselected',
           'title': 'Hidden Personal Event',
@@ -505,8 +516,11 @@ void main() {
         },
       ];
 
-      final events = await service.upcomingEvents();
-      expect(events.map((e) => e.eventId), equals(['evt-kept']));
+      final withAllDay = await service.upcomingEvents(includeAllDay: true);
+      expect(withAllDay.map((e) => e.eventId), equals(['evt-kept', 'evt-allday']));
+
+      final timedOnly = await service.upcomingEvents(includeAllDay: false);
+      expect(timedOnly.map((e) => e.eventId), equals(['evt-kept']));
     });
 
     test('disconnectForCurrentUser clears connection state and selected IDs',
@@ -520,11 +534,12 @@ void main() {
       expect(service.selectedCalendarIds, isEmpty);
       expect(storage.getCalendarConnected(), isFalse);
       expect(storage.getCalendarOwnerUserId(), isNull);
+      expect(storage.getCalendarExplicitlyDisconnected(), isTrue);
     });
   });
 
   group('per-reminder calendar CRUD sync', () {
-    test('creates, updates in-place, and deletes reminder events on dismissal or atom removal', () async {
+    test('creates, updates in-place, and deletes reminder events for meetings and tasks', () async {
       final futureDue = DateTime.now().add(const Duration(days: 2));
       final updatedDue = futureDue.add(const Duration(hours: 3));
 
@@ -546,14 +561,22 @@ void main() {
             'kind': 'task',
             'status': 'confirmed',
             'completed': false,
-            'due_at': futureDue.toUtc().toIso8601String(),
+            'remind_at': futureDue.toUtc().toIso8601String(),
           },
         ],
       );
 
       expect(res1, CalendarSyncResult.synced);
       expect(service.reminderLinkFor('atom-r1', 'rem_1')?.eventId, 'evt-100');
-      expect(service.reminderLinkFor('atom-r1', 'rem_2'), isNull);
+      expect(service.reminderLinkFor('atom-r1', 'rem_2')?.eventId, 'evt-100');
+
+      final upserts = calls.where((c) => c.method == 'createOrUpdateEvent').toList();
+      expect(upserts.length, 2);
+      final taskArgs = Map<String, Object?>.from(upserts[1].arguments as Map);
+      expect(
+        (taskArgs['endMillis'] as int) - (taskArgs['startMillis'] as int),
+        const Duration(minutes: 30).inMilliseconds,
+      );
 
       calls.clear();
       await service.syncRemindersForAtom(
@@ -605,6 +628,55 @@ void main() {
 
       await service.removeAllReminderEventsForAtom('atom-r1');
       expect(service.reminderLinkFor('atom-r1', 'rem_3'), isNull);
+    });
+
+    test('deletes orphaned reminder calendar links removed from atom reminders', () async {
+      final futureDue = DateTime.now().add(const Duration(days: 2));
+
+      await service.syncRemindersForAtom(
+        atomId: 'atom-orphan',
+        atomTitle: 'Roadmap Review',
+        reminders: [
+          {
+            'id': 'rem_keep',
+            'title': 'Follow-up call',
+            'kind': 'meeting',
+            'status': 'confirmed',
+            'completed': false,
+            'due_at': futureDue.toUtc().toIso8601String(),
+          },
+          {
+            'id': 'rem_drop',
+            'title': 'Send summary',
+            'kind': 'task',
+            'status': 'confirmed',
+            'completed': false,
+            'due_at': futureDue.add(const Duration(hours: 2)).toUtc().toIso8601String(),
+          },
+        ],
+      );
+      expect(service.reminderLinkFor('atom-orphan', 'rem_keep'), isNotNull);
+      expect(service.reminderLinkFor('atom-orphan', 'rem_drop'), isNotNull);
+
+      calls.clear();
+      await service.syncRemindersForAtom(
+        atomId: 'atom-orphan',
+        atomTitle: 'Roadmap Review',
+        reminders: [
+          {
+            'id': 'rem_keep',
+            'title': 'Follow-up call',
+            'kind': 'meeting',
+            'status': 'confirmed',
+            'completed': false,
+            'due_at': futureDue.toUtc().toIso8601String(),
+          },
+        ],
+      );
+
+      expect(calls.any((c) => c.method == 'deleteEvent'), isTrue);
+      expect(service.reminderLinkFor('atom-orphan', 'rem_keep'), isNotNull);
+      expect(service.reminderLinkFor('atom-orphan', 'rem_drop'), isNull);
     });
   });
 }

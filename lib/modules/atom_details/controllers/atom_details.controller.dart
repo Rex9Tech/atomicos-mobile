@@ -22,6 +22,11 @@ import '../../home/services/home.service.dart';
 import '../../molecule/controllers/molecule.controller.dart';
 
 class AtomDetailsController extends GetxController {
+  AtomDetailsController({this.initialAtomId});
+
+  final String? initialAtomId;
+  AtomDetailsController? _previousActive;
+
   final HomeService _home = Get.find<HomeService>();
   final CategoryService _categories = Get.find<CategoryService>();
   OfflineCacheService? get _cache =>
@@ -101,6 +106,7 @@ class AtomDetailsController extends GetxController {
   // ===== Note (editable from the details screen) =====
   final RxBool isEditingNote = false.obs;
   final RxBool isSavingNote = false.obs;
+  final FocusNode noteFocusNode = FocusNode();
   final RxnString togglingReminderId = RxnString();
   final RxSet<String> selectedProposedIds = <String>{}.obs;
   final RxBool isConfirmingReminders = false.obs;
@@ -262,10 +268,13 @@ class AtomDetailsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _previousActive = active;
     active = this;
 
     final args = Get.arguments;
-    final id = args is Map
+    final id = initialAtomId?.trim().isNotEmpty == true
+        ? initialAtomId!.trim()
+        : args is Map
         ? args['atom_id']?.toString()
         : (args is String ? args : null);
     if (id != null && id.isNotEmpty) {
@@ -336,9 +345,14 @@ class AtomDetailsController extends GetxController {
       final speech = _speech;
       if (speech != null) unawaited(speech.stopListening());
     }
-    if (active == this) active = null;
+    if (active == this) {
+      active = (_previousActive != null && !_previousActive!.isClosed)
+          ? _previousActive
+          : null;
+    }
     _player.dispose();
     noteController.dispose();
+    noteFocusNode.dispose();
     transcriptSearchController.dispose();
     inlineAskFocusNode.dispose();
     inlineAskController.dispose();
@@ -515,9 +529,17 @@ class AtomDetailsController extends GetxController {
   void startEditingNote() {
     noteController.text = atom.value?.note ?? '';
     isEditingNote.value = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!isClosed && isEditingNote.value) {
+        noteFocusNode.requestFocus();
+      }
+    });
   }
 
-  void cancelEditingNote() => isEditingNote.value = false;
+  void cancelEditingNote() {
+    noteFocusNode.unfocus();
+    isEditingNote.value = false;
+  }
 
   /// PUT /v1/atoms/:id - persists the note typed on the details screen
   /// (an empty input clears it server-side).
@@ -532,6 +554,7 @@ class AtomDetailsController extends GetxController {
       );
       if (result.success && result.data != null) {
         atom.value = result.data;
+        noteFocusNode.unfocus();
         isEditingNote.value = false;
         AppSnackbar.success(AppLocales.atom.noteSaved.tr);
         return true;
@@ -563,12 +586,15 @@ class AtomDetailsController extends GetxController {
   }
 
   /// Reconciles all confirmed reminders on [next] with the device calendar:
-  /// creates/updates events for active future meeting reminders, deletes any
-  /// dismissed/completed ones, and offers to connect once if disconnected.
-  Future<void> _handleNextMeeting(AtomModel next) async {
-    if (!Get.isRegistered<DeviceCalendarService>()) return;
+  /// creates/updates events for active reminders, deletes any
+  /// dismissed/completed ones, and offers to connect if disconnected.
+  Future<bool> _handleNextMeeting(
+    AtomModel next, {
+    bool promptIfDisconnected = false,
+  }) async {
+    if (!Get.isRegistered<DeviceCalendarService>()) return false;
     final device = Get.find<DeviceCalendarService>();
-    if (!device.isSupported) return;
+    if (!device.isSupported) return false;
 
     final now = DateTime.now();
     DateTime? earliestStart;
@@ -579,12 +605,14 @@ class AtomDetailsController extends GetxController {
       if (rid.isNotEmpty && device.reminderLinkFor(next.id, rid) != null) {
         hasSyncedLink = true;
       }
-      if (reminder[AtomKeys.kind]?.toString() != AtomReminderKinds.meeting) {
+      final dueRaw = reminder[AtomKeys.dueAt]?.toString().trim() ?? '';
+      final remindRaw = reminder[AtomKeys.remindAt]?.toString().trim() ?? '';
+      final dueIso = dueRaw.isNotEmpty ? dueRaw : remindRaw;
+      final parsed = DateTime.tryParse(dueIso)?.toLocal();
+      if (parsed == null ||
+          parsed.isBefore(now.subtract(const Duration(minutes: 15)))) {
         continue;
       }
-      final dueIso = reminder[AtomKeys.dueAt]?.toString() ?? '';
-      final parsed = DateTime.tryParse(dueIso)?.toLocal();
-      if (parsed == null || !parsed.isAfter(now)) continue;
       if (earliestStart == null || parsed.isBefore(earliestStart)) {
         earliestStart = parsed;
       }
@@ -599,20 +627,29 @@ class AtomDetailsController extends GetxController {
         reminders: next.reminders,
         description: AppLocales.calendar.nextMeetingEventDescription.tr,
       );
+      var showedToast = false;
       if (hadNoLinks && result == CalendarSyncResult.synced) {
         AppSnackbar.success(
           AppLocales.calendar.nextMeetingAdded.trParams({
             'date': _formatNextMeeting(firstStart),
           }),
         );
+        showedToast = true;
       }
+      await refreshCalendarConsumers();
       _refreshExternalSchedules(updatedAtom: next);
-      return;
+      return showedToast;
     }
 
-    if (earliestStart != null && !hasSyncedLink) {
-      await _promptNextMeetingConnect(next, earliestStart, device);
+    if (earliestStart != null && (!hasSyncedLink || promptIfDisconnected)) {
+      return _promptNextMeetingConnect(
+        next,
+        earliestStart,
+        device,
+        forcePrompt: promptIfDisconnected,
+      );
     }
+    return false;
   }
 
   void _refreshExternalSchedules({
@@ -626,8 +663,11 @@ class AtomDetailsController extends GetxController {
       }
       unawaited(homeCtrl.refreshUpcomingMeetings());
     }
-    if (Get.isRegistered<AgendaController>()) {
-      final agenda = Get.find<AgendaController>();
+    final agenda = AgendaController.active ??
+        (Get.isRegistered<AgendaController>()
+            ? Get.find<AgendaController>()
+            : null);
+    if (agenda != null) {
       if (updatedAtom != null) {
         agenda.syncAtomLocal(updatedAtom);
       } else if (deletedAtomId != null && deletedAtomId.isNotEmpty) {
@@ -637,17 +677,18 @@ class AtomDetailsController extends GetxController {
     }
   }
 
-  Future<void> _promptNextMeetingConnect(
+  Future<bool> _promptNextMeetingConnect(
     AtomModel next,
     DateTime start,
-    DeviceCalendarService device,
-  ) async {
+    DeviceCalendarService device, {
+    bool forcePrompt = false,
+  }) async {
     final context = Get.context;
-    if (context == null) return;
+    if (context == null) return false;
 
     final storage = Get.find<StorageService>();
     final prompts = storage.getNextMeetingPrompts();
-    if (prompts[next.id] == true) return; // asked once per atom
+    if (!forcePrompt && prompts[next.id] == true) return false; // asked once per atom
     prompts[next.id] = true;
     storage.setNextMeetingPrompts(prompts);
 
@@ -660,25 +701,32 @@ class AtomDetailsController extends GetxController {
       confirmLabel: AppLocales.calendar.connectAction.tr,
       cancelLabel: AppLocales.calendar.notNow.tr,
     );
-    if (!shouldConnect) return;
+    if (!shouldConnect) return false;
 
     final connected = await connectDeviceCalendarFlow(
       showSuccessSnackbar: false,
     );
     if (connected) {
-      await device.syncRemindersForAtom(
+      final syncResult = await device.syncRemindersForAtom(
         atomId: next.id,
         atomTitle: next.title,
         reminders: next.reminders,
         description: AppLocales.calendar.nextMeetingEventDescription.tr,
       );
-      AppSnackbar.success(
-        AppLocales.calendar.nextMeetingAdded.trParams({
-          'date': _formatNextMeeting(start),
-        }),
-      );
+      var showedToast = false;
+      if (syncResult == CalendarSyncResult.synced) {
+        AppSnackbar.success(
+          AppLocales.calendar.nextMeetingAdded.trParams({
+            'date': _formatNextMeeting(start),
+          }),
+        );
+        showedToast = true;
+      }
+      await refreshCalendarConsumers();
       _refreshExternalSchedules(updatedAtom: next);
+      return showedToast;
     }
+    return false;
   }
 
   static String _formatNextMeeting(DateTime time) =>
@@ -1352,9 +1400,14 @@ class AtomDetailsController extends GetxController {
         final updated = result.data!;
         atom.value = updated;
         _cache?.upsertAtom(updated);
-        unawaited(_handleNextMeeting(updated));
+        final showedCalendarToast = await _handleNextMeeting(
+          updated,
+          promptIfDisconnected: confirmIds.isNotEmpty,
+        );
         _refreshExternalSchedules(updatedAtom: updated);
-        AppSnackbar.success(successMessage);
+        if (!showedCalendarToast) {
+          AppSnackbar.success(successMessage);
+        }
       } else {
         AppSnackbar.error(
           result.message.isNotEmpty
@@ -1396,7 +1449,8 @@ class AtomDetailsController extends GetxController {
         final updated = result.data!;
         atom.value = updated;
         _cache?.upsertAtom(updated);
-        unawaited(_handleNextMeeting(updated));
+        await _handleNextMeeting(updated);
+        _refreshExternalSchedules(updatedAtom: updated);
         AppSnackbar.success(AppLocales.atom.remindersConfirmed.tr);
         return true;
       }

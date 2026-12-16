@@ -330,13 +330,13 @@ final class CalendarBridge {
     let start = Date(timeIntervalSince1970: startMillis / 1000)
     let end = Date(timeIntervalSince1970: endMillis / 1000)
     let calendars = store.calendars(for: .event).filter {
-      $0.allowsContentModifications && $0.type != .birthday && $0.type != .subscription
+      $0.type != .birthday
     }
     if calendars.isEmpty { return [] }
     let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)
     return store.events(matching: predicate)
       .filter { event in
-        guard event.status != .canceled, !event.isAllDay else { return false }
+        guard event.status != .canceled else { return false }
         let declined = event.attendees?.contains {
           $0.isCurrentUser && $0.participantStatus == .declined
         } ?? false

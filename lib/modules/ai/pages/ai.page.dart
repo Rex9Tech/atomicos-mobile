@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
@@ -1842,7 +1841,10 @@ class _AiPageState extends State<AiPage> {
                       fontWeight: FontWeight.w700,
                     ),
                   )
-                : VoiceLevelBars(level: controller.voiceLevel.value),
+                : AppVoiceWaveform(
+                    level: controller.voiceLevel.value,
+                    active: !controller.isRecordingPaused,
+                  ),
           ),
           SizedBox(width: Design.spacing.md),
           _RoundActionButton(
@@ -2126,7 +2128,6 @@ class _TranscriptCard extends StatelessWidget {
   }
 }
 
-/// Renders a chat message body as markdown, sized for a bubble or card.
 class _ChatMarkdown extends StatelessWidget {
   const _ChatMarkdown({required this.data});
 
@@ -2134,63 +2135,7 @@ class _ChatMarkdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final base = context.typo.bodyMedium.copyWith(
-      color: colors.textPrimary,
-      height: 1.45,
-    );
-
-    return MarkdownBody(
-      data: data,
-      shrinkWrap: true,
-      onTapLink: (text, href, title) {
-        AppRoutes.handleMarkdownLink(href);
-      },
-      styleSheet: MarkdownStyleSheet(
-        p: base,
-        pPadding: const EdgeInsets.only(bottom: 6),
-        strong: base.copyWith(fontWeight: FontWeight.w700),
-        em: base.copyWith(fontStyle: FontStyle.italic),
-        h1: context.typo.headline3.copyWith(
-          color: colors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-        h1Padding: const EdgeInsets.only(top: 6, bottom: 4),
-        h2: context.typo.headline4.copyWith(
-          color: colors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-        h2Padding: const EdgeInsets.only(top: 6, bottom: 4),
-        h3: context.typo.labelLarge.copyWith(
-          color: colors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-        h3Padding: const EdgeInsets.only(top: 4, bottom: 2),
-        listIndent: 14.0,
-        listBulletPadding: const EdgeInsets.only(right: 6),
-        listBullet: base,
-        blockquote: base.copyWith(color: colors.textSecondary),
-        blockquoteDecoration: BoxDecoration(
-          color: colors.primary.withValues(alpha: 0.08),
-          border: Border(left: BorderSide(color: colors.primary, width: 3)),
-        ),
-        code: context.typo.bodySmall.copyWith(
-          color: colors.primary,
-          backgroundColor: colors.primary.withValues(alpha: 0.08),
-        ),
-        codeblockDecoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(Design.spacing.radiusMedium),
-          border: Border.all(color: colors.border),
-        ),
-        codeblockPadding: EdgeInsets.all(Design.spacing.sm),
-        tableBorder: TableBorder.all(color: colors.border),
-        a: base.copyWith(
-          color: colors.primary,
-          decoration: TextDecoration.underline,
-        ),
-      ),
-    );
+    return AppMarkdown(data: data);
   }
 }
 

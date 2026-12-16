@@ -14,6 +14,7 @@ class MoleculeController extends GetxController {
   MoleculeController({required this.moleculeId, required this.moleculeName});
 
   static MoleculeController? active;
+  MoleculeController? _previousActive;
 
   final String moleculeId;
   final String moleculeName;
@@ -43,6 +44,7 @@ class MoleculeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _previousActive = active;
     active = this;
     if (Get.isRegistered<CategoryService>()) {
       final cached = Get.find<CategoryService>().categories
@@ -63,7 +65,11 @@ class MoleculeController extends GetxController {
 
   @override
   void onClose() {
-    if (active == this) active = null;
+    if (active == this) {
+      active = (_previousActive != null && !_previousActive!.isClosed)
+          ? _previousActive
+          : null;
+    }
     super.onClose();
   }
 

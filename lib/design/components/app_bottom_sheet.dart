@@ -132,13 +132,15 @@ class AppBottomSheet extends StatelessWidget {
           ),
         );
 
-        if (keyboardInset == 0) return sheet;
+        if (keyboardInset == 0) return TapRegionSurface(child: sheet);
 
-        return AnimatedPadding(
-          duration: Design.timers.short,
-          curve: Design.timers.easeInOut,
-          padding: EdgeInsets.only(bottom: keyboardInset),
-          child: sheet,
+        return TapRegionSurface(
+          child: AnimatedPadding(
+            duration: Design.timers.short,
+            curve: Design.timers.easeInOut,
+            padding: EdgeInsets.only(bottom: keyboardInset),
+            child: sheet,
+          ),
         );
       },
     );

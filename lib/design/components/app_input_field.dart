@@ -207,8 +207,13 @@ class AppInputField extends StatelessWidget {
         );
     final resolvedTapGroup = tapRegionGroupId ?? EditableText;
     final tapOutside = unfocusOnTapOutside
-        ? (_) => FocusManager.instance.primaryFocus?.unfocus()
-        : null;
+        ? (_) {
+            final focus = FocusManager.instance.primaryFocus;
+            if (focus != null && focus.hasPrimaryFocus) {
+              focus.unfocus();
+            }
+          }
+        : (_) {};
 
     if (isIOS) {
       return CupertinoTextField(
