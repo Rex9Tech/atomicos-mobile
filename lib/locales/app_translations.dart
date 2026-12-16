@@ -202,6 +202,16 @@ class AppTranslations extends Translations {
       AppLocales.ai.listen: 'Listen',
       AppLocales.ai.thinking: 'AtomicOS is thinking…',
       AppLocales.ai.cancelListening: 'Cancel listening',
+      AppLocales.ai.voiceCommandListening: 'Listening...',
+      AppLocales.ai.voiceCommandUnderstanding: 'Understanding...',
+      AppLocales.ai.voiceCommandPlaceholder:
+          'Try "Summary of today\'s meetings" or "Open Harris space"',
+      AppLocales.ai.voiceCommandHint:
+          'Pause 3s or say "Atom go" to run automatically, or tap Go.',
+      AppLocales.ai.voiceCommandGo: 'Go',
+      AppLocales.ai.voiceMaxDurationReached:
+          '2-minute dictation limit reached. Tap the mic to add more.',
+      AppLocales.ai.voiceAppendHint: 'Add by voice',
       AppLocales.ai.typeMessage: 'Type your message...',
       AppLocales.ai.send: 'Send',
       AppLocales.ai.composerHint: 'Message AtomicOS…',
@@ -885,6 +895,7 @@ class AppTranslations extends Translations {
       AppLocales.home.loadFailed: 'Could not load your workspace',
       AppLocales.home.loadFailedSub: 'Check your connection and try again.',
       AppLocales.home.askAtom: 'Ask AtomicOS',
+      AppLocales.home.voiceCommand: 'Voice Command',
       AppLocales.home.newAtomSheetSub:
           'Choose the fastest way to capture context into AtomicOS.',
       AppLocales.home.devTools: 'Dev tools',
@@ -1498,6 +1509,16 @@ class AppTranslations extends Translations {
       AppLocales.ai.messagesCount: '@count စောင်',
       AppLocales.ai.listen: 'နားထောင်',
       AppLocales.ai.cancelListening: 'ရပ်မည်',
+      AppLocales.ai.voiceCommandListening: 'နားထောင်နေသည်...',
+      AppLocales.ai.voiceCommandUnderstanding: 'နားလည်အောင် စိစစ်နေသည်...',
+      AppLocales.ai.voiceCommandPlaceholder:
+          'ဥပမာ "ဒီနေ့ အစည်းအဝေး အနှစ်ချုပ်" သို့မဟုတ် "Harris space ဖွင့်ပါ"',
+      AppLocales.ai.voiceCommandHint:
+          '၃ စက္ကန့် ရပ်ထားပါ သို့မဟုတ် "Atom go" ဟုပြောပါ၊ သို့မဟုတ် Go နှိပ်ပါ။',
+      AppLocales.ai.voiceCommandGo: 'Go',
+      AppLocales.ai.voiceMaxDurationReached:
+          '၂ မိနစ် ပြည့်သွားပါပြီ။ ဆက်ပြောရန် မိုက်ခရိုဖုန်းကို ထပ်နှိပ်ပါ။',
+      AppLocales.ai.voiceAppendHint: 'အသံဖြင့် ထပ်ထည့်မည်',
       AppLocales.ai.thinking: 'AtomicOS စဉ်းစားနေသည်…',
       AppLocales.ai.actionItems: 'လုပ်ဆောင်ရန်',
       AppLocales.ai.typeMessage: 'မက်ဆေ့ဂျ် ရေးပါ...',
@@ -2189,6 +2210,7 @@ class AppTranslations extends Translations {
       AppLocales.home.loadFailed: 'သင့် workspace ကို မတင်နိုင်ပါ',
       AppLocales.home.loadFailedSub: 'ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။',
       AppLocales.home.askAtom: 'မေးမည်',
+      AppLocales.home.voiceCommand: 'အသံဖြင့် ခိုင်းစေမည်',
       AppLocales.home.newAtomSheetSub:
           'AtomicOS ထဲ အမြန်ဆုံး ထည့်နည်းကို ရွေးပါ။',
       AppLocales.home.devTools: 'Dev tools',

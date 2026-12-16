@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/modules/ai/components/voice_level_bars.dart';
 
 /// Descriptor for a `/slash` preset displayed inside [AppSlashPresetPalette].
 class AppSlashPresetItem {
@@ -88,7 +89,9 @@ class AppComposerChip extends StatelessWidget {
 /// Single-source-of-truth composer shared by Ask AtomicOS and Atom Details:
 /// - Left `+` attachment circle button (42px)
 /// - Unified [AppInputField.osTextField] middle input (42px min height)
-/// - Right Send/Stop circle button (42px) with paper-plane icon
+/// - Telegram-style trailing button: neumorphic Mic when empty, paper-plane
+///   Send when draft is present (with inline append Mic inside the input), and
+///   live neumorphic waveform + timer strip above while dictating.
 /// - Optional selected chips row, horizontal suggestion rail, and keyboard-aware
 ///   [AppSlashPresetPalette] popup above the composer.
 class AppAskComposer extends StatefulWidget {
@@ -103,6 +106,14 @@ class AppAskComposer extends StatefulWidget {
     this.onStop,
     this.onAttachTap,
     this.isBusy = false,
+    this.isListening = false,
+    this.voiceLevel = 0.0,
+    this.listeningSeconds = 0,
+    this.maxListeningSeconds = 120,
+    this.onVoiceTap,
+    this.onVoiceCancel,
+    this.voiceCancelLabel,
+    this.voiceAppendHint,
     this.maxLines = 4,
     this.contextChips = const <Widget>[],
     this.showSlashPalette = false,
@@ -124,6 +135,14 @@ class AppAskComposer extends StatefulWidget {
   final String hintText;
   final bool isReady;
   final bool isBusy;
+  final bool isListening;
+  final double voiceLevel;
+  final int listeningSeconds;
+  final int maxListeningSeconds;
+  final VoidCallback? onVoiceTap;
+  final VoidCallback? onVoiceCancel;
+  final String? voiceCancelLabel;
+  final String? voiceAppendHint;
   final int maxLines;
   final List<Widget> contextChips;
   final bool showSlashPalette;
@@ -189,6 +208,75 @@ class _AppAskComposerState extends State<AppAskComposer> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.isListening)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+                      child: AppNeumoSurface(
+                        depth: ENeumoDepth.inset,
+                        radius: 16,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: colors.error,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: VoiceLevelBars(
+                                level: widget.voiceLevel,
+                                barCount: 16,
+                                height: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              _formatVoiceTimer(
+                                widget.listeningSeconds,
+                                widget.maxListeningSeconds,
+                              ),
+                              style: context.typo.caption.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            if (widget.onVoiceCancel != null) ...[
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  widget.onVoiceCancel!();
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    widget.voiceCancelLabel ?? 'Cancel',
+                                    style: context.typo.caption.copyWith(
+                                      color: colors.error,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                   if (widget.contextChips.isNotEmpty)
                     AppScrollView(
                       scrollDirection: Axis.horizontal,
@@ -259,6 +347,34 @@ class _AppAskComposerState extends State<AppAskComposer> {
                             ),
                           ),
                         ),
+                        if (!widget.isListening &&
+                            !widget.isBusy &&
+                            widget.isReady &&
+                            widget.onVoiceTap != null) ...[
+                          const SizedBox(width: 4),
+                          Semantics(
+                            button: true,
+                            label: widget.voiceAppendHint ?? 'Add by voice',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                widget.onVoiceTap!();
+                              },
+                              child: SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: Center(
+                                  child: Icon(
+                                    Design.icons.mic,
+                                    size: 19,
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(width: 8),
                         _buildTrailingAction(context),
                       ],
@@ -274,11 +390,52 @@ class _AppAskComposerState extends State<AppAskComposer> {
     );
   }
 
+  String _formatVoiceTimer(int elapsed, int max) {
+    String fmt(int secs) {
+      final safe = secs < 0 ? 0 : secs;
+      final m = safe ~/ 60;
+      final s = (safe % 60).toString().padLeft(2, '0');
+      return '$m:$s';
+    }
+
+    return '${fmt(elapsed)} / ${fmt(max)}';
+  }
+
   Widget _buildTrailingAction(BuildContext context) {
     final colors = context.colors;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
 
-    if (widget.isBusy) {
-      return AppNeumoPressable(
+    Widget button;
+    if (widget.isListening && widget.onVoiceTap != null) {
+      button = AppNeumoPressable(
+        key: const ValueKey('voice_stop'),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          widget.onVoiceTap!();
+        },
+        circle: true,
+        soft: true,
+        width: 42,
+        height: 42,
+        padding: const EdgeInsets.all(3),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colors.error.withValues(alpha: 0.14),
+            border: Border.all(
+              color: colors.error.withValues(alpha: 0.36),
+            ),
+          ),
+          child: Icon(
+            Design.icons.stop,
+            size: 16,
+            color: colors.error,
+          ),
+        ),
+      );
+    } else if (widget.isBusy) {
+      button = AppNeumoPressable(
+        key: const ValueKey('busy_stop'),
         onTap: widget.onStop,
         circle: true,
         soft: true,
@@ -300,10 +457,27 @@ class _AppAskComposerState extends State<AppAskComposer> {
           ),
         ),
       );
-    }
-
-    if (!widget.isReady) {
-      return AppNeumoSurface(
+    } else if (!widget.isReady && widget.onVoiceTap != null) {
+      button = AppNeumoPressable(
+        key: const ValueKey('telegram_mic'),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          widget.onVoiceTap!();
+        },
+        circle: true,
+        soft: true,
+        width: 42,
+        height: 42,
+        padding: EdgeInsets.zero,
+        child: Icon(
+          Design.icons.mic,
+          size: 20,
+          color: colors.primary,
+        ),
+      );
+    } else if (!widget.isReady) {
+      button = AppNeumoSurface(
+        key: const ValueKey('muted_send'),
         circle: true,
         soft: true,
         width: 42,
@@ -315,28 +489,45 @@ class _AppAskComposerState extends State<AppAskComposer> {
           color: colors.textMuted,
         ),
       );
+    } else {
+      button = GestureDetector(
+        key: const ValueKey('primary_send'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.lightImpact();
+          widget.onSend();
+        },
+        child: Container(
+          height: 42,
+          width: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: colors.neumoPrimaryGradient(),
+            boxShadow: colors.neumoPrimaryShadowSoft,
+          ),
+          child: Icon(
+            Design.icons.send,
+            size: 18,
+            color: colors.onPrimary,
+          ),
+        ),
+      );
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        HapticFeedback.lightImpact();
-        widget.onSend();
-      },
-      child: Container(
-        height: 42,
-        width: 42,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: colors.neumoPrimaryGradient(),
-          boxShadow: colors.neumoPrimaryShadowSoft,
-        ),
-        child: Icon(
-          Design.icons.send,
-          size: 18,
-          color: colors.onPrimary,
+    return AnimatedSwitcher(
+      duration: reducedMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.9, end: 1.0).animate(animation),
+          child: child,
         ),
       ),
+      child: button,
     );
   }
 }

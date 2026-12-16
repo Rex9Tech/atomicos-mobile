@@ -15,3 +15,4 @@ export 'money.helper.dart';
 export 'credits.helper.dart';
 export 'network.helper.dart';
 export 'slash_command_input.helper.dart';
+export 'voice_dictation_guard.dart';

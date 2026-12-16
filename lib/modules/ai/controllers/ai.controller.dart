@@ -119,7 +119,14 @@ class AiController extends GetxController {
   bool _isSubmitting = false;
   String _textBeforeListen = '';
   Worker? _liveTextWorker;
+  Worker? _voiceLevelWorker;
   Worker? _playbackWorker;
+
+  final RxInt listeningSeconds = 0.obs;
+  late final VoiceDictationGuard _dictationGuard = VoiceDictationGuard(
+    elapsedSeconds: listeningSeconds,
+    onAutoStop: _handleDictationAutoStop,
+  );
 
   RxBool get isRecording => _speech.isListening;
   RxDouble get voiceLevel => _speech.voiceLevel;
@@ -476,7 +483,9 @@ class AiController extends GetxController {
   void onClose() {
     _isDisposed = true;
     if (identical(active, this)) active = null;
+    _dictationGuard.dispose();
     _liveTextWorker?.dispose();
+    _voiceLevelWorker?.dispose();
     _playbackWorker?.dispose();
     _stopRecordingTicker();
     _stopProcessingWatchdog();
@@ -2074,11 +2083,19 @@ class AiController extends GetxController {
     final result = await _speech.startListening(seed: slashInput.cleanText);
     if (result == ESpeechListenResult.started) {
       recordingStage.value = 'recording';
+      _dictationGuard.start();
+      _voiceLevelWorker?.dispose();
+      _voiceLevelWorker = ever<double>(_speech.voiceLevel, (level) {
+        if (level > 0.12) _dictationGuard.noteSpeechActivity();
+      });
       return;
     }
 
+    _dictationGuard.stop();
     _liveTextWorker?.dispose();
     _liveTextWorker = null;
+    _voiceLevelWorker?.dispose();
+    _voiceLevelWorker = null;
 
     switch (result) {
       case ESpeechListenResult.disconnected:
@@ -2095,8 +2112,11 @@ class AiController extends GetxController {
   }
 
   Future<void> stopListening() async {
+    _dictationGuard.stop();
     _liveTextWorker?.dispose();
     _liveTextWorker = null;
+    _voiceLevelWorker?.dispose();
+    _voiceLevelWorker = null;
     await _speech.stopListening();
     if (recordingStage.value == 'recording') {
       recordingStage.value = 'paused';
@@ -2109,7 +2129,16 @@ class AiController extends GetxController {
     recordingStage.value = isDetailsMode ? 'idle' : 'recording';
   }
 
+  void _handleDictationAutoStop(String reason) {
+    if (_isDisposed) return;
+    unawaited(stopListening());
+    if (reason == 'max_duration') {
+      AppSnackbar.info(AppLocales.ai.voiceMaxDurationReached.tr);
+    }
+  }
+
   void _setInputText(String text) {
+    _dictationGuard.noteSpeechActivity();
     slashInput.setText(text);
   }
 

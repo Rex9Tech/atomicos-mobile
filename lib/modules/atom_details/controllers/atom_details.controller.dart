@@ -71,6 +71,27 @@ class AtomDetailsController extends GetxController {
   late final FocusNode inlineAskFocusNode = FocusNode(
     onKeyEvent: (_, event) => inlineSlashInput.handleKeyEvent(event),
   );
+  final RxInt inlineListeningSeconds = 0.obs;
+  final RxBool _inlineListeningFallback = false.obs;
+  final RxDouble _inlineVoiceLevelFallback = 0.0.obs;
+  bool _inlineDictationActive = false;
+  String _inlineTextBeforeListen = '';
+  Worker? _inlineLiveTextWorker;
+  Worker? _inlineVoiceLevelWorker;
+  late final VoiceDictationGuard _inlineDictationGuard = VoiceDictationGuard(
+    elapsedSeconds: inlineListeningSeconds,
+    onAutoStop: _handleInlineDictationAutoStop,
+  );
+
+  SpeechService? get _speech =>
+      Get.isRegistered<SpeechService>() ? Get.find<SpeechService>() : null;
+  PermissionService? get _permissions =>
+      Get.isRegistered<PermissionService>() ? Get.find<PermissionService>() : null;
+  bool get isInlineListening =>
+      _inlineDictationActive &&
+      (_speech?.isListening.value ?? _inlineListeningFallback.value);
+  double get inlineVoiceLevel =>
+      _speech?.voiceLevel.value ?? _inlineVoiceLevelFallback.value;
 
   static const List<double> _speedSteps = [1.0, 1.25, 1.5, 2.0];
 
@@ -307,6 +328,14 @@ class AtomDetailsController extends GetxController {
   void onClose() {
     _etaTimer?.cancel();
     _stopDiarizationPolling();
+    _inlineDictationGuard.dispose();
+    _inlineLiveTextWorker?.dispose();
+    _inlineVoiceLevelWorker?.dispose();
+    if (_inlineDictationActive) {
+      _inlineDictationActive = false;
+      final speech = _speech;
+      if (speech != null) unawaited(speech.stopListening());
+    }
     if (active == this) active = null;
     _player.dispose();
     noteController.dispose();
@@ -1016,6 +1045,9 @@ class AtomDetailsController extends GetxController {
 
   void submitInlineAsk() {
     if (!requireOnline()) return;
+    if (_inlineDictationActive) {
+      unawaited(stopInlineListening());
+    }
     final current = atom.value;
     final prompt = inlineSlashInput.buildOutgoingPrompt();
     if (current == null || prompt.isEmpty) return;
@@ -1032,6 +1064,79 @@ class AtomDetailsController extends GetxController {
       initialPrompt: prompt,
       autoSend: true,
     );
+  }
+
+  Future<void> toggleInlineListening() async {
+    if (_inlineDictationActive && (_speech?.isListenSessionActive ?? false)) {
+      await stopInlineListening();
+    } else {
+      await _startInlineListening();
+    }
+  }
+
+  Future<void> _startInlineListening() async {
+    final speech = _speech;
+    if (speech == null) return;
+    if (!requireOnline()) return;
+
+    _inlineTextBeforeListen = inlineSlashInput.cleanText;
+    _inlineLiveTextWorker?.dispose();
+    _inlineLiveTextWorker = ever<String>(speech.liveText, (text) {
+      _inlineDictationGuard.noteSpeechActivity();
+      inlineSlashInput.setText(text);
+    });
+
+    final result = await speech.startListening(seed: inlineSlashInput.cleanText);
+    if (result == ESpeechListenResult.started) {
+      _inlineDictationActive = true;
+      _inlineDictationGuard.start();
+      _inlineVoiceLevelWorker?.dispose();
+      _inlineVoiceLevelWorker = ever<double>(speech.voiceLevel, (level) {
+        if (level > 0.12) _inlineDictationGuard.noteSpeechActivity();
+      });
+      return;
+    }
+
+    _inlineDictationGuard.stop();
+    _inlineLiveTextWorker?.dispose();
+    _inlineLiveTextWorker = null;
+    _inlineVoiceLevelWorker?.dispose();
+    _inlineVoiceLevelWorker = null;
+
+    switch (result) {
+      case ESpeechListenResult.disconnected:
+      case ESpeechListenResult.capturedOffline:
+        AppSnackbar.error(AppLocales.ai.aiTranscriptionFailed.tr);
+      case ESpeechListenResult.permissionDenied:
+        await _permissions?.promptMicrophoneSettings();
+      case ESpeechListenResult.failed:
+        AppSnackbar.error(AppLocales.ai.aiStartRecordingFailed.tr);
+      case ESpeechListenResult.alreadyListening:
+      case ESpeechListenResult.started:
+        break;
+    }
+  }
+
+  Future<void> stopInlineListening() async {
+    _inlineDictationActive = false;
+    _inlineDictationGuard.stop();
+    _inlineLiveTextWorker?.dispose();
+    _inlineLiveTextWorker = null;
+    _inlineVoiceLevelWorker?.dispose();
+    _inlineVoiceLevelWorker = null;
+    await _speech?.stopListening();
+  }
+
+  Future<void> cancelInlineListening() async {
+    await stopInlineListening();
+    inlineSlashInput.setText(_inlineTextBeforeListen);
+  }
+
+  void _handleInlineDictationAutoStop(String reason) {
+    unawaited(stopInlineListening());
+    if (reason == 'max_duration') {
+      AppSnackbar.info(AppLocales.ai.voiceMaxDurationReached.tr);
+    }
   }
 
   /// Cycles playback speed through 1x → 1.25x → 1.5x → 2x → 1x.

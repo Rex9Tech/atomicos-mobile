@@ -1026,6 +1026,17 @@ class FakeAiService extends AiService {
   /// Records the room id of the most recent [getHistory] call.
   String? lastHistoryRoomId;
 
+  /// Optional scripted response for [routeVoiceCommand] in tests.
+  VoiceCommandResult? voiceCommandResult;
+  final List<String> routedVoiceTranscripts = [];
+
+  @override
+  Future<VoiceCommandResult> routeVoiceCommand(String transcript) async {
+    routedVoiceTranscripts.add(transcript);
+    return voiceCommandResult ??
+        VoiceCommandResult(action: 'ask', prompt: transcript.trim());
+  }
+
   /// The most recent [chat] request - lets tests assert the composed context.
   AiChatRequest? lastChatRequest;
 

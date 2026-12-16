@@ -2922,6 +2922,18 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
           },
           hintText: AppLocales.ai.askAboutAtomHint.tr,
           isReady: ready,
+          isListening: controller.isInlineListening,
+          voiceLevel: controller.inlineVoiceLevel,
+          listeningSeconds: controller.inlineListeningSeconds.value,
+          maxListeningSeconds: VoiceDictationGuard.defaultMaxDurationSeconds,
+          onVoiceTap: Get.isRegistered<SpeechService>()
+              ? controller.toggleInlineListening
+              : null,
+          onVoiceCancel: Get.isRegistered<SpeechService>()
+              ? controller.cancelInlineListening
+              : null,
+          voiceCancelLabel: AppLocales.common.cancel.tr,
+          voiceAppendHint: AppLocales.ai.voiceAppendHint.tr,
           maxLines: 3,
           padding: EdgeInsets.symmetric(
             horizontal: Design.spacing.screenPadding,

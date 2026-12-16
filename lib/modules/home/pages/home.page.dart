@@ -14,6 +14,7 @@ import '../controllers/home.controller.dart';
 import '../data/models/models.dart';
 import '../widgets/home_speed_dial.dart';
 import '../widgets/meetings_block.dart';
+import '../widgets/voice_command_sheet.dart';
 import 'widgets/notification_bell.dart';
 
 /// The workspace home: the user's neurons. Each neuron card opens that
@@ -58,6 +59,10 @@ class HomePage extends GetView<AuthController> {
             onNewAtom: () => _showCreateSheet(context),
             onAskAtom: () => askWithNeuronPicker(),
             onSearch: AppRoutes.toSearch,
+            onVoiceCommand: () {
+              if (!requireOnline()) return;
+              showVoiceCommandSheet(context);
+            },
           ),
         ],
       ),

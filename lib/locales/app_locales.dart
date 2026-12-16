@@ -468,6 +468,13 @@ class _AiLocales {
   final addPromptFirst = 'ai.add_prompt_first';
   final runFailed = 'ai.run_failed';
   final recordingSaved = 'ai.recording_saved';
+  final voiceCommandListening = 'ai.voice_command_listening';
+  final voiceCommandUnderstanding = 'ai.voice_command_understanding';
+  final voiceCommandPlaceholder = 'ai.voice_command_placeholder';
+  final voiceCommandHint = 'ai.voice_command_hint';
+  final voiceCommandGo = 'ai.voice_command_go';
+  final voiceMaxDurationReached = 'ai.voice_max_duration_reached';
+  final voiceAppendHint = 'ai.voice_append_hint';
   final filterMeetings = 'ai.filter_meetings';
   final filterLinks = 'ai.filter_links';
   final filterNotes = 'ai.filter_notes';
@@ -1023,6 +1030,7 @@ class _HomeLocales {
   final loadFailed = 'home.loadFailed';
   final loadFailedSub = 'home.loadFailedSub';
   final askAtom = 'home.askAtom';
+  final voiceCommand = 'home.voice_command';
   final newAtomSheetSub = 'home.newAtomSheetSub';
   final devTools = 'home.devTools';
   final debugContent = 'home.debugContent';

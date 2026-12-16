@@ -62,4 +62,24 @@ class AiKeys {
   static const scope = 'scope';
   static const search = 'search';
   static const isGeneral = 'is_general';
+  static const transcript = 'transcript';
+  static const action = 'action';
+  static const prompt = 'prompt';
+  static const route = 'route';
+  static const label = 'label';
+  static const targetId = 'target_id';
+}
+
+/// Canonical actions returned by `POST /v1/ai/voice-command`.
+class AiVoiceCommandAction {
+  const AiVoiceCommandAction._();
+
+  static const ask = 'ask';
+  static const startRecording = 'start_recording';
+  static const openReminders = 'open_reminders';
+  static const openContacts = 'open_contacts';
+  static const openSearch = 'open_search';
+  static const openSpace = 'open_space';
+  static const openContact = 'open_contact';
+  static const openAtom = 'open_atom';
 }

@@ -75,6 +75,7 @@ class ServerRoutes {
 
   // AI
   static String get aiChat => api('/ai/chat');
+  static String get aiVoiceCommand => api('/ai/voice-command');
   static String get aiHistory => api('/ai/history');
   static String get aiPresets => api('/ai/presets');
   static String get aiClear => api('/ai/clear');

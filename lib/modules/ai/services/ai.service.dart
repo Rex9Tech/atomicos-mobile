@@ -9,6 +9,41 @@ import 'package:atomicos_mobile/services/api.service.dart';
 import '../requests/requests.dart';
 import '../models/models.dart';
 
+class VoiceCommandResult {
+  const VoiceCommandResult({
+    required this.action,
+    required this.prompt,
+    this.profileKey,
+    this.route,
+    this.label,
+    this.targetId,
+  });
+
+  final String action;
+  final String prompt;
+  final String? profileKey;
+  final String? route;
+  final String? label;
+  final String? targetId;
+
+  bool get isNavigation => route != null && route!.isNotEmpty;
+
+  factory VoiceCommandResult.fromJson(
+    Map<String, dynamic> json, {
+    required String fallbackPrompt,
+  }) {
+    final prompt = json[AiKeys.prompt]?.toString().trim() ?? '';
+    return VoiceCommandResult(
+      action: json[AiKeys.action]?.toString().trim() ?? AiVoiceCommandAction.ask,
+      prompt: prompt.isNotEmpty ? prompt : fallbackPrompt,
+      profileKey: json[AiKeys.profileKey]?.toString().trim(),
+      route: json[AiKeys.route]?.toString().trim(),
+      label: json[AiKeys.label]?.toString().trim(),
+      targetId: json[AiKeys.targetId]?.toString().trim(),
+    );
+  }
+}
+
 class AiService extends GetxService {
   late final ApiService _api;
 
@@ -313,5 +348,33 @@ class AiService extends GetxService {
       response,
       (data) => data is Map ? Map<String, dynamic>.from(data) : {},
     );
+  }
+
+  /// POST /v1/ai/voice-command - routes natural speech into an in-app route
+  /// or an Ask AtomicOS query with the best-matching CEO AI profile.
+  Future<VoiceCommandResult> routeVoiceCommand(String transcript) async {
+    final clean = transcript.trim();
+    if (clean.isEmpty) {
+      return const VoiceCommandResult(action: AiVoiceCommandAction.ask, prompt: '');
+    }
+    try {
+      final response = await _api.post(
+        ServerRoutes.aiVoiceCommand,
+        {AiKeys.transcript: clean},
+        showLoading: false,
+      );
+      final parsed = _api.parseResponse<VoiceCommandResult>(response, (data) {
+        final raw = data is Map && data[AiKeys.command] is Map
+            ? Map<String, dynamic>.from(data[AiKeys.command] as Map)
+            : (data is Map
+                  ? Map<String, dynamic>.from(data)
+                  : const <String, dynamic>{});
+        return VoiceCommandResult.fromJson(raw, fallbackPrompt: clean);
+      });
+      if (parsed.success && parsed.data != null) {
+        return parsed.data!;
+      }
+    } catch (_) {}
+    return VoiceCommandResult(action: AiVoiceCommandAction.ask, prompt: clean);
   }
 }

@@ -15,11 +15,13 @@ class HomeSpeedDial extends StatefulWidget {
     required this.onNewAtom,
     required this.onAskAtom,
     required this.onSearch,
+    this.onVoiceCommand,
   });
 
   final VoidCallback onNewAtom;
   final VoidCallback onAskAtom;
   final VoidCallback onSearch;
+  final VoidCallback? onVoiceCommand;
 
   @override
   State<HomeSpeedDial> createState() => _HomeSpeedDialState();
@@ -118,9 +120,19 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      if (widget.onVoiceCommand != null) ...[
+                        _SpeedDialActionItem(
+                          animation: _expandAnimation,
+                          intervalStart: 0.24,
+                          icon: Design.icons.mic,
+                          label: AppLocales.home.voiceCommand.tr,
+                          onTap: () => _trigger(widget.onVoiceCommand!),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       _SpeedDialActionItem(
                         animation: _expandAnimation,
-                        intervalStart: 0.20,
+                        intervalStart: 0.16,
                         icon: Design.icons.search,
                         label: AppLocales.search.actionLabel.tr,
                         onTap: () => _trigger(widget.onSearch),
@@ -128,7 +140,7 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                       const SizedBox(height: 12),
                       _SpeedDialActionItem(
                         animation: _expandAnimation,
-                        intervalStart: 0.10,
+                        intervalStart: 0.08,
                         icon: Design.icons.sparkles,
                         label: AppLocales.home.askAtom.tr,
                         onTap: () => _trigger(widget.onAskAtom),
@@ -156,6 +168,13 @@ class _HomeSpeedDialState extends State<HomeSpeedDial>
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: _toggle,
+                      onLongPress: widget.onVoiceCommand != null
+                          ? () {
+                              HapticFeedback.mediumImpact();
+                              _close();
+                              widget.onVoiceCommand!();
+                            }
+                          : null,
                       child: AppNeumoSurface(
                         circle: true,
                         width: 50,
