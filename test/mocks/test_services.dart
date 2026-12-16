@@ -406,6 +406,10 @@ class FakeMediaUploadService extends MediaUploadService {
     String? language,
     String? atomId,
     String? recordingId,
+    int? segmentSequenceIndex,
+    int? segmentStartedAtSecs,
+    int? segmentEndedAtSecs,
+    bool segmentIsFinal = false,
     bool deleteSourceAfter = false,
     String? displayName,
   }) async {
@@ -421,6 +425,10 @@ class FakeMediaUploadService extends MediaUploadService {
       language: language,
       atomId: atomId,
       recordingId: recordingId,
+      segmentSequenceIndex: segmentSequenceIndex,
+      segmentStartedAtSecs: segmentStartedAtSecs,
+      segmentEndedAtSecs: segmentEndedAtSecs,
+      segmentIsFinal: segmentIsFinal,
       localPath: filePath,
       deleteSourceAfter: deleteSourceAfter,
     );
@@ -1597,11 +1605,65 @@ class FakeRecordingService extends GetxService implements RecordingService {
     );
   }
 
+  final List<Map<String, dynamic>> appendTranscriptCalls = [];
+  final List<Map<String, dynamic>> registerSegmentCalls = [];
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> appendTranscripts(
+    String id, {
+    required int sequenceIndex,
+    String? text,
+    int? startedAtSecs,
+    int? endedAtSecs,
+    List<Map<String, dynamic>>? segments,
+  }) async {
+    appendTranscriptCalls.add({
+      'id': id,
+      'sequenceIndex': sequenceIndex,
+      'text': text,
+      'startedAtSecs': startedAtSecs,
+      'endedAtSecs': endedAtSecs,
+      'segments': segments,
+    });
+    return ApiResponse.success(
+      message: 'Transcript updated',
+      statusCode: 200,
+      data: {'next_sequence_index': sequenceIndex + 1},
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> registerSegment(
+    String id, {
+    required String assetId,
+    required int sequenceIndex,
+    int? durationSecs,
+    int? startedAtSecs,
+    int? endedAtSecs,
+    bool isFinal = false,
+  }) async {
+    registerSegmentCalls.add({
+      'id': id,
+      'assetId': assetId,
+      'sequenceIndex': sequenceIndex,
+      'durationSecs': durationSecs,
+      'startedAtSecs': startedAtSecs,
+      'endedAtSecs': endedAtSecs,
+      'isFinal': isFinal,
+    });
+    return ApiResponse.success(
+      message: 'Segment recorded',
+      statusCode: 200,
+      data: {'recording_id': id, 'total_segments': registerSegmentCalls.length},
+    );
+  }
+
   @override
   Future<ApiResponse<RecordingModel>> finish(
     String id, {
     int? durationSecs,
     bool? hasAudio,
+    bool? segmentsComplete,
     String? transcript,
     String? note,
     List<Map<String, dynamic>>? segments,
@@ -1735,6 +1797,17 @@ class FakeSpeechService extends GetxService
 
   @override
   Future<String?> finishCapture() async => captureResultPath;
+
+  String? rotateCaptureResultPath;
+
+  @override
+  Future<String?> rotateCapture(String nextPath) async => rotateCaptureResultPath;
+
+  @override
+  Future<void> openCaptureForTest(String path) async {}
+
+  @override
+  void writeCaptureForTest(Uint8List chunk) {}
 
   @override
   Future<void> stopListening() async {
@@ -2012,6 +2085,8 @@ class FakeMediaService extends MediaService {
     String? assetableId,
     int? durationSecs,
     String? folder,
+    String? title,
+    String? description,
     Progress? uploadProgress,
     bool showLoading = true,
   }) async {

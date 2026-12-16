@@ -24,6 +24,22 @@ class RecordingAttachment {
   final String name;
 }
 
+class _PendingAudioSegment {
+  const _PendingAudioSegment({
+    required this.path,
+    required this.sequenceIndex,
+    required this.durationSecs,
+    required this.startedAtSecs,
+    required this.endedAtSecs,
+  });
+
+  final String path;
+  final int sequenceIndex;
+  final int durationSecs;
+  final int startedAtSecs;
+  final int endedAtSecs;
+}
+
 /// Drives the live recording sheet: the backend session record, the timer, the
 /// live transcript streamed from the microphone through [SpeechService], and
 /// the audio capture that is uploaded when the recording ends.
@@ -94,6 +110,8 @@ class LiveActivityController extends GetxController {
   /// request keeps running in the background and the attach broadcasts when
   /// it lands. Static so tests can shorten it.
   static Duration uploadWaitTimeout = const Duration(seconds: 20);
+  static const int segmentRotationIntervalSeconds = 300;
+  static const int transcriptFlushIntervalSeconds = 45;
 
   /// Where the captured audio lands while recording.
   String? _capturePath;
@@ -102,6 +120,31 @@ class LiveActivityController extends GetxController {
   /// transient `/finish` failure never loses the recorded audio.
   String? _finalizedAudioPath;
   bool _captureStopped = false;
+
+  int _nextSegmentIndex = 0;
+  int _segmentStartSecs = 0;
+  bool _isRotatingSegment = false;
+  bool _hasUploadedAnySegment = false;
+  final List<_PendingAudioSegment> _pendingSegments = [];
+  final List<Future<void>> _inFlightSegmentUploads = [];
+
+  int _nextTranscriptSeq = 0;
+  int _lastFlushedTranscriptLen = 0;
+  int _lastTranscriptFlushSecs = 0;
+  bool _isFlushingTranscript = false;
+
+  @visibleForTesting
+  Future<String?> Function(String filePath, int durationSecs, int sequenceIndex)?
+      debugSegmentUploadOverride;
+
+  @visibleForTesting
+  Future<void> flushTranscriptDeltaForTest() => _flushTranscriptDelta();
+
+  @visibleForTesting
+  Future<void> rotateSegmentNowForTest() => _rotateAndUploadSegment();
+
+  @visibleForTesting
+  int get pendingSegmentsCountForTest => _pendingSegments.length;
 
   String get formattedElapsed {
     final m = (elapsedSeconds.value ~/ 60).toString().padLeft(2, '0');
@@ -290,6 +333,16 @@ class LiveActivityController extends GetxController {
     _capturePath = await _newCapturePath();
     _finalizedAudioPath = null;
     _captureStopped = false;
+    _nextSegmentIndex = 0;
+    _segmentStartSecs = 0;
+    _isRotatingSegment = false;
+    _hasUploadedAnySegment = false;
+    _pendingSegments.clear();
+    _inFlightSegmentUploads.clear();
+    _nextTranscriptSeq = 0;
+    _lastFlushedTranscriptLen = 0;
+    _lastTranscriptFlushSecs = 0;
+    _isFlushingTranscript = false;
 
     // Keep the mic + live transcript alive when the user switches apps (e.g.
     // joining the meeting in Zoom). The socket must also keep reconnecting: a
@@ -441,6 +494,15 @@ class LiveActivityController extends GetxController {
           }
         } catch (_) {}
       }
+      for (final seg in _pendingSegments) {
+        try {
+          final file = File(seg.path);
+          if (await file.exists()) {
+            await file.delete();
+          }
+        } catch (_) {}
+      }
+      _pendingSegments.clear();
 
       recordingId.value = null;
       attachments.clear();
@@ -477,13 +539,20 @@ class LiveActivityController extends GetxController {
         _captureStopped = true;
       }
       final capturedSecs = capturedAudioSeconds(audioPath);
+      final segmentedMode = _nextSegmentIndex > 0 ||
+          _hasUploadedAnySegment ||
+          _pendingSegments.isNotEmpty;
+      final tailSecs = capturedSecs ??
+          math.max(0, elapsedSeconds.value - _segmentStartSecs);
 
       var id = recordingId.value;
       final effectiveTitle =
           _calendarTitle ?? AppLocales.recording.liveMeeting.tr;
       final transcript = _speech.liveText.value.trim();
       final note = noteController.text.trim();
-      final durationSecs = capturedSecs ?? elapsedSeconds.value;
+      final durationSecs = segmentedMode
+          ? math.max(elapsedSeconds.value, _segmentStartSecs + tailSecs)
+          : (capturedSecs ?? elapsedSeconds.value);
 
       if (id == null || id.isEmpty) {
         final started = await _recording
@@ -514,11 +583,22 @@ class LiveActivityController extends GetxController {
 
       _saveRecordingCheckpoint(title: effectiveTitle);
 
+      if (segmentedMode) {
+        await _flushTranscriptDelta()
+            .timeout(const Duration(seconds: 3), onTimeout: () {});
+      }
+
+      final hasRemainingSegments = segmentedMode &&
+          (_inFlightSegmentUploads.isNotEmpty ||
+              _pendingSegments.isNotEmpty ||
+              audioPath != null);
+
       final result = await _recording
           .finish(
             id,
             durationSecs: durationSecs,
-            hasAudio: audioPath != null,
+            hasAudio: segmentedMode ? true : (audioPath != null),
+            segmentsComplete: segmentedMode ? !hasRemainingSegments : null,
             transcript: transcript,
             note: note,
             contacts:
@@ -528,7 +608,17 @@ class LiveActivityController extends GetxController {
       if (result.success) {
         final atomId = result.data?.atomId ?? '';
         if (atomId.isNotEmpty) {
-          if (audioPath != null) {
+          if (segmentedMode) {
+            if (hasRemainingSegments) {
+              await _finalizeRemainingSegments(
+                recordingId: id,
+                atomId: atomId,
+                tailAudioPath: audioPath,
+                tailSecs: tailSecs,
+                totalDurationSecs: durationSecs,
+              ).timeout(uploadWaitTimeout, onTimeout: () {});
+            }
+          } else if (audioPath != null) {
             final audioQueued = await _uploadAudio(
               atomId,
               audioPath,
@@ -762,8 +852,15 @@ class LiveActivityController extends GetxController {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       elapsedSeconds.value++;
-      if (elapsedSeconds.value % 15 == 0) {
+      final elapsed = elapsedSeconds.value;
+      if (elapsed % 15 == 0) {
         _saveRecordingCheckpoint();
+      }
+      if (elapsed % transcriptFlushIntervalSeconds == 0) {
+        unawaited(_flushTranscriptDelta());
+      }
+      if (elapsed % segmentRotationIntervalSeconds == 0) {
+        unawaited(_rotateAndUploadSegment());
       }
       // Android can quietly refresh the ongoing FGS notification. On iOS,
       // flutter_foreground_task re-posts a UNNotification on every update and
@@ -773,6 +870,278 @@ class LiveActivityController extends GetxController {
         unawaited(_background.markRunning(formattedElapsed));
       }
     });
+  }
+
+  Future<void> _flushTranscriptDelta() async {
+    final recId = recordingId.value;
+    if (recId == null || recId.isEmpty || _isFlushingTranscript) return;
+
+    final current = _speech.liveText.value.trim();
+    if (_lastFlushedTranscriptLen > current.length) {
+      _lastFlushedTranscriptLen = 0;
+    }
+    if (current.length <= _lastFlushedTranscriptLen) return;
+
+    final delta = current.substring(_lastFlushedTranscriptLen).trim();
+    if (delta.isEmpty) return;
+
+    _isFlushingTranscript = true;
+    try {
+      final seq = _nextTranscriptSeq;
+      final endSecs = elapsedSeconds.value;
+      final res = await _recording.appendTranscripts(
+        recId,
+        sequenceIndex: seq,
+        text: delta,
+        startedAtSecs: _lastTranscriptFlushSecs,
+        endedAtSecs: endSecs,
+      );
+      if (res.success) {
+        _nextTranscriptSeq = seq + 1;
+        _lastFlushedTranscriptLen = current.length;
+        _lastTranscriptFlushSecs = endSecs;
+      }
+    } catch (error) {
+      debugPrint('🎙️ [LiveActivity] transcript flush skipped: $error');
+    } finally {
+      _isFlushingTranscript = false;
+    }
+  }
+
+  Future<void> _rotateAndUploadSegment() async {
+    final recId = recordingId.value;
+    if (!isRecording.value ||
+        isFinishing.value ||
+        _isRotatingSegment ||
+        recId == null ||
+        recId.isEmpty) {
+      return;
+    }
+
+    _isRotatingSegment = true;
+    try {
+      final nextPath = await _newCapturePath();
+      final rotatedPath = await _speech.rotateCapture(nextPath);
+      if (await File(nextPath).exists()) {
+        _capturePath = nextPath;
+      }
+      if (rotatedPath == null || rotatedPath.isEmpty) return;
+
+      final seq = _nextSegmentIndex++;
+      final startedAt = _segmentStartSecs;
+      final endedAt = elapsedSeconds.value;
+      _segmentStartSecs = endedAt;
+      final segDuration =
+          capturedAudioSeconds(rotatedPath) ?? math.max(1, endedAt - startedAt);
+
+      late final Future<void> uploadFuture;
+      uploadFuture = _uploadAndRegisterSegment(
+        recordingId: recId,
+        filePath: rotatedPath,
+        sequenceIndex: seq,
+        durationSecs: segDuration,
+        startedAtSecs: startedAt,
+        endedAtSecs: endedAt,
+      ).whenComplete(() => _inFlightSegmentUploads.remove(uploadFuture));
+      _inFlightSegmentUploads.add(uploadFuture);
+    } catch (error) {
+      debugPrint('🎙️ [LiveActivity] segment rotation error: $error');
+    } finally {
+      _isRotatingSegment = false;
+    }
+  }
+
+  Future<bool> _uploadAndRegisterSegment({
+    required String recordingId,
+    required String filePath,
+    required int sequenceIndex,
+    required int durationSecs,
+    required int startedAtSecs,
+    required int endedAtSecs,
+    bool isFinal = false,
+  }) async {
+    var uploadPath = filePath;
+    try {
+      uploadPath = await AudioCompressionService.compressWavToM4aIfPossible(
+        filePath,
+      );
+      if (uploadPath != filePath) {
+        final orig = File(filePath);
+        if (await orig.exists()) {
+          await orig.delete().catchError((_) => orig);
+        }
+      }
+
+      String? assetId;
+      final segFilename =
+          'recording_segment_$sequenceIndex${uploadPath.endsWith('.m4a') ? '.m4a' : '.wav'}';
+      if (debugSegmentUploadOverride != null) {
+        assetId = await debugSegmentUploadOverride!(
+          uploadPath,
+          durationSecs,
+          sequenceIndex,
+        );
+      } else if (Get.isRegistered<MediaService>()) {
+        final res = await Get.find<MediaService>().uploadFile(
+          filePath: uploadPath,
+          filename: segFilename,
+          type: AssetKeys.typeGeneral,
+          folder: 'recordings',
+          title: AppLocales.media.voiceRecording.tr,
+          assetableType: 'Recording',
+          assetableId: recordingId,
+          durationSecs: durationSecs,
+          showLoading: false,
+        );
+        if (res.success) {
+          assetId = res.data?.id;
+        }
+      } else if (Get.isRegistered<ApiService>()) {
+        final result = await DirectUploadService(
+          api: Get.find<ApiService>(),
+        ).uploadFile(
+          filePath: uploadPath,
+          filename: segFilename,
+          type: AssetKeys.typeGeneral,
+          title: AppLocales.media.voiceRecording.tr,
+          assetableType: 'Recording',
+          assetableId: recordingId,
+          durationSecs: durationSecs,
+        );
+        if (result.success) {
+          assetId = result.asset?.id;
+        }
+      }
+
+      if (assetId != null && assetId.isNotEmpty) {
+        final reg = await _recording.registerSegment(
+          recordingId,
+          assetId: assetId,
+          sequenceIndex: sequenceIndex,
+          durationSecs: durationSecs,
+          startedAtSecs: startedAtSecs,
+          endedAtSecs: endedAtSecs,
+          isFinal: isFinal,
+        );
+        if (reg.success) {
+          _hasUploadedAnySegment = true;
+          final uploadedFile = File(uploadPath);
+          if (await uploadedFile.exists()) {
+            await uploadedFile.delete().catchError((_) => uploadedFile);
+          }
+          return true;
+        }
+      }
+    } catch (error) {
+      debugPrint(
+        '🎙️ [LiveActivity] segment $sequenceIndex upload error: $error',
+      );
+    }
+
+    if (!_pendingSegments.any((seg) => seg.sequenceIndex == sequenceIndex)) {
+      _pendingSegments.add(
+        _PendingAudioSegment(
+          path: uploadPath,
+          sequenceIndex: sequenceIndex,
+          durationSecs: durationSecs,
+          startedAtSecs: startedAtSecs,
+          endedAtSecs: endedAtSecs,
+        ),
+      );
+    }
+    return false;
+  }
+
+  Future<void> _finalizeRemainingSegments({
+    required String recordingId,
+    required String atomId,
+    required String? tailAudioPath,
+    required int tailSecs,
+    required int totalDurationSecs,
+  }) async {
+    if (_inFlightSegmentUploads.isNotEmpty) {
+      try {
+        await Future.wait(_inFlightSegmentUploads.toList());
+      } catch (_) {}
+    }
+
+    final queued = List<_PendingAudioSegment>.from(_pendingSegments);
+    _pendingSegments.clear();
+    if (tailAudioPath != null && tailAudioPath.isNotEmpty) {
+      queued.add(
+        _PendingAudioSegment(
+          path: tailAudioPath,
+          sequenceIndex: _nextSegmentIndex++,
+          durationSecs: math.max(1, tailSecs),
+          startedAtSecs: _segmentStartSecs,
+          endedAtSecs: totalDurationSecs,
+        ),
+      );
+    }
+
+    if (queued.isEmpty) return;
+
+    var allSucceeded = true;
+    for (var i = 0; i < queued.length; i++) {
+      final seg = queued[i];
+      final ok = await _uploadAndRegisterSegment(
+        recordingId: recordingId,
+        filePath: seg.path,
+        sequenceIndex: seg.sequenceIndex,
+        durationSecs: seg.durationSecs,
+        startedAtSecs: seg.startedAtSecs,
+        endedAtSecs: seg.endedAtSecs,
+        isFinal: allSucceeded && i == queued.length - 1,
+      );
+      if (!ok) allSucceeded = false;
+    }
+
+    final failed = List<_PendingAudioSegment>.from(_pendingSegments);
+    _pendingSegments.clear();
+    if (failed.isEmpty) return;
+
+    if (Get.isRegistered<MediaUploadService>()) {
+      final uploadService = Get.find<MediaUploadService>();
+      var allEnqueued = true;
+      for (var i = 0; i < failed.length; i++) {
+        final seg = failed[i];
+        if (!await File(seg.path).exists()) {
+          allEnqueued = false;
+          continue;
+        }
+        try {
+          await uploadService.enqueueUpload(
+            filePath: seg.path,
+            filename:
+                'recording_segment_${seg.sequenceIndex}${seg.path.endsWith('.m4a') ? '.m4a' : '.wav'}',
+            type: AssetKeys.typeGeneral,
+            folder: 'recordings',
+            durationSecs: seg.durationSecs,
+            displayName: AppLocales.media.voiceRecording.tr,
+            followUpType: MediaUploadConstants.followUpRegisterRecordingSegment,
+            atomId: atomId,
+            recordingId: recordingId,
+            segmentSequenceIndex: seg.sequenceIndex,
+            segmentStartedAtSecs: seg.startedAtSecs,
+            segmentEndedAtSecs: seg.endedAtSecs,
+            segmentIsFinal: i == failed.length - 1,
+            deleteSourceAfter: true,
+          );
+        } catch (error) {
+          debugPrint(
+            '🎙️ [LiveActivity] offline segment enqueue failed: $error',
+          );
+          allEnqueued = false;
+        }
+      }
+      if (allEnqueued) return;
+    }
+
+    if (!_hasUploadedAnySegment &&
+        tailAudioPath != null &&
+        await File(tailAudioPath).exists()) {
+      await _uploadAudio(atomId, tailAudioPath, recordingId: recordingId);
+    }
   }
 
   /// Starts (or resumes) the mic capture, and live STT only when captions are

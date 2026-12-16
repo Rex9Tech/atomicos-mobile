@@ -14,6 +14,7 @@ import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
 import 'package:atomicos_mobile/services/audio_compression.service.dart';
+import 'package:atomicos_mobile/services/direct_upload.service.dart';
 import 'package:atomicos_mobile/services/speech.service.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
 
@@ -112,9 +113,17 @@ class BackgroundUploaderTransport implements UploadTransport {
 /// (`from-asset`) or attaching the file to an existing atom - followed by a
 /// local notification. No screen ever waits on the network.
 class MediaUploadService extends GetxService {
-  MediaUploadService({UploadTransport? transport}) : _transportOverride = transport;
+  MediaUploadService({
+    UploadTransport? transport,
+    DirectUploadService? directUploadService,
+    this.directUploadThresholdBytes =
+        DirectUploadService.directUploadThresholdBytes,
+  }) : _transportOverride = transport,
+       _directUploadOverride = directUploadService;
 
   final UploadTransport? _transportOverride;
+  final DirectUploadService? _directUploadOverride;
+  final int directUploadThresholdBytes;
   late final UploadTransport _transport;
 
   late final StorageService _storage;
@@ -212,6 +221,10 @@ class MediaUploadService extends GetxService {
     String? language,
     String? atomId,
     String? recordingId,
+    int? segmentSequenceIndex,
+    int? segmentStartedAtSecs,
+    int? segmentEndedAtSecs,
+    bool segmentIsFinal = false,
     bool deleteSourceAfter = false,
     String? displayName,
   }) async {
@@ -255,6 +268,10 @@ class MediaUploadService extends GetxService {
       language: language,
       atomId: atomId,
       recordingId: recordingId,
+      segmentSequenceIndex: segmentSequenceIndex,
+      segmentStartedAtSecs: segmentStartedAtSecs,
+      segmentEndedAtSecs: segmentEndedAtSecs,
+      segmentIsFinal: segmentIsFinal,
       localPath: stored.path,
       sourcePath: deleteSourceAfter ? filePath : null,
       deleteSourceAfter: deleteSourceAfter,
@@ -466,6 +483,82 @@ class MediaUploadService extends GetxService {
   // ============================================================
 
   Future<bool> _enqueueTask(MediaUploadModel entry, String safeName) async {
+    if (_shouldUseDirectChunkedUpload(entry)) {
+      unawaited(_runDirectChunkedQueueEntry(entry));
+      return true;
+    }
+
+    final task = _buildTask(entry, safeName);
+    try {
+      return await _transport.enqueue(task);
+    } catch (error) {
+      debugPrint('❌ [MediaUploadService] enqueue failed: $error');
+      return false;
+    }
+  }
+
+  bool _shouldUseDirectChunkedUpload(MediaUploadModel entry) {
+    if (entry.localPath.isEmpty) return false;
+    if (_directUploadOverride == null &&
+        debugDirectUploadOverride == null &&
+        !Get.isRegistered<ApiService>()) {
+      return false;
+    }
+    try {
+      final file = File(entry.localPath);
+      return file.existsSync() && file.lengthSync() > directUploadThresholdBytes;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _runDirectChunkedQueueEntry(MediaUploadModel entry) async {
+    _setEntry(
+      entry.copyWith(
+        state: MediaUploadConstants.stateUploading,
+        clearErrorMessage: true,
+      ),
+    );
+    final result = await _tryDirectMultipartUpload(
+      entries[entry.taskId] ?? entry,
+    );
+    final current = entries[entry.taskId] ?? entry;
+    final assetId = result.assetId ?? '';
+    if (assetId.isNotEmpty) {
+      _setEntry(
+        current.copyWith(
+          assetId: assetId,
+          state: MediaUploadConstants.stateProcessing,
+          progress: 1,
+          clearErrorMessage: true,
+        ),
+      );
+      await _runFollowUp(entries[current.taskId]!);
+      return;
+    }
+
+    // Fall back to the background downloader if backend returns 501 (unsupported).
+    if (result.statusCode == HttpStatus.notImplemented) {
+      final queued = await _enqueueBackgroundTaskOnly(
+        current,
+        _safeFileName(current.name),
+      );
+      if (queued) return;
+    }
+
+    final statusCode = result.statusCode;
+    await _failEntry(
+      current,
+      'Direct chunked upload failed (${statusCode ?? 'network'})',
+      statusCode: statusCode,
+      allowDirectFallback: false,
+    );
+  }
+
+  Future<bool> _enqueueBackgroundTaskOnly(
+    MediaUploadModel entry,
+    String safeName,
+  ) async {
     final task = _buildTask(entry, safeName);
     try {
       return await _transport.enqueue(task);
@@ -666,6 +759,10 @@ class MediaUploadService extends GetxService {
         }
         await _attachAssetToAtom(target, assetId);
         atomId = target;
+      } else if (entry.followUpType ==
+          MediaUploadConstants.followUpRegisterRecordingSegment) {
+        await _registerRecordingSegment(entry, assetId);
+        atomId = entry.atomId;
       }
 
       final done = entries[entry.taskId]!.copyWith(
@@ -729,10 +826,53 @@ class MediaUploadService extends GetxService {
     }
   }
 
+  Future<void> _registerRecordingSegment(
+    MediaUploadModel entry,
+    String assetId,
+  ) async {
+    final recordingId = entry.recordingId ?? '';
+    final sequenceIndex = entry.segmentSequenceIndex;
+    if (recordingId.isEmpty || sequenceIndex == null) {
+      throw const MediaUploadException('Missing recording segment metadata');
+    }
+
+    final hasOtherPendingSegments = entries.values.any(
+      (other) =>
+          other.taskId != entry.taskId &&
+          other.recordingId == recordingId &&
+          other.followUpType ==
+              MediaUploadConstants.followUpRegisterRecordingSegment &&
+          !other.isDone,
+    );
+    final shouldFinalize = !hasOtherPendingSegments &&
+        (entry.segmentIsFinal ||
+            entries.values.any(
+              (other) =>
+                  other.recordingId == recordingId &&
+                  other.followUpType ==
+                      MediaUploadConstants.followUpRegisterRecordingSegment &&
+                  other.segmentIsFinal,
+            ));
+
+    final result = await Get.find<RecordingService>().registerSegment(
+      recordingId,
+      assetId: assetId,
+      sequenceIndex: sequenceIndex,
+      durationSecs: entry.durationSecs,
+      startedAtSecs: entry.segmentStartedAtSecs,
+      endedAtSecs: entry.segmentEndedAtSecs,
+      isFinal: shouldFinalize,
+    );
+    if (!result.success) {
+      throw MediaUploadException(result.error ?? result.message);
+    }
+  }
+
   Future<void> _failEntry(
     MediaUploadModel entry,
     String message, {
     int? statusCode,
+    bool allowDirectFallback = true,
   }) async {
     // Stale-session 401s are recoverable: the task captured its Authorization
     // header at enqueue time (see _buildTask), but the server only honors the
@@ -763,7 +903,8 @@ class MediaUploadService extends GetxService {
     var isTerminal = _isTerminalStatus(effectiveStatus);
 
     final canDirectFallback =
-        !isTerminal &&
+        allowDirectFallback &&
+        (!isTerminal || effectiveStatus == 413) &&
         !entry.hasUploadedAsset &&
         entry.localPath.isNotEmpty &&
         await File(entry.localPath).exists();
@@ -828,7 +969,7 @@ class MediaUploadService extends GetxService {
         return (assetId: null, statusCode: null);
       }
 
-      if (!Get.isRegistered<ApiService>()) {
+      if (_directUploadOverride == null && !Get.isRegistered<ApiService>()) {
         return (assetId: null, statusCode: null);
       }
 
@@ -838,6 +979,43 @@ class MediaUploadService extends GetxService {
         name: entry.name,
         type: entry.type,
       );
+
+      final uploader = _directUploadOverride ??
+          DirectUploadService(api: Get.find<ApiService>());
+      final s3Direct = await uploader.uploadFile(
+        filePath: entry.localPath,
+        filename: safeName,
+        type: entry.type,
+        title: cleanTitle.isNotEmpty ? cleanTitle : null,
+        durationSecs: entry.durationSecs,
+        onProgress: (fraction) {
+          final current = entries[entry.taskId];
+          if (current == null || current.isDone) return;
+          final clamped = fraction.clamp(0.0, 0.99);
+          _setEntry(
+            current.copyWith(
+              state: MediaUploadConstants.stateUploading,
+              progress: clamped,
+              clearErrorMessage: true,
+            ),
+            persistProgress: _shouldPersistProgress(entry.taskId, clamped),
+          );
+        },
+      );
+      if (s3Direct.success) {
+        return (
+          assetId: s3Direct.asset!.id,
+          statusCode: s3Direct.statusCode ?? 200,
+        );
+      }
+      if (!s3Direct.unsupported) {
+        return (assetId: null, statusCode: s3Direct.statusCode);
+      }
+
+      if (!Get.isRegistered<ApiService>()) {
+        return (assetId: null, statusCode: s3Direct.statusCode);
+      }
+
       final form = FormData({
         AssetKeys.file: MultipartFile(
           File(entry.localPath),

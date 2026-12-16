@@ -461,5 +461,91 @@ void main() {
       expect(fakeRecording.uploadFailedCalls, isEmpty);
       expect(File(storedPath).existsSync(), isFalse);
     });
+
+    test('routes files exceeding directUploadThresholdBytes through direct chunked queue without using FileDownloader', () async {
+      final directTransport = _FakeUploadTransport();
+      final chunkedService = MediaUploadService(
+        transport: directTransport,
+        directUploadThresholdBytes: 5,
+      )..onInit();
+      await chunkedService.initializeUploader();
+
+      var directCalls = 0;
+      chunkedService.debugDirectUploadOverride = (entry) async {
+        directCalls++;
+        return 'ast_chunked_1';
+      };
+      chunkedService.debugFollowUpOverride = (entry, assetId) async {
+        expect(assetId, 'ast_chunked_1');
+        return 'atom-77';
+      };
+
+      final bigFile = createSourceFile('large_recording.m4a');
+      final entry = await chunkedService.enqueueUpload(
+        filePath: bigFile.path,
+        filename: 'large_recording.m4a',
+        folder: 'recordings',
+        durationSecs: 600,
+        followUpType: MediaUploadConstants.followUpAttachToAtom,
+        atomId: 'atom-77',
+      );
+      final storedPath = entry.localPath;
+
+      await waitFor(() => chunkedService.entries[entry.taskId]!.isDone);
+      await waitFor(() => !File(storedPath).existsSync());
+
+      expect(directTransport.enqueued, isEmpty);
+      expect(directCalls, 1);
+      final done = chunkedService.entries[entry.taskId]!;
+      expect(done.isDone, isTrue);
+      expect(done.assetId, 'ast_chunked_1');
+      expect(File(storedPath).existsSync(), isFalse);
+
+      chunkedService.onClose();
+    });
+
+    test('registers recording segment on completion and deletes local copy', () async {
+      final fakeRecording = FakeRecordingService();
+      Get.put<RecordingService>(fakeRecording);
+
+      final segFile = createSourceFile('seg_0.m4a');
+      final entry = await uploads.enqueueUpload(
+        filePath: segFile.path,
+        filename: 'recording_segment_0.m4a',
+        type: AssetKeys.typeGeneral,
+        folder: 'recordings',
+        durationSecs: 300,
+        followUpType: MediaUploadConstants.followUpRegisterRecordingSegment,
+        atomId: 'atom-seg-9',
+        recordingId: 'rec-seg-9',
+        segmentSequenceIndex: 0,
+        segmentStartedAtSecs: 0,
+        segmentEndedAtSecs: 300,
+        segmentIsFinal: true,
+        deleteSourceAfter: true,
+      );
+      final storedPath = entry.localPath;
+
+      final task = fakeTransport.enqueued.single;
+      fakeTransport.emitStatus(
+        task,
+        TaskStatus.complete,
+        responseBody: '{"data":{"id":"ast_seg_0"}}',
+      );
+
+      await waitFor(() => uploads.entries[entry.taskId]!.isDone);
+      await waitFor(() => !File(storedPath).existsSync());
+
+      expect(fakeRecording.registerSegmentCalls.length, 1);
+      final call = fakeRecording.registerSegmentCalls.single;
+      expect(call['id'], 'rec-seg-9');
+      expect(call['assetId'], 'ast_seg_0');
+      expect(call['sequenceIndex'], 0);
+      expect(call['durationSecs'], 300);
+      expect(call['startedAtSecs'], 0);
+      expect(call['endedAtSecs'], 300);
+      expect(call['isFinal'], isTrue);
+      expect(File(storedPath).existsSync(), isFalse);
+    });
   });
 }

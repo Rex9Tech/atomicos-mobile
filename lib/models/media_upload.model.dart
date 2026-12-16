@@ -19,6 +19,10 @@ class MediaUploadModel {
   final String? atomId;
   final String? recordingId;
   final String followUpType;
+  final int? segmentSequenceIndex;
+  final int? segmentStartedAtSecs;
+  final int? segmentEndedAtSecs;
+  final bool segmentIsFinal;
   final String? categoryId;
   final String? language;
   final String localPath;
@@ -43,6 +47,10 @@ class MediaUploadModel {
     this.atomId,
     this.recordingId,
     this.followUpType = MediaUploadConstants.followUpNone,
+    this.segmentSequenceIndex,
+    this.segmentStartedAtSecs,
+    this.segmentEndedAtSecs,
+    this.segmentIsFinal = false,
     this.categoryId,
     this.language,
     this.localPath = '',
@@ -82,6 +90,10 @@ class MediaUploadModel {
     String? atomId,
     String? recordingId,
     String? followUpType,
+    int? segmentSequenceIndex,
+    int? segmentStartedAtSecs,
+    int? segmentEndedAtSecs,
+    bool? segmentIsFinal,
     String? categoryId,
     String? language,
     String? localPath,
@@ -109,6 +121,10 @@ class MediaUploadModel {
       atomId: atomId ?? this.atomId,
       recordingId: recordingId ?? this.recordingId,
       followUpType: followUpType ?? this.followUpType,
+      segmentSequenceIndex: segmentSequenceIndex ?? this.segmentSequenceIndex,
+      segmentStartedAtSecs: segmentStartedAtSecs ?? this.segmentStartedAtSecs,
+      segmentEndedAtSecs: segmentEndedAtSecs ?? this.segmentEndedAtSecs,
+      segmentIsFinal: segmentIsFinal ?? this.segmentIsFinal,
       categoryId: categoryId ?? this.categoryId,
       language: language ?? this.language,
       localPath: localPath ?? this.localPath,
@@ -140,6 +156,13 @@ class MediaUploadModel {
       if ((recordingId ?? '').isNotEmpty)
         MediaUploadConstants.jsonRecordingId: recordingId,
       MediaUploadConstants.jsonFollowUpType: followUpType,
+      if (segmentSequenceIndex != null)
+        MediaUploadConstants.jsonSegmentSequenceIndex: segmentSequenceIndex,
+      if (segmentStartedAtSecs != null)
+        MediaUploadConstants.jsonSegmentStartedAtSecs: segmentStartedAtSecs,
+      if (segmentEndedAtSecs != null)
+        MediaUploadConstants.jsonSegmentEndedAtSecs: segmentEndedAtSecs,
+      if (segmentIsFinal) MediaUploadConstants.jsonSegmentIsFinal: true,
       if ((categoryId ?? '').isNotEmpty)
         MediaUploadConstants.jsonCategoryId: categoryId,
       if ((language ?? '').isNotEmpty)
@@ -181,6 +204,13 @@ class MediaUploadModel {
       followUpType:
           json[MediaUploadConstants.jsonFollowUpType]?.toString() ??
               MediaUploadConstants.followUpNone,
+      segmentSequenceIndex:
+          (json[MediaUploadConstants.jsonSegmentSequenceIndex] as num?)?.toInt(),
+      segmentStartedAtSecs:
+          (json[MediaUploadConstants.jsonSegmentStartedAtSecs] as num?)?.toInt(),
+      segmentEndedAtSecs:
+          (json[MediaUploadConstants.jsonSegmentEndedAtSecs] as num?)?.toInt(),
+      segmentIsFinal: json[MediaUploadConstants.jsonSegmentIsFinal] == true,
       categoryId: json[MediaUploadConstants.jsonCategoryId]?.toString(),
       language: json[MediaUploadConstants.jsonLanguage]?.toString(),
       localPath: json[MediaUploadConstants.jsonLocalPath]?.toString() ?? '',

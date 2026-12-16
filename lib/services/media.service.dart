@@ -7,10 +7,12 @@ import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/services/direct_upload.service.dart';
 
 /// Shared media client - upload, paginated asset listing, and playback URLs.
 class MediaService extends GetxService {
   late final ApiService _api;
+  late final DirectUploadService _directUpload;
   final Map<String, MediaPlaybackModel> _playbackCache = {};
   final Map<String, String> _subtitleBodyCache = {};
   final GetConnect _subtitleClient = GetConnect();
@@ -19,6 +21,7 @@ class MediaService extends GetxService {
   void onInit() {
     super.onInit();
     _api = Get.find<ApiService>();
+    _directUpload = DirectUploadService(api: _api);
   }
 
   void clearPlaybackCache({String? assetId}) {
@@ -30,7 +33,8 @@ class MediaService extends GetxService {
     _playbackCache.remove(assetId);
   }
 
-  /// Uploads a local file to `POST /v1/assets/upload`.
+  /// Uploads a local file via direct-to-Garage S3 presigned URLs, falling back
+  /// cleanly to `POST /v1/media/upload` when the backend returns HTTP 501.
   Future<ApiResponse<AssetModel>> uploadImage({
     required String filePath,
     String? filename,
@@ -39,15 +43,78 @@ class MediaService extends GetxService {
     String? assetableId,
     int? durationSecs,
     String? folder,
+    String? title,
+    String? description,
     Progress? uploadProgress,
     bool showLoading = true,
+  }) =>
+      uploadFile(
+        filePath: filePath,
+        filename: filename,
+        type: type,
+        assetableType: assetableType,
+        assetableId: assetableId,
+        durationSecs: durationSecs,
+        folder: folder,
+        title: title,
+        description: description,
+        uploadProgress: uploadProgress,
+        showLoading: showLoading,
+      );
+
+  /// Uploads any media or document file directly to object storage in chunks
+  /// with automatic fallback to `POST /v1/media/upload` when unsupported.
+  Future<ApiResponse<AssetModel>> uploadFile({
+    required String filePath,
+    String? filename,
+    String? type,
+    String? assetableType,
+    String? assetableId,
+    int? durationSecs,
+    String? folder,
+    String? title,
+    String? description,
+    Progress? uploadProgress,
+    bool showLoading = true,
+    void Function(double progress)? onProgress,
+    bool Function()? isCanceled,
   }) async {
+    final direct = await _directUpload.uploadFile(
+      filePath: filePath,
+      filename: filename,
+      type: type,
+      title: title,
+      description: description,
+      assetableType: assetableType,
+      assetableId: assetableId,
+      durationSecs: durationSecs,
+      onProgress: onProgress,
+      isCanceled: isCanceled,
+    );
+    if (!direct.unsupported) {
+      if (direct.response != null) return direct.response!;
+      if (direct.success) {
+        return ApiResponse.success(
+          data: direct.asset,
+          message: 'Asset uploaded',
+          statusCode: direct.statusCode ?? 200,
+        );
+      }
+      return ApiResponse.error(
+        message: direct.error ?? 'Upload failed',
+        statusCode: direct.statusCode ?? 500,
+        error: direct.error,
+      );
+    }
+
     final file = File(filePath);
     final name = filename ?? file.uri.pathSegments.last;
 
     final form = FormData({
       AssetKeys.file: MultipartFile(file, filename: name),
       AssetKeys.type: ?type,
+      AssetKeys.title: ?title,
+      AssetKeys.description: ?description,
       AssetKeys.assetableType: ?assetableType,
       AssetKeys.assetableId: ?assetableId,
       if (durationSecs != null) AssetKeys.durationSecs: durationSecs.toString(),

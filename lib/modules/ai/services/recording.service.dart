@@ -98,6 +98,63 @@ class RecordingService extends GetxService {
     return _parse(response);
   }
 
+  /// POST /v1/recordings/:id/transcripts - incrementally persists transcript
+  /// deltas during long live meetings so Postgres always holds a backup.
+  Future<ApiResponse<Map<String, dynamic>>> appendTranscripts(
+    String id, {
+    required int sequenceIndex,
+    String? text,
+    int? startedAtSecs,
+    int? endedAtSecs,
+    List<Map<String, dynamic>>? segments,
+  }) async {
+    final response = await _api.post(
+      ServerRoutes.recordingTranscripts(id),
+      {
+        RecordingKeys.sequenceIndex: sequenceIndex,
+        RecordingKeys.text: ?text,
+        RecordingKeys.startedAtSecs: ?startedAtSecs,
+        RecordingKeys.endedAtSecs: ?endedAtSecs,
+        if (segments != null && segments.isNotEmpty)
+          RecordingKeys.segments: segments,
+      },
+      showLoading: false,
+    );
+    return _api.parseResponse<Map<String, dynamic>>(
+      response,
+      (data) => data is Map ? Map<String, dynamic>.from(data) : const {},
+    );
+  }
+
+  /// POST /v1/recordings/:id/segments - registers an uploaded 5-minute audio
+  /// segment so Core can merge multi-hour sessions without buffering locally.
+  Future<ApiResponse<Map<String, dynamic>>> registerSegment(
+    String id, {
+    required String assetId,
+    required int sequenceIndex,
+    int? durationSecs,
+    int? startedAtSecs,
+    int? endedAtSecs,
+    bool isFinal = false,
+  }) async {
+    final response = await _api.post(
+      ServerRoutes.recordingSegments(id),
+      {
+        RecordingKeys.assetId: assetId,
+        RecordingKeys.sequenceIndex: sequenceIndex,
+        RecordingKeys.durationSecs: ?durationSecs,
+        RecordingKeys.startedAtSecs: ?startedAtSecs,
+        RecordingKeys.endedAtSecs: ?endedAtSecs,
+        if (isFinal) RecordingKeys.isFinal: true,
+      },
+      showLoading: false,
+    );
+    return _api.parseResponse<Map<String, dynamic>>(
+      response,
+      (data) => data is Map ? Map<String, dynamic>.from(data) : const {},
+    );
+  }
+
   /// POST /v1/recordings/:id/finish - end and turn into an Atom. The live
   /// transcript captured on the device (and any note) ride along so the atom
   /// is created with real content.
@@ -105,6 +162,7 @@ class RecordingService extends GetxService {
     String id, {
     int? durationSecs,
     bool? hasAudio,
+    bool? segmentsComplete,
     String? transcript,
     String? note,
     List<Map<String, dynamic>>? segments,
@@ -115,6 +173,7 @@ class RecordingService extends GetxService {
       {
         RecordingKeys.durationSecs: ?durationSecs,
         RecordingKeys.hasAudio: ?hasAudio,
+        RecordingKeys.segmentsComplete: ?segmentsComplete,
         RecordingKeys.transcript: ?transcript,
         RecordingKeys.note: ?note,
         RecordingKeys.segments: ?segments,

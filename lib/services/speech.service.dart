@@ -805,6 +805,59 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     }
   }
 
+  /// Opens [nextPath] and atomically swaps the active WAV capture target so
+  /// incoming PCM frames continue writing without interruption while the
+  /// previous segment header is finalized and closed. Returns the closed
+  /// segment path when non-empty, or null if zero PCM bytes were written.
+  Future<String?> rotateCapture(String nextPath) async {
+    final oldHandle = _captureFile;
+    final oldPath = _capturePath;
+    final oldBytes = _captureBytes;
+    if (oldHandle == null || oldPath == null) return null;
+
+    RandomAccessFile? nextHandle;
+    try {
+      final file = File(nextPath);
+      await file.parent.create(recursive: true);
+      nextHandle = await file.open(mode: FileMode.write);
+      nextHandle.writeFromSync(_wavHeader(0));
+    } catch (error) {
+      debugPrint('🎤 [SpeechService] capture rotate open error: $error');
+      return null;
+    }
+
+    // Swap active file references synchronously before async flush/close on oldHandle.
+    _captureFile = nextHandle;
+    _capturePath = nextPath;
+    _captureBytes = 0;
+
+    try {
+      if (oldBytes > 0) {
+        oldHandle.setPositionSync(0);
+        oldHandle.writeFromSync(_wavHeader(oldBytes));
+      }
+      await oldHandle.flush();
+      await oldHandle.close();
+    } catch (error) {
+      debugPrint('🎤 [SpeechService] capture rotate close error: $error');
+      return null;
+    }
+
+    if (oldBytes > 0) return oldPath;
+
+    try {
+      final empty = File(oldPath);
+      if (await empty.exists()) await empty.delete();
+    } catch (_) {}
+    return null;
+  }
+
+  @visibleForTesting
+  Future<void> openCaptureForTest(String path) => _openCapture(path);
+
+  @visibleForTesting
+  void writeCaptureForTest(Uint8List chunk) => _writeCapture(chunk);
+
   /// Finalizes the captured WAV (real header, then close) and returns its path,
   /// or null when nothing was captured.
   Future<String?> finishCapture() async {

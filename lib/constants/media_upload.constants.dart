@@ -25,6 +25,7 @@ class MediaUploadConstants {
   static const followUpNone = 'none';
   static const followUpAtomFromAsset = 'atom_from_asset';
   static const followUpAttachToAtom = 'attach_to_atom';
+  static const followUpRegisterRecordingSegment = 'register_recording_segment';
 
   // ===== Persisted JSON keys =====
   static const jsonTaskId = 'taskId';
@@ -42,6 +43,10 @@ class MediaUploadConstants {
   static const jsonAtomId = 'atomId';
   static const jsonRecordingId = 'recordingId';
   static const jsonFollowUpType = 'followUpType';
+  static const jsonSegmentSequenceIndex = 'segmentSequenceIndex';
+  static const jsonSegmentStartedAtSecs = 'segmentStartedAtSecs';
+  static const jsonSegmentEndedAtSecs = 'segmentEndedAtSecs';
+  static const jsonSegmentIsFinal = 'segmentIsFinal';
   static const jsonCategoryId = 'categoryId';
   static const jsonLanguage = 'language';
   static const jsonLocalPath = 'localPath';

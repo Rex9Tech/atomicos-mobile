@@ -49,6 +49,11 @@ class ServerRoutes {
   // unpaired and broke every mobile upload with a 404 "Not Found". Do not
   // reintroduce it.
   static String get uploadAsset => api('/media/upload');
+  static String get assetUploadsInit => api('/assets/uploads/init');
+  static String assetUploadParts(String id) => api('/assets/uploads/$id/parts');
+  static String assetUploadComplete(String id) =>
+      api('/assets/uploads/$id/complete');
+  static String assetUploadAbort(String id) => api('/assets/uploads/$id');
   static String get assets => api('/assets');
   static String assetPlayback(String id) => api('/assets/$id/playback');
 
@@ -121,6 +126,10 @@ class ServerRoutes {
   // Recordings
   static String get recordings => api('/recordings');
   static String recordingDetail(String id) => api('/recordings/$id');
+  static String recordingTranscripts(String id) =>
+      api('/recordings/$id/transcripts');
+  static String recordingSegments(String id) =>
+      api('/recordings/$id/segments');
   static String recordingFinish(String id) => api('/recordings/$id/finish');
   static String recordingReprocess(String id) =>
       api('/recordings/$id/reprocess');

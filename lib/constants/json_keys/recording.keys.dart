@@ -18,6 +18,13 @@ class RecordingKeys {
   static const statusCode = 'status_code';
   static const fileSizeBytes = 'file_size_bytes';
   static const metadata = 'metadata';
+  static const assetId = 'asset_id';
+  static const sequenceIndex = 'sequence_index';
+  static const startedAtSecs = 'started_at_secs';
+  static const endedAtSecs = 'ended_at_secs';
+  static const isFinal = 'is_final';
+  static const segmentsComplete = 'segments_complete';
+  static const text = 'text';
   static const createdAt = 'created_at';
   static const updatedAt = 'updated_at';
 }
