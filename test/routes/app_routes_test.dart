@@ -75,6 +75,18 @@ void main() {
         AppRoutes.resolveNotificationRoute('/notifications'),
         equals(AppRoutes.notifications),
       );
+      expect(
+        AppRoutes.resolveNotificationRoute('/atoms/atom-uuid-123'),
+        equals('${AppRoutes.atomDetail}?atom_id=atom-uuid-123'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('/contacts/contact-42'),
+        equals('${AppRoutes.agenda}?tab=people&contact_id=contact-42'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('/spaces/Space-Abc-1'),
+        equals('${AppRoutes.molecule}?molecule_id=Space-Abc-1'),
+      );
     });
 
     test('resolves custom app scheme correctly', () {
@@ -129,9 +141,29 @@ void main() {
       );
     });
 
+    test('accepts canonical product scheme and hyphenated flavor variants', () {
+      expect(
+        AppRoutes.resolveNotificationRoute('atomicos://atoms/atom-uuid-123'),
+        equals('${AppRoutes.atomDetail}?atom_id=atom-uuid-123'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('atomicos://contacts/contact-42'),
+        equals('${AppRoutes.agenda}?tab=people&contact_id=contact-42'),
+      );
+      expect(
+        AppRoutes.resolveNotificationRoute('atomicos://spaces/Space-Abc-1'),
+        equals('${AppRoutes.molecule}?molecule_id=Space-Abc-1'),
+      );
+      expect(AppRoutes.isAppScheme('atomicos'), isTrue);
+      expect(AppRoutes.isAppScheme('atomicos_uat'), isTrue);
+      expect(AppRoutes.isAppScheme('atomicos-uat'), isTrue);
+      expect(AppRoutes.isAppScheme('https'), isFalse);
+    });
+
     test('rejects unrecognized schemes or invalid routes', () {
       final scheme = NotificationConstants.appUrlScheme;
       expect(AppRoutes.resolveNotificationRoute('https://evil.com'), isNull);
+      expect(AppRoutes.resolveNotificationRoute('2026-12-09'), isNull);
       expect(AppRoutes.resolveNotificationRoute('invalid_$scheme://ai'), isNull);
       expect(AppRoutes.resolveNotificationRoute('custom://ai'), isNull);
       expect(

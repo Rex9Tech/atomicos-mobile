@@ -39,12 +39,15 @@ class AiController extends GetxController {
   final RxnString currentMoleculeName = RxnString();
 
   final RxBool isProcessing = false.obs;
+  final RxBool isBootstrappingAutoSend = false.obs;
   final RxBool isWorkspaceEmptyLocked = false.obs;
   final RxList<AiPresetModel> slashPresets = <AiPresetModel>[
     ...AiPresetModel.fallbackDefaults,
   ].obs;
   final RxBool forceShowSlashPalette = false.obs;
   bool _pendingAutoSend = false;
+  bool _isOpeningEntryContext = false;
+  bool _isDisposed = false;
   String? _pendingProfileKey;
   final RxnString activeTtsMessageId = RxnString();
   final RxBool isTtsLoading = false.obs;
@@ -105,6 +108,7 @@ class AiController extends GetxController {
   final RxBool isLoadingSpaceRooms = false.obs;
   final RxBool hasMoreSpaceRooms = false.obs;
   int _spaceRoomsPage = 1;
+  int _spaceRoomsRequestSeq = 0;
 
   final TextEditingController drawerSearchController = TextEditingController();
   final RxString drawerSearchQuery = ''.obs;
@@ -200,14 +204,19 @@ class AiController extends GetxController {
       return;
     }
 
-    if (entryInitialPrompt.isNotEmpty) {
+    if (entryInitialPrompt.isNotEmpty && !_pendingAutoSend) {
       slashInput.setText(entryInitialPrompt);
     }
 
     final combinedAsk = entryAtomId.isNotEmpty && entryMoleculeId.isNotEmpty;
     if (_pendingAutoSend) {
+      forceShowSlashPalette.value = false;
+      askSubmittedPrompt.value = entryInitialPrompt;
+      askStage.value = 'prompt_result';
+      isBootstrappingAutoSend.value = true;
       unawaited(
         _bootstrapAutoSend(
+          prompt: entryInitialPrompt,
           atomId: entryAtomId,
           atomTitle: args is Map ? args['atom_title']?.toString() : null,
           moleculeId: entryMoleculeId,
@@ -218,6 +227,7 @@ class AiController extends GetxController {
         ),
       );
     } else if (entryCreateNew) {
+      _isOpeningEntryContext = true;
       unawaited(
         createNewRoom(
           entryRoomTitle.isEmpty ? null : entryRoomTitle,
@@ -225,6 +235,7 @@ class AiController extends GetxController {
         ),
       );
     } else if (combinedAsk) {
+      _isOpeningEntryContext = true;
       unawaited(
         _openMoleculeAskWithAtom(
           entryMoleculeId,
@@ -238,28 +249,32 @@ class AiController extends GetxController {
       unawaited(_attachAtomContext(entryAtomId));
     }
     // Fallback for callers that only pass a title.
-    if (args is Map && args['atom_title'] != null) {
+    if (!_pendingAutoSend && args is Map && args['atom_title'] != null) {
       _seedQuestion(args['atom_title'].toString());
     }
     // Opened from a notification: land on the room it points at (the
     // related molecule's conversation when it has one).
-    if (entryRoomId.isNotEmpty) {
-      unawaited(
-        openNotificationRoom(
-          roomId: entryRoomId,
-          moleculeId: entryMoleculeId.isEmpty ? null : entryMoleculeId,
-          moleculeName: entryMoleculeName,
-        ),
-      );
-    } else if (entryMoleculeId.isNotEmpty && !combinedAsk) {
-      // Opened from a molecule: open the molecule's OWN conversation so asks
-      // stay in one history per molecule (created on first ask).
-      unawaited(
-        _openMoleculeAsk(
-          entryMoleculeId,
-          entryMoleculeName,
-        ),
-      );
+    if (!_pendingAutoSend) {
+      if (entryRoomId.isNotEmpty) {
+        _isOpeningEntryContext = true;
+        unawaited(
+          openNotificationRoom(
+            roomId: entryRoomId,
+            moleculeId: entryMoleculeId.isEmpty ? null : entryMoleculeId,
+            moleculeName: entryMoleculeName,
+          ),
+        );
+      } else if (entryMoleculeId.isNotEmpty && !combinedAsk) {
+        _isOpeningEntryContext = true;
+        // Opened from a molecule: open the molecule's OWN conversation so asks
+        // stay in one history per molecule (created on first ask).
+        unawaited(
+          _openMoleculeAsk(
+            entryMoleculeId,
+            entryMoleculeName,
+          ),
+        );
+      }
     }
     // Meeting workspace starts idle; the user taps the record control to start
     // a backend session (startRecording) + device mic.
@@ -302,19 +317,20 @@ class AiController extends GetxController {
     super.onReady();
     if (isWorkspaceEmptyLocked.value) return;
     loadRooms();
-    if (!_pendingAutoSend) {
+    if (!_pendingAutoSend && !_isOpeningEntryContext) {
       loadHistory();
     }
   }
 
   Future<void> _loadSlashPresets() async {
     final loaded = await _ai.getPresets();
-    if (!isClosed && loaded.isNotEmpty) {
+    if (!isClosed && !_isDisposed && loaded.isNotEmpty) {
       slashPresets.assignAll(loaded);
     }
   }
 
   Future<void> _bootstrapAutoSend({
+    required String prompt,
     required String atomId,
     String? atomTitle,
     required String moleculeId,
@@ -323,53 +339,93 @@ class AiController extends GetxController {
     String contactName = '',
     String roomTitle = '',
   }) async {
-    if (atomId.isNotEmpty) {
-      await _attachAtomContext(atomId);
-    }
+    try {
+      if (atomId.isNotEmpty) {
+        await _attachAtomContext(atomId);
+      }
+      if (_isDisposed || isClosed) return;
 
-    if (topicKey.isNotEmpty) {
-      try {
-        final fallbackTitle = roomTitle.isNotEmpty
-            ? roomTitle
-            : (atomTitle?.trim().isNotEmpty ?? false)
-                ? atomTitle!.trim()
-                : (moleculeName?.trim().isNotEmpty ?? false)
-                    ? moleculeName!.trim()
-                    : AppLocales.ai.newChat.tr;
-        final response = await _ai.createRoom(
+      final fallbackTitle = roomTitle.isNotEmpty
+          ? roomTitle
+          : (atomTitle?.trim().isNotEmpty ?? false)
+              ? atomTitle!.trim()
+              : (moleculeName?.trim().isNotEmpty ?? false)
+                  ? moleculeName!.trim()
+                  : AppLocales.ai.newChat.tr;
+
+      AiRoomModel? resolvedRoom;
+      if (topicKey.isNotEmpty) {
+        try {
+          final response = await _ai.createRoom(
+            CreateRoomRequest(
+              title: fallbackTitle,
+              categoryId: moleculeId.isEmpty ? null : moleculeId,
+              topicKey: topicKey,
+              atomId: atomId.isEmpty ? null : atomId,
+              contactName: contactName.isEmpty ? null : contactName,
+            ),
+          );
+          if (response.success && response.data != null) {
+            final room = response.data!;
+            resolvedRoom = room;
+            if (!rooms.any((r) => r.id == room.id)) {
+              rooms.insert(0, room);
+            }
+            currentRoomId.value = room.id;
+            currentRoomTitle.value = room.title;
+            await _pinRoomMolecule(room);
+            askStage.value = 'prompt_result';
+            if (room.messageCount > 0) {
+              await loadHistory(room.id, true);
+            }
+          }
+        } catch (error) {
+          debugPrint('🤖 [AiController] _bootstrapAutoSend room error: $error');
+        }
+      } else if (moleculeId.isNotEmpty) {
+        resolvedRoom = await _openMoleculeAsk(
+          moleculeId,
+          moleculeName,
+          keepAtomContext: atomId.isNotEmpty,
+          seedQuestionIfEmpty: false,
+          loadRoomHistory: false,
+        );
+        if (resolvedRoom != null && resolvedRoom.messageCount > 0) {
+          await loadHistory(resolvedRoom.id, true);
+        }
+      }
+
+      if (_isDisposed || isClosed) return;
+
+      // If the existing topic room is currently busy with an earlier turn, open
+      // a fresh thread in the same Space so this explicit send is never dropped.
+      if (isProcessing.value) {
+        final freshResp = await _ai.createRoom(
           CreateRoomRequest(
             title: fallbackTitle,
             categoryId: moleculeId.isEmpty ? null : moleculeId,
-            topicKey: topicKey,
-            atomId: atomId.isEmpty ? null : atomId,
-            contactName: contactName.isEmpty ? null : contactName,
+            createNew: true,
           ),
         );
-        if (response.success && response.data != null) {
-          final room = response.data!;
-          if (!rooms.any((r) => r.id == room.id)) {
-            rooms.insert(0, room);
+        if (freshResp.success && freshResp.data != null) {
+          final freshRoom = freshResp.data!;
+          if (!rooms.any((r) => r.id == freshRoom.id)) {
+            rooms.insert(0, freshRoom);
           }
-          currentRoomId.value = room.id;
-          currentRoomTitle.value = room.title;
-          await _pinRoomMolecule(room);
-          askStage.value = 'prompt_result';
-          if (room.messageCount > 0) {
-            await loadHistory(room.id);
-          }
+          currentRoomId.value = freshRoom.id;
+          currentRoomTitle.value = freshRoom.title;
+          messages.clear();
+          isProcessing.value = false;
+          _stopProcessingWatchdog();
         }
-      } catch (error) {
-        debugPrint('🤖 [AiController] _bootstrapAutoSend room error: $error');
       }
-    } else if (moleculeId.isNotEmpty) {
-      await _openMoleculeAsk(
-        moleculeId,
-        moleculeName,
-        keepAtomContext: atomId.isNotEmpty,
-      );
-    }
-    if (!isClosed) {
-      handleSend();
+
+      isBootstrappingAutoSend.value = false;
+      if (!_isDisposed && !isClosed) {
+        await _sendPrompt(prompt);
+      }
+    } finally {
+      isBootstrappingAutoSend.value = false;
     }
   }
 
@@ -418,6 +474,7 @@ class AiController extends GetxController {
 
   @override
   void onClose() {
+    _isDisposed = true;
     if (identical(active, this)) active = null;
     _liveTextWorker?.dispose();
     _playbackWorker?.dispose();
@@ -475,7 +532,10 @@ class AiController extends GetxController {
   // ============================================================
   // HISTORY & MESSAGES
   // ============================================================
-  Future<void> loadHistory([String? roomId]) async {
+  Future<void> loadHistory([
+    String? roomId,
+    bool keepChatStage = false,
+  ]) async {
     // Room-less calls (page open, post-delete fallback) target the room the
     // user is currently on; only with nothing selected do they defer to the
     // server's default room. Previously a late room-less load could clobber
@@ -495,7 +555,7 @@ class AiController extends GetxController {
     try {
       final result = await _ai.getHistory(roomId: targetRoomId);
       // A newer load superseded this one - drop the stale response.
-      if (seq != _historyLoadSeq) return;
+      if (_isDisposed || seq != _historyLoadSeq) return;
       if (result.success) {
         if (_isSubmitting) return;
         if (result.records.isEmpty) {
@@ -503,6 +563,12 @@ class AiController extends GetxController {
             (m) => m.id.startsWith('optimistic_'),
           );
           if (isProcessing.value && hasOptimistic) return;
+          if (keepChatStage) {
+            messages.clear();
+            isProcessing.value = false;
+            _stopProcessingWatchdog();
+            return;
+          }
           resetAskFlow();
           messages.assignAll([
             AiMessageModel(
@@ -879,10 +945,12 @@ class AiController extends GetxController {
   /// Loads the molecule handed over by the molecule screen and opens ITS own
   /// conversation - asking about a molecule must land in that molecule's
   /// history, not in whatever room was last active.
-  Future<void> _openMoleculeAsk(
+  Future<AiRoomModel?> _openMoleculeAsk(
     String moleculeId,
     String? name, {
     bool keepAtomContext = false,
+    bool seedQuestionIfEmpty = true,
+    bool loadRoomHistory = true,
   }) async {
     final categories = Get.find<CategoryService>();
     var molecule = categories.byId(moleculeId);
@@ -895,8 +963,13 @@ class AiController extends GetxController {
     molecule ??= (name != null && name.isNotEmpty)
         ? CategoryModel(id: moleculeId, name: name)
         : null;
-    if (molecule == null) return;
-    await openMoleculeChat(molecule, keepAtomContext: keepAtomContext);
+    if (molecule == null) return null;
+    return openMoleculeChat(
+      molecule,
+      keepAtomContext: keepAtomContext,
+      seedQuestionIfEmpty: seedQuestionIfEmpty,
+      loadRoomHistory: loadRoomHistory,
+    );
   }
 
   /// Opens the molecule's home conversation, creating it on the first ask.
@@ -904,9 +977,11 @@ class AiController extends GetxController {
   /// across asks. Quiet on purpose: this runs from onInit (no snackbars).
   /// [keepAtomContext] preserves an atom pinned by the ask flow - the
   /// question is about that atom, asked inside its neuron.
-  Future<void> openMoleculeChat(
+  Future<AiRoomModel?> openMoleculeChat(
     CategoryModel molecule, {
     bool keepAtomContext = false,
+    bool seedQuestionIfEmpty = true,
+    bool loadRoomHistory = true,
   }) async {
     try {
       if (molecule.isGeneral) {
@@ -923,9 +998,14 @@ class AiController extends GetxController {
           if (!keepAtomContext) {
             contextAtom.value = null;
           }
-          selectRoom(room, keepAtomContext: keepAtomContext);
+          selectRoom(
+            room,
+            keepAtomContext: keepAtomContext,
+            loadRoomHistory: loadRoomHistory,
+          );
+          return room;
         }
-        return;
+        return null;
       }
 
       final response = await _ai.createRoom(
@@ -940,17 +1020,23 @@ class AiController extends GetxController {
         if (!keepAtomContext) {
           contextAtom.value = null;
         }
-        selectRoom(room, keepAtomContext: keepAtomContext);
+        selectRoom(
+          room,
+          keepAtomContext: keepAtomContext,
+          loadRoomHistory: loadRoomHistory,
+        );
         // Only a brand-new molecule chat gets the suggested question; a
         // returning thread shows its history instead. (With an atom pinned,
         // the atom's own question is already seeded.)
-        if (!keepAtomContext && room.messageCount == 0) {
+        if (seedQuestionIfEmpty && !keepAtomContext && room.messageCount == 0) {
           _seedQuestion(molecule.name);
         }
+        return room;
       }
     } catch (error) {
       debugPrint('🤖 [AiController] openMoleculeChat error: $error');
     }
+    return null;
   }
 
   /// Opens the room a notification points at: a tap on "Your AI response is
@@ -1090,13 +1176,17 @@ class AiController extends GetxController {
         limit: drawerPageLimit,
         scope: 'general',
       );
+      if (_isDisposed) return;
       if (response.success) {
+        final filtered = response.records
+            .where((r) => r.isGeneral)
+            .toList(growable: false);
         if (reset) {
-          generalRooms.assignAll(response.records);
+          generalRooms.assignAll(filtered);
         } else {
           final existingIds = generalRooms.map((r) => r.id).toSet();
           generalRooms.addAll(
-            response.records.where((r) => !existingIds.contains(r.id)),
+            filtered.where((r) => !existingIds.contains(r.id)),
           );
         }
         _generalRoomsPage = nextPage;
@@ -1114,17 +1204,22 @@ class AiController extends GetxController {
 
   Future<void> openDrawerSpace(CategoryModel space) async {
     activeDrawerSpace.value = space;
+    spaceRooms.clear();
+    hasMoreSpaceRooms.value = false;
     await loadSpaceRooms(space.id, reset: true);
   }
 
   void closeDrawerSpace() {
+    _spaceRoomsRequestSeq++;
     activeDrawerSpace.value = null;
     spaceRooms.clear();
     hasMoreSpaceRooms.value = false;
+    isLoadingSpaceRooms.value = false;
   }
 
   Future<void> loadSpaceRooms(String categoryId, {bool reset = false}) async {
-    if (isLoadingSpaceRooms.value || categoryId.isEmpty) return;
+    if (categoryId.isEmpty || (!reset && isLoadingSpaceRooms.value)) return;
+    final seq = ++_spaceRoomsRequestSeq;
     isLoadingSpaceRooms.value = true;
     try {
       final nextPage = reset ? 1 : _spaceRoomsPage + 1;
@@ -1133,13 +1228,21 @@ class AiController extends GetxController {
         limit: drawerPageLimit,
         categoryId: categoryId,
       );
+      if (_isDisposed ||
+          seq != _spaceRoomsRequestSeq ||
+          activeDrawerSpace.value?.id != categoryId) {
+        return;
+      }
       if (response.success) {
+        final filtered = response.records
+            .where((r) => r.categoryId == categoryId && !r.isGeneral)
+            .toList(growable: false);
         if (reset) {
-          spaceRooms.assignAll(response.records);
+          spaceRooms.assignAll(filtered);
         } else {
           final existingIds = spaceRooms.map((r) => r.id).toSet();
           spaceRooms.addAll(
-            response.records.where((r) => !existingIds.contains(r.id)),
+            filtered.where((r) => !existingIds.contains(r.id)),
           );
         }
         _spaceRoomsPage = nextPage;
@@ -1151,7 +1254,9 @@ class AiController extends GetxController {
     } catch (e) {
       debugPrint('🤖 [AiController] Error loading space rooms: $e');
     } finally {
-      isLoadingSpaceRooms.value = false;
+      if (seq == _spaceRoomsRequestSeq) {
+        isLoadingSpaceRooms.value = false;
+      }
     }
   }
 
@@ -1298,7 +1403,11 @@ class AiController extends GetxController {
     if (qIdx != -1) drawerSearchResults[qIdx] = updated;
   }
 
-  void selectRoom(AiRoomModel room, {bool keepAtomContext = false}) {
+  void selectRoom(
+    AiRoomModel room, {
+    bool keepAtomContext = false,
+    bool loadRoomHistory = true,
+  }) {
     // Choosing a conversation must open the CHAT for it - this used to force
     // entryMode 'details', so picking a conversation landed on the
     // atom-details canvas instead of the conversation itself. The details
@@ -1323,7 +1432,9 @@ class AiController extends GetxController {
     // Raise the stage to the conversation view so the thread shows; an empty
     // room's loadHistory() falls back to landing + welcome on its own.
     askStage.value = 'prompt_result';
-    loadHistory(room.id);
+    if (loadRoomHistory) {
+      loadHistory(room.id);
+    }
   }
 
   Future<void> createNewRoom([String? title, String? categoryId]) async {
@@ -1493,9 +1604,13 @@ class AiController extends GetxController {
   }
 
   void handleSend() {
+    unawaited(_sendPrompt(slashInput.buildOutgoingPrompt()));
+  }
+
+  Future<void> _sendPrompt(String rawPrompt) async {
     if (isRecording.value || activeTtsMessageId.value != null) return;
     if (!requireOnline()) return;
-    final text = slashInput.buildOutgoingPrompt();
+    final text = rawPrompt.trim();
     if (text.isEmpty || isProcessing.value) return;
     if (isMeetingWorkspace) {
       slashInput.setText(text);
@@ -1506,9 +1621,10 @@ class AiController extends GetxController {
     // A new turn clears the previous action result - actions are explicit now.
     askActionData.value = null;
     askActionLines.clear();
+    forceShowSlashPalette.value = false;
     slashInput.clearAll();
-    sendMessage(text);
     scrollToBottom(force: true);
+    await sendMessage(text);
   }
 
   void toggleAskAttachmentMenu() {

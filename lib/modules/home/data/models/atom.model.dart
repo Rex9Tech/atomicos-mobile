@@ -177,6 +177,16 @@ class AtomModel {
         .toList(growable: false);
   }
 
+  /// Compact AI-generated keynote phrases stored separately from manual [note].
+  List<String> get smartNotes {
+    final raw = metadata[AtomKeys.smartNotes];
+    if (raw is! List) return const [];
+    return raw
+        .map((entry) => entry?.toString().trim() ?? '')
+        .where((entry) => entry.isNotEmpty)
+        .toList(growable: false);
+  }
+
   /// AI-proposed reminders awaiting user confirmation or dismissal.
   List<Map<String, dynamic>> get proposedReminders => reminders
       .where(

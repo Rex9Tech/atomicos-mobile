@@ -795,13 +795,17 @@ class AtomDetailsController extends GetxController {
     String? email,
     String? contactId,
   }) async {
+    if (!requireOnline()) return false;
     final current = atom.value;
+    if (current == null) return false;
+    final routeId = atomId.value ?? '';
+    final id = routeId.isNotEmpty ? routeId : current.id;
     final trimmed = newSpeaker.trim();
-    if (current == null || trimmed.isEmpty) return false;
+    if (id.isEmpty || trimmed.isEmpty) return false;
 
     try {
       final result = await _home.assignSpeaker(
-        atomId: current.id,
+        atomId: id,
         oldSpeaker: oldSpeaker,
         newSpeaker: trimmed,
         isOwner: isOwner,

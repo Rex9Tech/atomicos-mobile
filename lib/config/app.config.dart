@@ -42,7 +42,7 @@ class AppConfig {
     return fallback;
   }
 
-  static String get appName => _env(AppConstants.nameKey, 'Atomic');
+  static String get appName => _env(AppConstants.nameKey, 'AtomicOS');
   static String get appVersion => AppInfo.version;
 
   /// Canonical brand slug (e.g. 'rexone' or 'meritmoon').

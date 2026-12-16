@@ -29,7 +29,7 @@ void main() {
 
   tearDown(Get.reset);
 
-  testWidgets('renders mascot, neumorphic loading pill, and VPN hint', (
+  testWidgets('renders mascot and loader immediately, then reveals VPN hint after 3 seconds', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -45,6 +45,29 @@ void main() {
 
     expect(find.text(AppConfig.appName), findsOneWidget);
     expect(find.text(AppLocales.common.startingUp.tr), findsOneWidget);
+    expect(find.text(AppLocales.common.vpnHint.tr), findsNothing);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text(AppLocales.common.vpnHint.tr), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text(AppLocales.common.vpnHint.tr), findsOneWidget);
+  });
+
+  testWidgets('disposing before 3 seconds cancels VPN hint timer cleanly', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('en', 'US'),
+        theme: Design.theme.dark,
+        home: const SplashPage(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

@@ -429,6 +429,17 @@ class AppTranslations extends Translations {
       AppLocales.atom.notePlaceholder:
           'Write notes, key takeaways, or follow-ups...',
       AppLocales.atom.addNote: 'Add Note',
+      AppLocales.atom.editNote: 'Edit Note',
+      AppLocales.atom.smartNotes: 'Smart Notes',
+      AppLocales.atom.smartNotesAuto: 'Auto',
+      AppLocales.atom.yourNotes: 'Your Notes',
+      AppLocales.atom.smartNotesHint:
+          'Smart Notes are auto-generated from the meeting. Your manual notes stay separate and are never overwritten.',
+      AppLocales.atom.smartNotesEditHint:
+          'Saved to Your Notes only. Auto Smart Notes stay untouched.',
+      AppLocales.atom.smartNotesGenerating:
+          'Generating compact keynotes with your summary...',
+      AppLocales.atom.smartNotesCopied: 'Smart notes copied',
       AppLocales.atom.noteSaved: 'Note saved',
       AppLocales.atom.noteSaveFailed: 'Could not save the note',
       AppLocales.atom.noAssets: 'No files yet',
@@ -841,6 +852,8 @@ class AppTranslations extends Translations {
       AppLocales.calendar.scheduleFor: 'Schedule for @day',
       AppLocales.recording.noteFieldHint:
           'Jot key points - AtomicOS folds them into your summary...',
+      AppLocales.recording.noteSeparateHint:
+          'Saved as your manual notes. Atomic adds separate Smart Notes when you finish.',
       AppLocales.recording.transcriptPlaceholder:
           'Live transcript will appear here as you speak…',
       AppLocales.recording.badgeLive: 'LIVE',
@@ -1088,6 +1101,9 @@ class AppTranslations extends Translations {
       AppLocales.create.generateSummarySub: 'Create a clean executive version',
       AppLocales.create.extractTasks: 'Extract Tasks',
       AppLocales.create.extractTasksSub: 'Turn the note into next actions',
+      AppLocales.create.regenerate: 'Regenerate',
+      AppLocales.create.writeNoteFirst:
+          'Write or paste a note in Draft first.',
       AppLocales.create.chipAudio: 'Audio',
       AppLocales.create.chipVideo: 'Video',
       AppLocales.create.chipDocuments: 'Documents',
@@ -1714,6 +1730,17 @@ class AppTranslations extends Translations {
       AppLocales.atom.notePlaceholder:
           'မှတ်စုများ၊ အဓိကအချက်များ ရေးသားပါ...',
       AppLocales.atom.addNote: 'မှတ်စု ထည့်ရန်',
+      AppLocales.atom.editNote: 'မှတ်စု ပြင်ရန်',
+      AppLocales.atom.smartNotes: 'စမတ်မှတ်စု',
+      AppLocales.atom.smartNotesAuto: 'အလိုအလျောက်',
+      AppLocales.atom.yourNotes: 'သင့်မှတ်စု',
+      AppLocales.atom.smartNotesHint:
+          'စမတ်မှတ်စုကို အလိုအလျောက်ထုတ်ပေးသည်။ သင့်မှတ်စုကို မဖျက်ဘဲ သီးခြားသိမ်းထားသည်။',
+      AppLocales.atom.smartNotesEditHint:
+          'သင့်မှတ်စုတွင်သာ သိမ်းမည်။ စမတ်မှတ်စုများ မပြောင်းလဲပါ။',
+      AppLocales.atom.smartNotesGenerating:
+          'အနှစ်ချုပ်နှင့်အတူ အချက်တိုများ ထုတ်နေသည်...',
+      AppLocales.atom.smartNotesCopied: 'စမတ်မှတ်စု ကူးယူပြီး',
       AppLocales.atom.noteSaved: 'မှတ်စု သိမ်းပြီးပါပြီ',
       AppLocales.atom.noteSaveFailed: 'မှတ်စု သိမ်း၍ မရပါ',
       AppLocales.atom.noAssets: 'ဖိုင် မရှိသေးပါ',
@@ -2128,6 +2155,8 @@ class AppTranslations extends Translations {
       AppLocales.calendar.scheduleFor: '@day အတွက် အစီအစဉ်',
       AppLocales.recording.noteFieldHint:
           'မှတ်စုတိုများ ရေးထားပါ - Atom မှ အနှစ်ချုပ်ထဲ ထည့်သွင်းပေးပါမည်…',
+      AppLocales.recording.noteSeparateHint:
+          'သင့်မှတ်စုအဖြစ် သိမ်းမည်။ ပြီးလျှင် စမတ်မှတ်စု သီးခြားထည့်ပေးမည်။',
       AppLocales.recording.transcriptPlaceholder:
           'သင်ပြောနေစဉ် တိုက်ရိုက်စာသား ဤနေရာတွင် ပေါ်လာမည်…',
       AppLocales.recording.badgeLive: 'တိုက်ရိုက်',
@@ -2380,6 +2409,8 @@ class AppTranslations extends Translations {
       AppLocales.create.extractTasks: 'လုပ်ဆောင်ချက်များ ထုတ်ယူပါ',
       AppLocales.create.extractTasksSub:
           'မှတ်စုကို နောက်လုပ်ဆောင်ချက်များအဖြစ် ပြောင်းပါ',
+      AppLocales.create.regenerate: 'ပြန်ထုတ်မည်',
+      AppLocales.create.writeNoteFirst: 'မူကြမ်းထဲတွင် မှတ်စု အရင်ရေးပါ။',
       AppLocales.create.chipAudio: 'အသံ',
       AppLocales.create.chipVideo: 'ဗီဒီယို',
       AppLocales.create.chipDocuments: 'စာရွက်စာတမ်းများ',

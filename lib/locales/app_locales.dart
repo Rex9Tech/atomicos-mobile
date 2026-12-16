@@ -76,6 +76,7 @@ class _RecordingLocales {
   final liveMeeting = 'recording.liveMeeting';
   final end = 'recording.end';
   final noteFieldHint = 'recording.noteFieldHint';
+  final noteSeparateHint = 'recording.note_separate_hint';
   final transcriptPlaceholder = 'recording.transcriptPlaceholder';
   final badgeLive = 'recording.badgeLive';
   final badgeOff = 'recording.badgeOff';
@@ -731,6 +732,14 @@ class _AtomLocales {
   final noNoteSub = 'atom.no_note_sub';
   final notePlaceholder = 'atom.note_placeholder';
   final addNote = 'atom.add_note';
+  final editNote = 'atom.edit_note';
+  final smartNotes = 'atom.smart_notes';
+  final smartNotesAuto = 'atom.smart_notes_auto';
+  final yourNotes = 'atom.your_notes';
+  final smartNotesHint = 'atom.smart_notes_hint';
+  final smartNotesEditHint = 'atom.smart_notes_edit_hint';
+  final smartNotesGenerating = 'atom.smart_notes_generating';
+  final smartNotesCopied = 'atom.smart_notes_copied';
   final noteSaved = 'atom.note_saved';
   final noteSaveFailed = 'atom.note_save_failed';
   final noAssets = 'atom.no_assets';
@@ -933,6 +942,8 @@ class _CreateLocales {
   final generateSummarySub = 'create.generateSummarySub';
   final extractTasks = 'create.extractTasks';
   final extractTasksSub = 'create.extractTasksSub';
+  final regenerate = 'create.regenerate';
+  final writeNoteFirst = 'create.write_note_first';
   final chipAudio = 'create.chipAudio';
   final chipVideo = 'create.chipVideo';
   final chipDocuments = 'create.chipDocuments';

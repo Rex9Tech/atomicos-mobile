@@ -63,9 +63,7 @@ class AtomCard extends StatelessWidget {
                 data: summary,
                 shrinkWrap: true,
                 onTapLink: (_, href, _) {
-                  if (href != null && href.isNotEmpty) {
-                    AppRoutes.handleDeepLink(href);
-                  }
+                  AppRoutes.handleMarkdownLink(href);
                 },
                 styleSheet: MarkdownStyleSheet(
                   p: context.typo.bodySmall.copyWith(

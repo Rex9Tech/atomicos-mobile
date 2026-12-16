@@ -290,6 +290,13 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   }
 
   Widget _buildNoteMode(BuildContext context) {
+    final hasSummary = (controller.noteSummary.value ?? '').trim().isNotEmpty;
+    final hasTasks = controller.noteTaskItems.isNotEmpty;
+    final completedStages = <String>{
+      if (hasSummary) 'summary',
+      if (hasTasks) 'tasks',
+    };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -301,6 +308,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             'tasks': AppLocales.ai.resultTasks.tr,
           },
           selected: controller.noteStage.value,
+          completed: completedStages,
           onSelect: controller.selectNoteStage,
         ),
         SizedBox(height: Design.spacing.lg),
@@ -313,28 +321,6 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             : controller.noteStage.value == 'tasks'
             ? _buildNoteTasksStage(context)
             : _buildNoteDraftStage(context),
-        SizedBox(height: Design.spacing.xl),
-        _SectionHeader(title: AppLocales.create.nextSteps.tr),
-        SizedBox(height: Design.spacing.sm),
-        _ImportActionTile(
-          icon: Design.icons.sparkles,
-          title: AppLocales.create.generateSummary.tr,
-          subtitle: AppLocales.create.generateSummarySub.tr,
-          onTap: () {
-            controller.selectNoteStage('summary');
-            controller.generateNoteSummary();
-          },
-        ),
-        SizedBox(height: Design.spacing.sm),
-        _ImportActionTile(
-          icon: Design.icons.task,
-          title: AppLocales.create.extractTasks.tr,
-          subtitle: AppLocales.create.extractTasksSub.tr,
-          onTap: () {
-            controller.selectNoteStage('tasks');
-            controller.extractNoteTasks();
-          },
-        ),
       ],
     );
   }
@@ -403,9 +389,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
             ? AppLocales.create.createFromShared.tr
             : AppLocales.create.continueLabel.tr;
       case 'note':
-        return controller.noteStage.value == 'tasks'
-            ? AppLocales.create.turnTasksIntoAtom.tr
-            : AppLocales.create.saveNote.tr;
+        return AppLocales.create.saveNote.tr;
       default:
         return AppLocales.create.import.tr;
     }
@@ -442,6 +426,7 @@ class AtomCreatePage extends GetView<AtomCreateController> {
     BuildContext context, {
     required Map<String, String> labels,
     required String selected,
+    Set<String> completed = const {},
     required ValueChanged<String> onSelect,
   }) {
     final colors = context.colors;
@@ -451,26 +436,40 @@ class AtomCreatePage extends GetView<AtomCreateController> {
       runSpacing: Design.spacing.sm,
       children: labels.entries
           .map(
-            (entry) => AppNeumoPressable(
-              onTap: () => onSelect(entry.key),
-              soft: true,
-              height: 44,
-              radius: 999,
-              color: selected == entry.key ? colors.neumoTinted : null,
-              padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  entry.value,
-                  style: context.typo.bodySmall.copyWith(
-                    color: selected == entry.key
-                        ? colors.primary
-                        : colors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                  ),
+            (entry) {
+              final isSelected = selected == entry.key;
+              final isDone = completed.contains(entry.key);
+              return AppNeumoPressable(
+                onTap: () => onSelect(entry.key),
+                soft: true,
+                height: 44,
+                radius: 999,
+                color: isSelected ? colors.neumoTinted : null,
+                padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isDone) ...[
+                      Icon(
+                        Design.icons.checkCircle,
+                        size: 14,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      entry.value,
+                      style: context.typo.bodySmall.copyWith(
+                        color: isSelected
+                            ? colors.primary
+                            : colors.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ),
+              );
+            },
           )
           .toList(),
     );
@@ -731,17 +730,47 @@ class AtomCreatePage extends GetView<AtomCreateController> {
   }
 
   Widget _buildNoteDraftStage(BuildContext context) {
-    return AppInputField(
-      controller: controller.noteController,
-      hint: AppLocales.create.noteFieldHint.tr,
-      minLines: 6,
-      maxLines: 10,
-      radius: Design.spacing.radiusLarge,
-      textCapitalization: TextCapitalization.sentences,
-      contentPadding: EdgeInsets.symmetric(
-        horizontal: Design.spacing.md + 2,
-        vertical: Design.spacing.md,
-      ),
+    final hasDraft = controller.noteText.value.trim().isNotEmpty;
+    final needsSummary = (controller.noteSummary.value ?? '').trim().isEmpty;
+    final needsTasks = controller.noteTaskItems.isEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppInputField(
+          controller: controller.noteController,
+          hint: AppLocales.create.noteFieldHint.tr,
+          minLines: 6,
+          maxLines: 10,
+          radius: Design.spacing.radiusLarge,
+          textCapitalization: TextCapitalization.sentences,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: Design.spacing.md + 2,
+            vertical: Design.spacing.md,
+          ),
+        ),
+        if (hasDraft && (needsSummary || needsTasks)) ...[
+          SizedBox(height: Design.spacing.md),
+          Wrap(
+            spacing: Design.spacing.sm,
+            runSpacing: Design.spacing.sm,
+            children: [
+              if (needsSummary)
+                _NoteActionChip(
+                  icon: Design.icons.sparkles,
+                  label: AppLocales.create.generateSummary.tr,
+                  onTap: () => controller.selectNoteStage('summary'),
+                ),
+              if (needsTasks)
+                _NoteActionChip(
+                  icon: Design.icons.task,
+                  label: AppLocales.create.extractTasks.tr,
+                  onTap: () => controller.selectNoteStage('tasks'),
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 
@@ -755,8 +784,18 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           ),
         );
       }
-      final summary = controller.noteSummary.value;
-      if (summary == null || summary.isEmpty) {
+      final hasDraft = controller.noteText.value.trim().isNotEmpty;
+      final summary = controller.noteSummary.value?.trim() ?? '';
+      if (!hasDraft && summary.isEmpty) {
+        return AppToneCard(
+          title: AppLocales.atom.summary.tr,
+          subtitle: AppLocales.create.writeNoteFirst.tr,
+          leadingIcon: Design.icons.note,
+          tone: EAppToneCardTone.neutral,
+          onTap: () => controller.selectNoteStage('draft'),
+        );
+      }
+      if (summary.isEmpty) {
         return _ImportActionTile(
           icon: Design.icons.sparkles,
           title: AppLocales.create.generateSummary.tr,
@@ -764,10 +803,34 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           onTap: controller.generateNoteSummary,
         );
       }
-      return AppToneCard(
-        title: AppLocales.atom.summary.tr,
-        subtitle: summary,
-        tone: EAppToneCardTone.primary,
+      final needsTasks = controller.noteTaskItems.isEmpty;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppToneCard(
+            title: AppLocales.atom.summary.tr,
+            subtitle: summary,
+            tone: EAppToneCardTone.primary,
+          ),
+          SizedBox(height: Design.spacing.md),
+          Wrap(
+            spacing: Design.spacing.sm,
+            runSpacing: Design.spacing.sm,
+            children: [
+              _NoteActionChip(
+                icon: Design.icons.refresh,
+                label: AppLocales.create.regenerate.tr,
+                onTap: controller.generateNoteSummary,
+              ),
+              if (needsTasks)
+                _NoteActionChip(
+                  icon: Design.icons.task,
+                  label: AppLocales.create.extractTasks.tr,
+                  onTap: () => controller.selectNoteStage('tasks'),
+                ),
+            ],
+          ),
+        ],
       );
     });
   }
@@ -782,7 +845,17 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           ),
         );
       }
+      final hasDraft = controller.noteText.value.trim().isNotEmpty;
       final tasks = controller.noteTaskItems;
+      if (!hasDraft && tasks.isEmpty) {
+        return AppToneCard(
+          title: AppLocales.ai.resultTasks.tr,
+          subtitle: AppLocales.create.writeNoteFirst.tr,
+          leadingIcon: Design.icons.note,
+          tone: EAppToneCardTone.neutral,
+          onTap: () => controller.selectNoteStage('draft'),
+        );
+      }
       if (tasks.isEmpty) {
         return _ImportActionTile(
           icon: Design.icons.task,
@@ -791,32 +864,72 @@ class AtomCreatePage extends GetView<AtomCreateController> {
           onTap: controller.extractNoteTasks,
         );
       }
+      final needsSummary = (controller.noteSummary.value ?? '').trim().isEmpty;
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: tasks
-            .map(
-              (task) => Padding(
-                padding: EdgeInsets.only(bottom: Design.spacing.sm),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Design.icons.check,
-                      size: 16,
-                      color: context.colors.primary,
-                    ),
-                    SizedBox(width: Design.spacing.sm),
-                    Expanded(
-                      child: Text(
-                        task,
-                        style: context.typo.bodyMedium.copyWith(height: 1.4),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppNeumoSurface(
+            soft: true,
+            radius: Design.spacing.radiusLarge,
+            padding: EdgeInsets.all(Design.spacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < tasks.length; i++) ...[
+                  if (i > 0) SizedBox(height: Design.spacing.sm),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Design.icons.checkCircle,
+                        size: 16,
+                        color: context.colors.primary,
                       ),
-                    ),
-                  ],
-                ),
+                      SizedBox(width: Design.spacing.sm),
+                      Expanded(
+                        child: Text(
+                          tasks[i],
+                          style: context.typo.bodyMedium.copyWith(height: 1.4),
+                        ),
+                      ),
+                      AppNeumoPressable(
+                        onTap: () => controller.removeNoteTask(i),
+                        circle: true,
+                        soft: true,
+                        width: 32,
+                        height: 32,
+                        padding: EdgeInsets.zero,
+                        child: Icon(
+                          Design.icons.close,
+                          size: 14,
+                          color: context.colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          SizedBox(height: Design.spacing.md),
+          Wrap(
+            spacing: Design.spacing.sm,
+            runSpacing: Design.spacing.sm,
+            children: [
+              _NoteActionChip(
+                icon: Design.icons.refresh,
+                label: AppLocales.create.regenerate.tr,
+                onTap: controller.extractNoteTasks,
               ),
-            )
-            .toList(),
+              if (needsSummary)
+                _NoteActionChip(
+                  icon: Design.icons.sparkles,
+                  label: AppLocales.create.generateSummary.tr,
+                  onTap: () => controller.selectNoteStage('summary'),
+                ),
+            ],
+          ),
+        ],
       );
     });
   }
@@ -910,6 +1023,45 @@ class _ImportActionTile extends StatelessWidget {
         color: context.colors.textSecondary,
       ),
       onTap: onTap,
+    );
+  }
+}
+
+class _NoteActionChip extends StatelessWidget {
+  const _NoteActionChip({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppNeumoPressable(
+      onTap: onTap,
+      soft: true,
+      height: 40,
+      radius: 999,
+      padding: EdgeInsets.symmetric(horizontal: Design.spacing.md),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: colors.primary),
+          SizedBox(width: Design.spacing.xs),
+          Text(
+            label,
+            style: context.typo.bodySmall.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

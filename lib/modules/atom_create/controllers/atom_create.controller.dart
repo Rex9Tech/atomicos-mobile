@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -27,6 +29,7 @@ class AtomCreateController extends GetxController {
   final RxnString pickedUploadName = RxnString();
   final RxBool isSubmitting = false.obs;
   final RxString urlText = ''.obs;
+  final RxString noteText = ''.obs;
   final RxBool isGeneratingSummary = false.obs;
   final RxBool isExtractingTasks = false.obs;
   final RxnString noteSummary = RxnString();
@@ -39,6 +42,7 @@ class AtomCreateController extends GetxController {
   void onInit() {
     super.onInit();
     urlController.addListener(() => urlText.value = urlController.text);
+    noteController.addListener(() => noteText.value = noteController.text);
     // Category picker data - silent best-effort refresh.
     _categories.refresh();
     final args = Get.arguments;
@@ -85,6 +89,23 @@ class AtomCreateController extends GetxController {
 
   void selectNoteStage(String value) {
     noteStage.value = value;
+    final hasDraft = noteController.text.trim().isNotEmpty;
+    if (!hasDraft) return;
+
+    if (value == 'summary' &&
+        (noteSummary.value == null || noteSummary.value!.isEmpty) &&
+        !isGeneratingSummary.value) {
+      unawaited(generateNoteSummary());
+    } else if (value == 'tasks' &&
+        noteTaskItems.isEmpty &&
+        !isExtractingTasks.value) {
+      unawaited(extractNoteTasks());
+    }
+  }
+
+  void removeNoteTask(int index) {
+    if (index < 0 || index >= noteTaskItems.length) return;
+    noteTaskItems.removeAt(index);
   }
 
   void selectShareStage(String value) {
@@ -136,7 +157,8 @@ class AtomCreateController extends GetxController {
     }
   }
 
-  /// POST /v1/atoms/from-note - creates an Atom from the typed note.
+  /// POST /v1/atoms/from-note - creates an Atom from the typed note and
+  /// preserves any generated executive summary and extracted tasks.
   Future<void> createFromNote() async {
     final note = noteController.text.trim();
     if (note.isEmpty) {
@@ -148,6 +170,8 @@ class AtomCreateController extends GetxController {
         AtomFromNoteRequest(
           title: note.length > 50 ? note.substring(0, 50) : note,
           note: note,
+          summary: noteSummary.value?.trim(),
+          tasks: noteTaskItems.toList(growable: false),
           categoryId: selectedCategoryId.value,
         ),
       ),

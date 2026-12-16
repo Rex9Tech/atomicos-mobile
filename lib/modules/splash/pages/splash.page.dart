@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/config/config.dart';
@@ -9,6 +11,10 @@ import '../controllers/splash.controller.dart';
 
 class SplashPage extends GetView<SplashController> {
   const SplashPage({super.key});
+
+  /// Delays the VPN hint so quick launches stay uncluttered while slower or
+  /// VPN-blocked startups bring it in to catch the user's attention.
+  static const Duration vpnHintDelay = Duration(seconds: 3);
 
   @override
   Widget build(BuildContext context) {
@@ -181,43 +187,112 @@ class SplashPage extends GetView<SplashController> {
                       ),
                     ],
                   ),
-                  AppNeumoSurface(
-                    soft: true,
-                    radius: Design.spacing.radiusLarge,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Design.spacing.md,
-                      vertical: Design.spacing.sm + 4,
-                    ),
-                    color: colors.neumoTinted,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Icon(
-                            Design.icons.info,
-                            size: 16,
-                            color: colors.primary,
-                          ),
-                        ),
-                        SizedBox(width: Design.spacing.sm),
-                        Expanded(
-                          child: Text(
-                            AppLocales.common.vpnHint.tr,
-                            style: context.typo.caption.copyWith(
-                              color: colors.textSecondary,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const _DelayedVpnHint(delay: vpnHintDelay),
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _DelayedVpnHint extends StatefulWidget {
+  const _DelayedVpnHint({required this.delay});
+
+  final Duration delay;
+
+  @override
+  State<_DelayedVpnHint> createState() => _DelayedVpnHintState();
+}
+
+class _DelayedVpnHintState extends State<_DelayedVpnHint> {
+  Timer? _timer;
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.delay, () {
+      if (mounted) {
+        setState(() => _visible = true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+
+    return ConstrainedBox(
+      // Reserve bottom height so the centered mascot and loader never jump
+      // vertically when the delayed notice appears.
+      constraints: const BoxConstraints(minHeight: 60),
+      child: AnimatedSwitcher(
+        duration: reducedMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(animation),
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.12),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+        ),
+        child: _visible
+            ? AppNeumoSurface(
+                key: const ValueKey('vpn_hint_visible'),
+                soft: true,
+                radius: Design.spacing.radiusLarge,
+                padding: EdgeInsets.symmetric(
+                  horizontal: Design.spacing.md,
+                  vertical: Design.spacing.sm + 4,
+                ),
+                color: colors.neumoTinted,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        Design.icons.info,
+                        size: 16,
+                        color: colors.primary,
+                      ),
+                    ),
+                    SizedBox(width: Design.spacing.sm),
+                    Expanded(
+                      child: Text(
+                        AppLocales.common.vpnHint.tr,
+                        style: context.typo.caption.copyWith(
+                          color: colors.textSecondary,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : const SizedBox(
+                key: ValueKey('vpn_hint_hidden'),
+                width: double.infinity,
+              ),
       ),
     );
   }

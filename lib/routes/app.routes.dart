@@ -444,7 +444,7 @@ class AppRoutes {
 
     if (uri.hasScheme) {
       final scheme = uri.scheme.toLowerCase();
-      if (scheme != NotificationConstants.appUrlScheme) {
+      if (!isAppScheme(scheme)) {
         return null;
       }
       final host = uri.host.isNotEmpty ? '/${uri.host}' : '';
@@ -497,12 +497,53 @@ class AppRoutes {
     }
 
     // Non-existent route from custom scheme defaults directly to home
-    if (uri.hasScheme &&
-        uri.scheme.toLowerCase() == NotificationConstants.appUrlScheme) {
+    if (uri.hasScheme && isAppScheme(uri.scheme)) {
       return home;
     }
 
     return null;
+  }
+
+  static String _canonicalSchemeBase(String scheme) {
+    return scheme
+        .trim()
+        .toLowerCase()
+        .replaceAll('_', '-')
+        .replaceFirst(RegExp(r'-(?:uat|dev|staging|prod)$'), '');
+  }
+
+  /// True when [scheme] belongs to this app (configured flavor scheme, its
+  /// hyphenated Android manifest variant, or any flavor variant sharing the
+  /// canonical base product slug).
+  static bool isAppScheme(String? scheme) {
+    final normalized = _canonicalSchemeBase(scheme ?? '');
+    if (normalized.isEmpty) return false;
+
+    final configured = _canonicalSchemeBase(NotificationConstants.appUrlScheme);
+    return configured.isNotEmpty && normalized == configured;
+  }
+
+  /// Canonical markdown link handler used by AI chat bubbles, note details,
+  /// and cards: routes relative paths and app schemes in-app, and opens only
+  /// safe web/contact schemes externally.
+  static Future<void> handleMarkdownLink(String? rawHref) async {
+    final href = rawHref?.trim() ?? '';
+    if (href.isEmpty) return;
+
+    if (resolveNotificationRoute(href) != null) {
+      await handleDeepLink(href);
+      return;
+    }
+
+    final uri = Uri.tryParse(href);
+    if (uri == null) return;
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme == NetworkSchemes.http ||
+        scheme == NetworkSchemes.https ||
+        scheme == 'mailto' ||
+        scheme == 'tel') {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   static bool isExternalNotificationLink(String? rawLink) {

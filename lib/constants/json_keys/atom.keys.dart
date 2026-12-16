@@ -9,6 +9,7 @@ class AtomKeys {
   static const meetingStartedAt = 'meeting_started_at';
   static const meetingEndedAt = 'meeting_ended_at';
   static const reminders = 'reminders';
+  static const smartNotes = 'smart_notes';
   static const source = 'source';
   static const status = 'status';
   static const durationSecs = 'duration_secs';
@@ -68,6 +69,7 @@ class AtomKeys {
   static const relatedAtoms = 'related_atoms';
   static const hasHistory = 'has_history';
   static const summary = 'summary';
+  static const tasks = 'tasks';
   static const bullets = 'bullets';
   static const date = 'date';
   static const count = 'count';

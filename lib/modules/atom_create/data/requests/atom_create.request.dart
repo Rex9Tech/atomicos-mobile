@@ -3,20 +3,35 @@ import 'package:atomicos_mobile/constants/constants.dart';
 class AtomFromNoteRequest {
   final String title;
   final String note;
+  final String? summary;
+  final List<String>? tasks;
   final String? categoryId;
 
   const AtomFromNoteRequest({
     required this.title,
     required this.note,
+    this.summary,
+    this.tasks,
     this.categoryId,
   });
 
-  Map<String, dynamic> toJson() => {
-    AtomKeys.title: title,
-    AtomKeys.note: note,
-    if (categoryId != null && categoryId!.isNotEmpty)
-      CategoryKeys.categoryId: categoryId,
-  };
+  Map<String, dynamic> toJson() {
+    final cleanSummary = summary?.trim();
+    final cleanTasks = tasks
+        ?.map((t) => t.trim())
+        .where((t) => t.isNotEmpty)
+        .toList(growable: false);
+    return {
+      AtomKeys.title: title,
+      AtomKeys.note: note,
+      if (cleanSummary != null && cleanSummary.isNotEmpty)
+        AtomKeys.summary: cleanSummary,
+      if (cleanTasks != null && cleanTasks.isNotEmpty)
+        AtomKeys.tasks: cleanTasks,
+      if (categoryId != null && categoryId!.isNotEmpty)
+        CategoryKeys.categoryId: categoryId,
+    };
+  }
 }
 
 class AtomFromUrlRequest {

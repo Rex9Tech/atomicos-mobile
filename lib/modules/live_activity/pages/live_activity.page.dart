@@ -418,9 +418,19 @@ class _LiveActivityPageState extends State<LiveActivityPage> {
                     AppInputField(
                       hint: AppLocales.recording.noteFieldHint.tr,
                       controller: controller.noteController,
-                      minLines: 2,
-                      maxLines: 3,
+                      minLines: 3,
+                      maxLines: 5,
                       textCapitalization: TextCapitalization.sentences,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.only(top: Design.spacing.xs),
+                      child: Text(
+                        AppLocales.recording.noteSeparateHint.tr,
+                        style: context.typo.caption.copyWith(
+                          color: colors.textMuted,
+                          height: 1.3,
+                        ),
+                      ),
                     ),
                     if (controller.attachments.isNotEmpty)
                       Padding(

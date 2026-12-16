@@ -5,9 +5,9 @@ import 'package:get/get.dart';
 import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/modules/home/data/models/models.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../ai.dart';
 
@@ -674,9 +674,29 @@ class _AiPageState extends State<AiPage> {
       children: [
         Obx(() {
           final msgs = controller.messages;
+          final bootstrapPrompt =
+              controller.askSubmittedPrompt.value?.trim() ?? '';
+          final showBootstrapPrompt =
+              controller.isBootstrappingAutoSend.value &&
+              msgs.isEmpty &&
+              bootstrapPrompt.isNotEmpty;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (showBootstrapPrompt)
+                Padding(
+                  padding: EdgeInsets.only(bottom: Design.spacing.md),
+                  child: _ChatBubble(
+                    message: AiMessageModel(
+                      id: 'bootstrap_prompt',
+                      role: EChatRole.user.name,
+                      content: bootstrapPrompt,
+                      createdAt: AppDateTime.toUtcIso(DateTime.now())!,
+                    ),
+                    onCopy: () => _copyMessage(bootstrapPrompt),
+                    onRetry: () {},
+                  ),
+                ),
               ...msgs.map(
                 (message) => Padding(
                   padding: EdgeInsets.only(bottom: Design.spacing.md),
@@ -687,7 +707,8 @@ class _AiPageState extends State<AiPage> {
                   ),
                 ),
               ),
-              if (controller.isProcessing.value)
+              if (controller.isProcessing.value ||
+                  controller.isBootstrappingAutoSend.value)
                 Padding(
                   padding: EdgeInsets.only(bottom: Design.spacing.md),
                   child: const _ThinkingBubble(),
@@ -2115,16 +2136,7 @@ class _ChatMarkdown extends StatelessWidget {
       data: data,
       shrinkWrap: true,
       onTapLink: (text, href, title) {
-        if (href == null || href.isEmpty) return;
-        if (href.startsWith('${NotificationConstants.appUrlScheme}://') ||
-            href.startsWith('/')) {
-          AppRoutes.handleDeepLink(href);
-          return;
-        }
-        final uri = Uri.tryParse(href);
-        if (uri != null) {
-          launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
+        AppRoutes.handleMarkdownLink(href);
       },
       styleSheet: MarkdownStyleSheet(
         p: base,

@@ -939,7 +939,10 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
   /// 0 Summary · 1 Transcript · 2 Note · 3 Assets. Empty Summary/Transcript
   /// tabs are hidden - testers asked for note atoms to drop them.
   List<int> _visibleTabIndexes(AtomModel atom) => [
-    if (atom.summaryBlocks.isNotEmpty) 0,
+    if (atom.summaryBlocks.isNotEmpty ||
+        atom.proposedReminders.isNotEmpty ||
+        atom.confirmedReminders.isNotEmpty)
+      0,
     if (atom.transcriptSegments.isNotEmpty) 1,
     2,
     3,
@@ -2180,47 +2183,16 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
 
   Widget _buildNote(BuildContext context, AtomModel atom) {
     return Obx(() {
+      final smartNotes = atom.smartNotes;
       if (controller.isEditingNote.value) {
-        return _scrollableCard(
-          context,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppInputField(
-                controller: controller.noteController,
-                maxLines: 8,
-                minLines: 4,
-                autoFocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                hint: AppLocales.atom.noNote.tr,
-              ),
-              SizedBox(height: Design.spacing.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppButton(
-                    type: EButtonType.text,
-                    color: context.colors.textSecondary,
-                    onPressed: controller.cancelEditingNote,
-                    text: AppLocales.common.cancel.tr,
-                  ),
-                  SizedBox(width: Design.spacing.sm),
-                  AppButton(
-                    type: EButtonType.primary,
-                    onPressed: controller.isSavingNote.value
-                        ? null
-                        : controller.saveNote,
-                    text: AppLocales.create.saveNote.tr,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
+        return _buildNoteEditor(context, atom, smartNotes);
       }
 
-      final note = atom.note?.trim();
-      if (note == null || note.isEmpty) {
+      final note = atom.note?.trim() ?? '';
+      final generatingSmartNotes =
+          controller.isAiProcessing && smartNotes.isEmpty;
+
+      if (smartNotes.isEmpty && note.isEmpty && !generatingSmartNotes) {
         return RefreshIndicator(
           onRefresh: controller.loadAtom,
           color: context.colors.primary,
@@ -2232,38 +2204,395 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
               Design.spacing.screenPadding,
               Design.spacing.xl,
             ),
-            child: AppEmptyState(
-              icon: Design.icons.note,
-              title: AppLocales.atom.noNote.tr,
-              subtitle: AppLocales.atom.notePlaceholder.tr,
-              primaryLabel: AppLocales.atom.addNote.tr,
-              primaryIcon: Design.icons.edit,
-              onPrimaryTap: controller.startEditingNote,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppEmptyState(
+                  icon: Design.icons.note,
+                  title: AppLocales.atom.noNote.tr,
+                  subtitle: AppLocales.atom.notePlaceholder.tr,
+                  primaryLabel: AppLocales.atom.addNote.tr,
+                  primaryIcon: Design.icons.edit,
+                  onPrimaryTap: controller.startEditingNote,
+                ),
+                SizedBox(height: Design.spacing.md),
+                _buildNotesSeparationHint(
+                  context,
+                  AppLocales.atom.smartNotesHint.tr,
+                ),
+              ],
             ),
           ),
         );
       }
 
-      return _scrollableCard(
-        context,
-        Column(
+      return RefreshIndicator(
+        onRefresh: controller.loadAtom,
+        color: context.colors.primary,
+        child: AppScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.md,
+            Design.spacing.screenPadding,
+            Design.spacing.xl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (smartNotes.isNotEmpty || generatingSmartNotes) ...[
+                _buildSmartNotesCard(context, atom),
+                SizedBox(height: Design.spacing.md),
+              ],
+              _buildManualNotesCard(context, note),
+              SizedBox(height: Design.spacing.md),
+              _buildNotesSeparationHint(
+                context,
+                AppLocales.atom.smartNotesHint.tr,
+              ),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _buildNoteEditor(
+    BuildContext context,
+    AtomModel atom,
+    List<String> smartNotes,
+  ) {
+    final colors = context.colors;
+
+    return LayoutBuilder(
+      builder: (layoutContext, constraints) {
+        final keyboardOpen = AppKeyboardInset.isOpen(layoutContext);
+        final int minLines;
+        if (keyboardOpen) {
+          minLines = 5;
+        } else {
+          final reserved = smartNotes.isNotEmpty ? 430.0 : 230.0;
+          final available = constraints.maxHeight.isFinite
+              ? constraints.maxHeight - reserved
+              : 200.0;
+          minLines = (available / 22.0).floor().clamp(5, 18);
+        }
+
+        return AppScrollView(
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.screenPadding,
+            Design.spacing.md,
+            Design.spacing.screenPadding,
+            Design.spacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!keyboardOpen && smartNotes.isNotEmpty) ...[
+                _buildSmartNotesCard(context, atom, compact: true),
+                SizedBox(height: Design.spacing.md),
+              ],
+              SizedBox(
+                width: double.infinity,
+                child: AppGlassCard(
+                  padding: EdgeInsets.all(Design.spacing.lg),
+                  radius: Design.spacing.radiusXLarge,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Design.icons.note,
+                            size: Design.spacing.iconSmall,
+                            color: colors.textSecondary,
+                          ),
+                          SizedBox(width: Design.spacing.xs),
+                          Expanded(
+                            child: Text(
+                              AppLocales.atom.yourNotes.tr,
+                              style: context.typo.labelLarge.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: Design.spacing.sm),
+                      AppInputField(
+                        controller: controller.noteController,
+                        maxLines: null,
+                        minLines: minLines,
+                        autoFocus: true,
+                        textCapitalization: TextCapitalization.sentences,
+                        hint: AppLocales.atom.notePlaceholder.tr,
+                        scrollPadding: const EdgeInsets.only(bottom: 96),
+                      ),
+                      SizedBox(height: Design.spacing.sm),
+                      _buildNotesSeparationHint(
+                        context,
+                        AppLocales.atom.smartNotesEditHint.tr,
+                      ),
+                      SizedBox(height: Design.spacing.md),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          AppButton(
+                            type: EButtonType.text,
+                            color: colors.textSecondary,
+                            onPressed: controller.cancelEditingNote,
+                            text: AppLocales.common.cancel.tr,
+                          ),
+                          SizedBox(width: Design.spacing.sm),
+                          AppButton(
+                            type: EButtonType.primary,
+                            onPressed: controller.isSavingNote.value
+                                ? null
+                                : controller.saveNote,
+                            text: AppLocales.create.saveNote.tr,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSmartNotesCard(
+    BuildContext context,
+    AtomModel atom, {
+    bool compact = false,
+  }) {
+    final colors = context.colors;
+    final items = atom.smartNotes;
+
+    Widget buildBullets() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: i == items.length - 1 ? 0 : Design.spacing.xs + 2,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: colors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: Design.spacing.sm),
+                  Expanded(
+                    child: SelectableText(
+                      items[i],
+                      style: context.typo.bodyMedium.copyWith(height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: AppGlassCard(
+        padding: EdgeInsets.all(Design.spacing.lg),
+        radius: Design.spacing.radiusXLarge,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _markdown(context, note),
+            Row(
+              children: [
+                Icon(
+                  Design.icons.sparkles,
+                  size: Design.spacing.iconSmall,
+                  color: colors.primary,
+                ),
+                SizedBox(width: Design.spacing.xs),
+                Flexible(
+                  child: Text(
+                    AppLocales.atom.smartNotes.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.typo.labelLarge.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                SizedBox(width: Design.spacing.xs),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.sm,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    AppLocales.atom.smartNotesAuto.tr,
+                    style: context.typo.caption.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (!compact && items.isNotEmpty)
+                  AppButton(
+                    type: EButtonType.icon,
+                    icon: Design.icons.clipboard,
+                    color: colors.textSecondary,
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        ClipboardData(
+                          text: items.map((item) => '- $item').join('\n'),
+                        ),
+                      );
+                      AppSnackbar.success(AppLocales.atom.smartNotesCopied.tr);
+                    },
+                  ),
+              ],
+            ),
+            SizedBox(height: Design.spacing.sm),
+            if (items.isEmpty)
+              Row(
+                children: [
+                  AppLoading(
+                    size: LoadingSize.small,
+                    color: colors.primary,
+                    strokeWidth: 2,
+                  ),
+                  SizedBox(width: Design.spacing.sm),
+                  Expanded(
+                    child: Text(
+                      AppLocales.atom.smartNotesGenerating.tr,
+                      style: context.typo.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else if (compact)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 148),
+                child: SingleChildScrollView(child: buildBullets()),
+              )
+            else
+              buildBullets(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildManualNotesCard(BuildContext context, String note) {
+    final colors = context.colors;
+
+    return SizedBox(
+      width: double.infinity,
+      child: AppGlassCard(
+        padding: EdgeInsets.all(Design.spacing.lg),
+        radius: Design.spacing.radiusXLarge,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Design.icons.note,
+                  size: Design.spacing.iconSmall,
+                  color: colors.textSecondary,
+                ),
+                SizedBox(width: Design.spacing.xs),
+                Expanded(
+                  child: Text(
+                    AppLocales.atom.yourNotes.tr,
+                    style: context.typo.labelLarge.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: Design.spacing.sm),
+            if (note.isNotEmpty)
+              _markdown(context, note)
+            else
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: controller.startEditingNote,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+                  child: Text(
+                    AppLocales.atom.notePlaceholder.tr,
+                    style: context.typo.bodyMedium.copyWith(
+                      color: colors.textMuted,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ),
             SizedBox(height: Design.spacing.md),
             Align(
               alignment: Alignment.centerRight,
               child: AppButton(
                 type: EButtonType.secondary,
                 icon: Design.icons.edit,
-                text: AppLocales.atom.addNote.tr,
+                text: note.isEmpty
+                    ? AppLocales.atom.addNote.tr
+                    : AppLocales.atom.editNote.tr,
                 onPressed: controller.startEditingNote,
               ),
             ),
           ],
         ),
-      );
-    });
+      ),
+    );
+  }
+
+  Widget _buildNotesSeparationHint(BuildContext context, String text) {
+    final colors = context.colors;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: Design.spacing.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Design.icons.info, size: 14, color: colors.textMuted),
+          ),
+          SizedBox(width: Design.spacing.xs),
+          Expanded(
+            child: Text(
+              text,
+              style: context.typo.caption.copyWith(
+                color: colors.textMuted,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // ===== Assets: supporting files (source recording excluded) =====
@@ -2983,9 +3312,7 @@ class AtomDetailsPage extends GetView<AtomDetailsController> {
       data: text,
       shrinkWrap: true,
       onTapLink: (_, href, _) {
-        if (href != null && href.isNotEmpty) {
-          AppRoutes.handleDeepLink(href);
-        }
+        AppRoutes.handleMarkdownLink(href);
       },
       styleSheet: MarkdownStyleSheet(
         p: base,
