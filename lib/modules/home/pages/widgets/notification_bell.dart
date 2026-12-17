@@ -89,10 +89,10 @@ Future<void> showNotificationsSheet() async {
   // Refresh in the background - the sheet renders instantly and updates live.
   controller.fetchNotifications(refresh: true);
 
-  await Get.bottomSheet<void>(
-    _NotificationsSheet(controller: controller),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
+  await AppBottomSheet.show<void>(
+    maxHeightFraction: 0.72,
+    padding: EdgeInsets.zero,
+    child: _NotificationsSheet(controller: controller),
   );
 }
 
@@ -105,25 +105,21 @@ class _NotificationsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBottomSheet(
-      maxHeightFraction: 0.72,
-      padding: EdgeInsets.zero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              Design.spacing.lg,
-              Design.spacing.sm,
-              Design.spacing.lg,
-              Design.spacing.md,
-            ),
-            child: _buildHeader(context),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            Design.spacing.lg,
+            Design.spacing.sm,
+            Design.spacing.lg,
+            Design.spacing.md,
           ),
-          Flexible(child: _buildBody(context)),
-        ],
-      ),
+          child: _buildHeader(context),
+        ),
+        Flexible(child: _buildBody(context)),
+      ],
     );
   }
 

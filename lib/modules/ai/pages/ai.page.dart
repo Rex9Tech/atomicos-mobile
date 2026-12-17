@@ -874,10 +874,15 @@ class _AiPageState extends State<AiPage> {
   /// the sheet keeps the chat behind, offers Photo / Files / context-atom as
   /// full rows, and hosts the atom picker as a second panel.
   void _showAttachSheet() {
-    Get.bottomSheet<void>(
-      _AskAttachSheet(controller: controller),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
+    AppBottomSheet.show<void>(
+      avoidKeyboard: true,
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.lg,
+        Design.spacing.sm,
+        Design.spacing.lg,
+        Design.spacing.md,
+      ),
+      child: _AskAttachSheet(controller: controller),
     );
   }
 
@@ -2783,83 +2788,59 @@ class _AskAttachSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SheetShell(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            AppLocales.ai.attachSheetTitle.tr,
-            style: context.typo.labelLarge.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          AppLocales.ai.attachSheetTitle.tr,
+          style: context.typo.labelLarge.copyWith(
+            fontWeight: FontWeight.w700,
           ),
-          SizedBox(height: Design.spacing.md),
-          _AttachOption(
-            icon: Design.icons.gallery,
-            title: AppLocales.ai.askSourcePhoto.tr,
-            subtitle: AppLocales.ai.sourcePhotoSub.tr,
-            onTap: () {
-              // GetX quirk: Get.back() closes an OPEN SNACKBAR instead of the
-              // route (get 4.7.3 back() returns early while a snackbar shows).
-              // Clear any lingering snackbar so the sheet always dismisses.
-              AppSnackbar.dismiss();
-              Get.back();
-              controller.selectAskAttachment('Photo');
-            },
-          ),
-          SizedBox(height: Design.spacing.sm),
-          _AttachOption(
-            icon: Design.icons.folder,
-            title: AppLocales.ai.askSourceFiles.tr,
-            subtitle: AppLocales.ai.sourceFilesSub.tr,
-            onTap: () {
-              AppSnackbar.dismiss();
-              Get.back();
-              controller.selectAskAttachment('Files');
-            },
-          ),
-          SizedBox(height: Design.spacing.sm),
-          _AttachOption(
-            icon: Design.icons.space,
-            title: AppLocales.ai.askSourceMolecule.tr,
-            subtitle: AppLocales.ai.focusNeuronSub.tr,
-            onTap: () async {
-              AppSnackbar.dismiss();
-              Get.back();
-              final picked = await showMoleculePickerForAsk(
-                title: AppLocales.category.selectTitle.tr,
-                subtitle: AppLocales.ai.focusNeuronSub.tr,
-              );
-              if (picked != null) {
-                controller.attachContextMolecule(picked);
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Shared soft-UI chrome for the attach sheets (handle, rounded top, rising
-/// with the keyboard).
-class _SheetShell extends StatelessWidget {
-  const _SheetShell({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBottomSheet(
-      avoidKeyboard: true,
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.lg,
-        Design.spacing.sm,
-        Design.spacing.lg,
-        Design.spacing.md,
-      ),
-      child: child,
+        ),
+        SizedBox(height: Design.spacing.md),
+        _AttachOption(
+          icon: Design.icons.gallery,
+          title: AppLocales.ai.askSourcePhoto.tr,
+          subtitle: AppLocales.ai.sourcePhotoSub.tr,
+          onTap: () {
+            // GetX quirk: Get.back() closes an OPEN SNACKBAR instead of the
+            // route (get 4.7.3 back() returns early while a snackbar shows).
+            // Clear any lingering snackbar so the sheet always dismisses.
+            AppSnackbar.dismiss();
+            Get.back();
+            controller.selectAskAttachment('Photo');
+          },
+        ),
+        SizedBox(height: Design.spacing.sm),
+        _AttachOption(
+          icon: Design.icons.folder,
+          title: AppLocales.ai.askSourceFiles.tr,
+          subtitle: AppLocales.ai.sourceFilesSub.tr,
+          onTap: () {
+            AppSnackbar.dismiss();
+            Get.back();
+            controller.selectAskAttachment('Files');
+          },
+        ),
+        SizedBox(height: Design.spacing.sm),
+        _AttachOption(
+          icon: Design.icons.space,
+          title: AppLocales.ai.askSourceMolecule.tr,
+          subtitle: AppLocales.ai.focusNeuronSub.tr,
+          onTap: () async {
+            AppSnackbar.dismiss();
+            Get.back();
+            final picked = await showMoleculePickerForAsk(
+              title: AppLocales.category.selectTitle.tr,
+              subtitle: AppLocales.ai.focusNeuronSub.tr,
+            );
+            if (picked != null) {
+              controller.attachContextMolecule(picked);
+            }
+          },
+        ),
+      ],
     );
   }
 }

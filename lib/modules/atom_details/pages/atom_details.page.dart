@@ -161,9 +161,8 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
     }
     final colors = context.colors;
 
-    Get.bottomSheet<void>(
-      AppBottomSheet(
-        child: Column(
+    AppBottomSheet.show<void>(
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -254,9 +253,6 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
             ),
           ],
         ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 
@@ -295,10 +291,9 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
   void _pickCategory(BuildContext context, AtomModel atom) {
     final categoryService = Get.find<CategoryService>();
 
-    Get.bottomSheet<void>(
-      AppBottomSheet(
-        maxHeightFraction: 0.65,
-        child: Column(
+    AppBottomSheet.show<void>(
+      maxHeightFraction: 0.65,
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -356,9 +351,6 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
             ),
           ],
         ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 
@@ -695,8 +687,11 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
         SizedBox(height: Design.spacing.sm),
         Obx(() {
           final startedAt = controller.meetingStartedAt.value;
+          final normalizedStatus = atom.status.toLowerCase();
           final canEditMeetingDate =
-              atom.status.toLowerCase() != 'completed' &&
+              !atom.isMeeting &&
+              normalizedStatus != 'processing' &&
+              normalizedStatus != 'completed' &&
               atom.summaryBlocks.isEmpty;
           return Wrap(
             spacing: Design.spacing.sm,
@@ -791,6 +786,19 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
                 AppNeumoPressable(
                   onTap: () {
                     if (!requireOnline()) return;
+                    final targetContactId = contact.contactId.isNotEmpty
+                        ? contact.contactId
+                        : contact.id;
+                    if (targetContactId.isNotEmpty) {
+                      showPersonBriefSheet(
+                        context,
+                        contactId: targetContactId,
+                        fallbackName: contact.displayName,
+                        fallbackEmail: contact.email,
+                        moleculeId: atom.categoryId,
+                      );
+                      return;
+                    }
                     final contactKey =
                         (contact.email.isNotEmpty
                                 ? contact.email
@@ -1459,8 +1467,12 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
     final id = item[ApiKeys.id]?.toString() ?? '';
     if (id.isEmpty) return;
 
-    await Get.bottomSheet<void>(
-      EditReminderSheet(
+    await AppBottomSheet.show<void>(
+      avoidKeyboard: true,
+      maxHeightFraction: 0.72,
+      scrollable: true,
+      physics: const ClampingScrollPhysics(),
+      child: EditReminderSheet(
         initialTitle: item[AtomKeys.title]?.toString() ?? '',
         initialDueLocal: AppDateTime.fromUtc(item[AtomKeys.dueAt]),
         onSave: (title, dueLocal) => controller.editReminder(
@@ -1470,8 +1482,6 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
         ),
         onDismiss: () => controller.dismissReminder(id),
       ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 
@@ -1510,18 +1520,17 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
   }
 
   Future<void> _showFollowUpDraftSheet(BuildContext context) async {
-    await Get.bottomSheet<void>(
-      _FollowUpDraftSheet(controller: controller),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
+    await AppBottomSheet.show<void>(
+      avoidKeyboard: true,
+      maxHeightFraction: 0.78,
+      child: _FollowUpDraftSheet(controller: controller),
     );
   }
 
   Future<void> _showShareSheet(BuildContext context) async {
-    await Get.bottomSheet<void>(
-      AppBottomSheet(
-        maxHeightFraction: 0.65,
-        child: Obx(() {
+    await AppBottomSheet.show<void>(
+      maxHeightFraction: 0.65,
+      child: Obx(() {
           final currentAtom = controller.atom.value;
           if (currentAtom == null) return const SizedBox.shrink();
 
@@ -1639,9 +1648,6 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
             ],
           );
         }),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 
@@ -1932,8 +1938,11 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
     }
     var saving = false;
 
-    Get.bottomSheet<void>(
-      StatefulBuilder(
+    AppBottomSheet.show<void>(
+      avoidKeyboard: true,
+      maxHeightFraction: 0.85,
+      scrollable: true,
+      child: StatefulBuilder(
         builder: (sheetCtx, setSheetState) {
           final colors = sheetCtx.colors;
 
@@ -1957,14 +1966,10 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
             }
           }
 
-          return AppBottomSheet(
-            avoidKeyboard: true,
-            maxHeightFraction: 0.85,
-            child: AppScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
                   Row(
                     children: [
                       AppNeumoSurface(
@@ -2245,12 +2250,9 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
                     onPressed: saving ? null : () => submit(),
                   ),
                 ],
-              ),
-            ),
-          );
+              );
         },
       ),
-      isScrollControlled: true,
     ).whenComplete(() {
       textController.dispose();
       emailController.dispose();
@@ -2799,6 +2801,17 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
                         color: colors.textSecondary,
                       ),
                     ),
+                    SizedBox(height: Design.spacing.xs),
+                    Obx(
+                      () => Text(
+                        MediaUploadHelper.attachmentLimitHintText(),
+                        textAlign: TextAlign.center,
+                        style: context.typo.caption.copyWith(
+                          color: colors.textMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               )
@@ -2952,15 +2965,14 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
   /// Chooser sheet so iOS and Android users can pick either from their
   /// Photo Library or from the system Files browser.
   void _showAddAssetSourceSheet(BuildContext context) {
-    Get.bottomSheet(
-      AppBottomSheet(
-        padding: EdgeInsets.fromLTRB(
-          Design.spacing.lg,
-          Design.spacing.sm,
-          Design.spacing.lg,
-          Design.spacing.md,
-        ),
-        child: Column(
+    AppBottomSheet.show<void>(
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.lg,
+        Design.spacing.sm,
+        Design.spacing.lg,
+        Design.spacing.md,
+      ),
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -2968,6 +2980,16 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
               AppLocales.atom.addFiles.tr,
               style: context.typo.headline4.copyWith(
                 fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: Design.spacing.xs),
+            Obx(
+              () => Text(
+                MediaUploadHelper.attachmentLimitHintText(),
+                style: context.typo.caption.copyWith(
+                  color: context.colors.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
             SizedBox(height: Design.spacing.md),
@@ -2994,9 +3016,6 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
             ),
           ],
         ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 
@@ -3839,41 +3858,41 @@ class _FollowUpDraftSheetState extends State<_FollowUpDraftSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return AppBottomSheet(
-      avoidKeyboard: true,
-      maxHeightFraction: 0.78,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(AppLocales.atom.draftFollowUp.tr, style: context.typo.headline3),
-          SizedBox(height: Design.spacing.md),
-          if (_loading)
-            const AppSkeletonList(itemCount: 2, itemHeight: 72)
-          else if (_hasError)
-            AppToneCard(
-              title: AppLocales.atom.loadFailed.tr,
-              leadingIcon: Design.icons.warning,
-              tone: EAppToneCardTone.error,
-              footer: AppButton(text: AppLocales.atom.retry.tr, onPressed: _load),
-            )
-          else ...[
-            Flexible(
-              child: AppScrollView(
-                physics: const ClampingScrollPhysics(),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppInputField(
-                      label: AppLocales.atom.followUpSubject.tr,
-                      hint: AppLocales.atom.followUpSubject.tr,
-                      controller: _subjectController,
-                      textCapitalization: TextCapitalization.sentences,
-                    ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(AppLocales.atom.draftFollowUp.tr, style: context.typo.headline3),
+        SizedBox(height: Design.spacing.md),
+        if (_loading)
+          const AppSkeletonList(itemCount: 2, itemHeight: 72)
+        else if (_hasError)
+          AppToneCard(
+            title: AppLocales.atom.loadFailed.tr,
+            leadingIcon: Design.icons.warning,
+            tone: EAppToneCardTone.error,
+            footer: AppButton(text: AppLocales.atom.retry.tr, onPressed: _load),
+          )
+        else ...[
+          Flexible(
+            child: AppScrollView(
+              physics: const ClampingScrollPhysics(),
+              keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppInputField(
+                    label: AppLocales.atom.followUpSubject.tr,
+                    hint: AppLocales.atom.followUpSubject.tr,
+                    controller: _subjectController,
+                    minLines: 2,
+                    maxLines: 4,
+                    keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                  ),
                     SizedBox(height: Design.spacing.md),
                     AppInputField(
                       label: AppLocales.atom.followUpBody.tr,
@@ -3924,8 +3943,7 @@ class _FollowUpDraftSheetState extends State<_FollowUpDraftSheet> {
               ],
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 }

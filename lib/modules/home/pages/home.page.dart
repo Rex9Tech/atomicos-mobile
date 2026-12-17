@@ -554,15 +554,14 @@ class HomePage extends GetView<AuthController> {
     if (!requireOnline()) return;
     final colors = context.colors;
 
-    Get.bottomSheet(
-      AppBottomSheet(
-        padding: EdgeInsets.fromLTRB(
-          Design.spacing.lg,
-          Design.spacing.sm,
-          Design.spacing.lg,
-          Design.spacing.md,
-        ),
-        child: Column(
+    AppBottomSheet.show<void>(
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.lg,
+        Design.spacing.sm,
+        Design.spacing.lg,
+        Design.spacing.md,
+      ),
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -616,9 +615,6 @@ class HomePage extends GetView<AuthController> {
             SizedBox(height: Design.spacing.sm),
           ],
         ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 }
@@ -903,33 +899,32 @@ class _MoleculeCard extends StatelessWidget {
   void _showMoleculeActions(BuildContext context) {
     final colors = context.colors;
 
-    Get.bottomSheet<void>(
-      AppBottomSheet(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              molecule.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.typo.labelLarge.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+    AppBottomSheet.show<void>(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            molecule.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.typo.labelLarge.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-            SizedBox(height: Design.spacing.md),
-            _NewAtomAction(
-              icon: Design.icons.space,
-              title: AppLocales.molecule.open.tr,
-              iconColor: colors.primary,
-              onTap: () {
-                Get.back();
-                AppRoutes.toMolecule(
-                  moleculeId: molecule.id,
-                  moleculeName: molecule.name,
-                );
-              },
-            ),
+          ),
+          SizedBox(height: Design.spacing.md),
+          _NewAtomAction(
+            icon: Design.icons.space,
+            title: AppLocales.molecule.open.tr,
+            iconColor: colors.primary,
+            onTap: () {
+              Get.back();
+              AppRoutes.toMolecule(
+                moleculeId: molecule.id,
+                moleculeName: molecule.name,
+              );
+            },
+          ),
             SizedBox(height: Design.spacing.sm),
             _NewAtomAction(
               icon: Design.icons.sparkles,
@@ -1003,9 +998,6 @@ class _MoleculeCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 }

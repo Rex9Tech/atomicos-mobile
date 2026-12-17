@@ -26,6 +26,9 @@ class SettingController extends GetxController {
   var meetingAlertLeadMinutes = 30.obs; // minutes before the meeting
   var deviceCalendarConnected = false.obs; // per-account calendar connected
   var selectedCalendarsCount = 0.obs; // number of synced calendars
+  var maxImageSizeMb = 10.obs; // synced from GET /v1/settings/public
+  var maxOtherSizeMb = 30.obs;
+  var maxAudioSizeMb = 500.obs;
 
   // ===== THEME MODE =====
   ThemeMode get themeMode =>
@@ -63,7 +66,44 @@ class SettingController extends GetxController {
     meetingAlertLeadMinutes.value = _storage.getMeetingAlertLeadMinutes();
     _loadAppVersion();
     unawaited(refreshDeviceCalendarStatus());
+    unawaited(refreshPublicSettings());
     unawaited(syncPreferencesFromServer());
+  }
+
+  /// Hydrates public runtime configuration (`media.max_*_size_mb`) from
+  /// `GET /v1/settings/public`. Safe defaults stay active offline.
+  Future<void> refreshPublicSettings() async {
+    if (!Get.isRegistered<ApiService>()) return;
+    try {
+      final response = await Get.find<ApiService>().get(
+        ServerRoutes.publicSettings,
+        showLoading: false,
+      );
+      if (response.statusCode == 200 && response.body is Map) {
+        final payload = response.body['data'];
+        if (payload is Map) {
+          applyPublicSettings(Map<String, dynamic>.from(payload));
+        }
+      }
+    } catch (error) {
+      debugPrint('⚙️ [SettingController] public settings failed: $error');
+    }
+  }
+
+  /// Applies public runtime settings fetched from `GET /v1/settings/public`.
+  void applyPublicSettings(Map<String, dynamic>? data) {
+    if (data == null) return;
+    int? parseMb(dynamic raw) {
+      final value = raw is num ? raw.toInt() : int.tryParse(raw?.toString() ?? '');
+      return (value != null && value > 0) ? value : null;
+    }
+
+    final img = parseMb(data['media.max_image_size_mb']);
+    if (img != null) maxImageSizeMb.value = img;
+    final other = parseMb(data['media.max_other_size_mb']);
+    if (other != null) maxOtherSizeMb.value = other;
+    final audio = parseMb(data['media.max_audio_size_mb']);
+    if (audio != null) maxAudioSizeMb.value = audio;
   }
 
   /// Syncs reactive connection status and selected calendar count from storage + OS.

@@ -10,6 +10,7 @@ export 'video_layout.helper.dart';
 export 'media_encryption.helper.dart';
 export 'url.helper.dart';
 export 'file_size.helper.dart';
+export 'media_upload.helper.dart';
 export 'app_info.helper.dart';
 export 'money.helper.dart';
 export 'credits.helper.dart';

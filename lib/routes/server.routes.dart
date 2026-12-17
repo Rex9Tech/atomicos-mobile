@@ -120,6 +120,10 @@ class ServerRoutes {
   static String get adminCategories => adminApi('/categories');
   static String adminCategory(String id) => adminApi('/categories/$id');
 
+  // ===== CONTACTS =====
+  static String get contacts => api('/contacts');
+  static String contactDetail(String id) => api('/contacts/$id');
+
   // Recordings
   static String get recordings => api('/recordings');
   static String recordingDetail(String id) => api('/recordings/$id');

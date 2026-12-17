@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/modules/ai/helpers/ask_with_neuron.helper.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
@@ -583,8 +584,8 @@ class AtomCreatePage extends GetView<AtomCreateController> {
               label: AppLocales.create.chipAudio.tr,
             ),
             _SupportChip(
-              icon: Design.icons.videoFile,
-              label: AppLocales.create.chipVideo.tr,
+              icon: Design.icons.gallery,
+              label: AppLocales.media.typeImage.tr,
             ),
             _SupportChip(icon: Design.icons.pictureAsPdf, label: 'PDF'),
             _SupportChip(
@@ -592,6 +593,17 @@ class AtomCreatePage extends GetView<AtomCreateController> {
               label: AppLocales.create.chipDocuments.tr,
             ),
           ],
+        ),
+        SizedBox(height: Design.spacing.xs),
+        Obx(
+          () => Text(
+            MediaUploadHelper.createUploadLimitHintText(),
+            textAlign: TextAlign.center,
+            style: context.typo.caption.copyWith(
+              color: colors.textMuted,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
         ),
       ],
     );

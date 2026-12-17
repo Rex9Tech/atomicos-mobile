@@ -17,10 +17,12 @@ class CheckoutBottomSheet extends StatefulWidget {
     final controller = Get.find<PaymentController>();
     controller.removeCoupon();
 
-    return Get.bottomSheet<void>(
-      CheckoutBottomSheet(product: product),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AppBottomSheet.show<void>(
+      avoidKeyboard: true,
+      maxHeightFraction: 0.90,
+      scrollable: true,
+      physics: const ClampingScrollPhysics(),
+      child: CheckoutBottomSheet(product: product),
     );
   }
 
@@ -90,15 +92,10 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
   Widget build(BuildContext context) {
     final product = widget.product;
 
-    return AppBottomSheet(
-      avoidKeyboard: true,
-      maxHeightFraction: 0.90,
-      child: AppScrollView(
-        physics: const ClampingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           // Header Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -505,8 +502,6 @@ class _CheckoutBottomSheetState extends State<CheckoutBottomSheet> {
               );
             }),
           ],
-        ),
-      ),
     );
   }
 }

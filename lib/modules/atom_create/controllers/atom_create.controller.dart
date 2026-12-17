@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/helpers.dart';
 import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
@@ -144,14 +145,25 @@ class AtomCreateController extends GetxController {
   Future<void> pickUploadAsset() async {
     try {
       final file = await FilePickerPlatform.instance.pickFile(
-        type: FileType.any,
+        type: FileType.custom,
+        allowedExtensions: MediaUploadHelper.createAllowedExtensions,
       );
       if (file == null) return;
-      if (file.path == null || file.path!.isEmpty) {
+      final path = file.path;
+      if (path == null || path.isEmpty) {
         AppSnackbar.info(AppLocales.common.noFilePath.tr);
         return;
       }
-      pickedUploadPath.value = file.path;
+      final validationError = MediaUploadHelper.validatePickedFile(
+        path: path,
+        name: file.name,
+        allowAudio: true,
+      );
+      if (validationError != null) {
+        AppSnackbar.error(validationError);
+        return;
+      }
+      pickedUploadPath.value = path;
       pickedUploadName.value = file.name;
       AppSnackbar.info(
         AppLocales.ai.attachedFile.trParams({'name': file.name}),

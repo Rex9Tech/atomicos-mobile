@@ -883,7 +883,7 @@ class _AgendaPageState extends State<AgendaPage> {
                             child: Row(
                               children: [
                                 Icon(
-                                  Design.icons.mic,
+                                  atomSourceIcon(atom.source),
                                   size: 14,
                                   color: colors.textMuted,
                                 ),
@@ -1180,8 +1180,12 @@ class _AgendaPageState extends State<AgendaPage> {
     final atomId = item[AtomKeys.atomId]?.toString() ?? '';
     if (id.isEmpty || atomId.isEmpty) return;
 
-    await Get.bottomSheet<void>(
-      EditReminderSheet(
+    await AppBottomSheet.show<void>(
+      avoidKeyboard: true,
+      maxHeightFraction: 0.72,
+      scrollable: true,
+      physics: const ClampingScrollPhysics(),
+      child: EditReminderSheet(
         initialTitle: item[AtomKeys.title]?.toString() ?? '',
         initialDueLocal: AppDateTime.fromUtc(item[AtomKeys.dueAt]),
         onSave: (title, dueLocal) => controller.editReminder(
@@ -1192,8 +1196,6 @@ class _AgendaPageState extends State<AgendaPage> {
         ),
         onDismiss: () => controller.dismissReminder(atomId, id),
       ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 

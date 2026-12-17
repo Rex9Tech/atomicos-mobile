@@ -205,12 +205,15 @@ class AtomModel {
       })
       .toList(growable: false);
 
+  /// True when this atom originated from a live or uploaded meeting recording.
+  bool get isMeeting => source == 'meeting';
+
   /// True once full-audio speaker diarization has been applied to this atom.
   bool get isDiarized => metadata[AtomKeys.diarized] == true;
 
   /// True while post-finish multi-speaker diarization is queued or running.
   bool get isDiarizing =>
-      source == 'meeting' &&
+      isMeeting &&
       metadata[AtomKeys.diarizationQueued] == true &&
       !isDiarized;
 

@@ -736,10 +736,9 @@ class AiWorkspaceDrawer extends StatelessWidget {
         ? Get.find<CategoryService>().nonGeneralCategories
         : const <CategoryModel>[];
 
-    await Get.bottomSheet<void>(
-      AppBottomSheet(
-        maxHeightFraction: 0.7,
-        child: Column(
+    await AppBottomSheet.show<void>(
+      maxHeightFraction: 0.7,
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -784,9 +783,6 @@ class AiWorkspaceDrawer extends StatelessWidget {
             ),
           ],
         ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 

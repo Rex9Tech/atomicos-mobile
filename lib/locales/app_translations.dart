@@ -45,6 +45,8 @@ class AppTranslations extends Translations {
       AppLocales.common.noInternet: 'No internet connection',
       AppLocales.common.offlineFeatureAlert:
           'You are offline. Connect to the internet to use this feature.',
+      AppLocales.common.connectionInterrupted:
+          'Connection was interrupted. Please try again when your network settles.',
       AppLocales.common.vpnHint:
           'Having trouble connecting? Depending on your network or country (e.g. Myanmar), try toggling your VPN on or off.',
       AppLocales.common.startingUp: 'Starting up...',
@@ -679,6 +681,8 @@ class AppTranslations extends Translations {
       AppLocales.recording.discardConfirm: 'Discard & Exit',
       AppLocales.recording.finishFailed:
           'Couldn\'t finish the recording. Please try again.',
+      AppLocales.recording.savedLocallySyncing:
+          'Network hiccup while finishing. Your recording is saved on this device and will sync automatically.',
       AppLocales.recording.speakerLabel: 'Speaker',
 
       // AI workspace (ask + recording)
@@ -734,6 +738,7 @@ class AppTranslations extends Translations {
       AppLocales.ai.source: 'Source',
       AppLocales.ai.participants: 'Participants',
       AppLocales.ai.askAboutThisAtom: 'Ask About This Note',
+      AppLocales.ai.askAboutPerson: 'Ask AI about @name',
       AppLocales.ai.askAboutThisAtomSub:
           'Open the AI workspace with this note as the current context.',
       AppLocales.ai.askNeuronSub: 'Choose the Space to ask this question in.',
@@ -839,17 +844,19 @@ class AppTranslations extends Translations {
       AppLocales.create.tapToBrowse: 'Tap to browse device storage',
       AppLocales.create.readyToUploadHint:
           'Ready to upload and summarize · tap to change',
-      AppLocales.create.pickFileHint: 'Pick a file, image, video, or document',
+      AppLocales.create.pickFileHint: 'Pick an audio file, image, or document',
+      AppLocales.create.uploadLimitHint:
+          'Audio up to @audioMb MB · Docs up to @docMb MB · Images up to @imageMb MB',
       AppLocales.create.pasteSharedHint: 'Paste shared text here...',
       AppLocales.create.noteFieldHint: 'Type or paste a note...',
       AppLocales.atom.setMeetingDate: 'Set Meeting Date',
       AppLocales.atom.setCategory: 'Set Space',
       AppLocales.atom.addFiles: 'Add Files',
-      AppLocales.atom.addFromPhotos: 'Photos & Videos',
-      AppLocales.atom.addFromPhotosSub: 'Choose from your Photo Library',
+      AppLocales.atom.addFromPhotos: 'Photos',
+      AppLocales.atom.addFromPhotosSub: 'Choose an image from your Photo Library',
       AppLocales.atom.addFromFiles: 'Files',
       AppLocales.atom.addFromFilesSub:
-          'Browse PDFs, documents, audio, and more',
+          'Browse PDFs, documents, spreadsheets, and text files',
       AppLocales.atom.name: 'Atom name',
       AppLocales.calendar.rangeDay: 'Day',
       AppLocales.calendar.rangeWeek: 'Week',
@@ -1105,7 +1112,7 @@ class AppTranslations extends Translations {
       AppLocales.create.sharedPayload: 'Shared payload',
       AppLocales.create.readyToImport: 'Ready to import',
       AppLocales.create.uploadFile: 'Upload a File',
-      AppLocales.create.uploadFileSub: 'Audio, video, or documents',
+      AppLocales.create.uploadFileSub: 'Audio, images, or documents',
       AppLocales.create.noteTitle: 'Write a Note',
       AppLocales.create.noteSub: 'Type or paste your text',
       AppLocales.create.shareTitle: 'Share from another app',
@@ -1141,6 +1148,12 @@ class AppTranslations extends Translations {
           'Creates via POST /v1/atoms/from-share',
       AppLocales.atom.inPlanner: 'In planner',
       AppLocales.atom.addFilesHint: 'Add files to support your meeting notes.',
+      AppLocales.atom.attachmentLimitHint:
+          'Images up to @imageMb MB · PDF & Docs up to @docMb MB',
+      AppLocales.atom.videoNotSupported:
+          'Video uploads are not supported yet. Use documents, PDFs, or images instead.',
+      AppLocales.atom.fileTooLarge:
+          '@name is too large (@size). Maximum allowed size is @maxMb MB.',
       AppLocales.atom.nothingHere: 'Nothing here yet',
       AppLocales.atom.pullToRetry:
           'Pull to retry the detail request and restore this workspace.',
@@ -1355,6 +1368,8 @@ class AppTranslations extends Translations {
       AppLocales.common.noInternet: 'အင်တာနက် မရှိပါ',
       AppLocales.common.offlineFeatureAlert:
           'အင်တာနက် မရှိပါ။ ချိတ်ဆက်ပြီး ထပ်စမ်းပါ။',
+      AppLocales.common.connectionInterrupted:
+          'အင်တာနက်ချိတ်ဆက်မှု ပြတ်တောက်သွားပါသည်။ လိုင်းပြန်ကောင်းသည့်အခါ ထပ်စမ်းပါ။',
       AppLocales.common.vpnHint:
           'ချိတ်ဆက်မရပါက အင်တာနက်လိုင်းပေါ်မူတည်၍ VPN ဖွင့် သို့မဟုတ် ပိတ်ကြည့်ပါ။',
       AppLocales.common.startingUp: 'စတင်နေသည်...',
@@ -1997,6 +2012,8 @@ class AppTranslations extends Translations {
       AppLocales.recording.discardConfirm: 'ဖျက်ပြီး ထွက်',
       AppLocales.recording.finishFailed:
           'အသံဖမ်းခြင်းကို ပြီးဆုံးအောင် မလုပ်ဆောင်နိုင်ပါ။ တစ်ခါထပ် ကြိုးစားပါ။',
+      AppLocales.recording.savedLocallySyncing:
+          'ပြီးဆုံးချိန်တွင် အင်တာနက် အနှောင့်အယှက်ဖြစ်သွားပါသည်။ သင့်အသံဖမ်းမှုကို စက်ထဲတွင် သိမ်းဆည်းထားပြီး အလိုအလျောက် ပြန်ချိတ်ဆက်ပေးပါမည်။',
       AppLocales.recording.speakerLabel: 'ပြောသူ',
 
       // AI workspace (ask + recording)
@@ -2052,6 +2069,7 @@ class AppTranslations extends Translations {
       AppLocales.ai.source: 'အရင်းအမြစ်',
       AppLocales.ai.participants: 'ပါဝင်သူများ',
       AppLocales.ai.askAboutThisAtom: 'ဤမှတ်တမ်းအကြောင်း မေးမည်',
+      AppLocales.ai.askAboutPerson: '@name အကြောင်း AI ကို မေးမည်',
       AppLocales.ai.askAboutThisAtomSub:
           'ဤမှတ်စုကို အကြောင်းအရာအဖြစ် ထည့်သွင်း၍ AI workspace ဖွင့်ပါ။',
       AppLocales.ai.askNeuronSub: 'ဤမေးခွန်းကို ဘယ် Space တွင် မေးမလဲ ရွေးပါ။',
@@ -2157,18 +2175,20 @@ class AppTranslations extends Translations {
       AppLocales.create.readyToUploadHint:
           'တင်ရန် အသင့်ဖြစ်ပြီ · ပြောင်းရန် နှိပ်ပါ',
       AppLocales.create.pickFileHint:
-          'ဖိုင်၊ ပုံ၊ ဗီဒီယို သို့မဟုတ် စာရွက်စာတမ်း ရွေးပါ',
+          'အသံဖိုင်၊ ပုံ သို့မဟုတ် စာရွက်စာတမ်း ရွေးပါ',
+      AppLocales.create.uploadLimitHint:
+          'အသံ @audioMb MB · စာရွက်စာတမ်း @docMb MB · ပုံ @imageMb MB အထိ',
       AppLocales.create.pasteSharedHint:
           'မျှဝေစာသားကို ဤနေရာတွင် paste လုပ်ပါ...',
       AppLocales.create.noteFieldHint: 'မှတ်စု ရေးပါ သို့မဟုတ် paste လုပ်ပါ...',
       AppLocales.atom.setMeetingDate: 'အစည်းအဝေး ရက်စွဲ သတ်မှတ်ပါ',
       AppLocales.atom.setCategory: 'Space သတ်မှတ်ပါ',
       AppLocales.atom.addFiles: 'ဖိုင်များ ထည့်ပါ',
-      AppLocales.atom.addFromPhotos: 'ဓာတ်ပုံများနှင့် ဗီဒီယို',
+      AppLocales.atom.addFromPhotos: 'ဓာတ်ပုံများ',
       AppLocales.atom.addFromPhotosSub: 'သင့် ဓာတ်ပုံများထဲမှ ရွေးချယ်ပါ',
       AppLocales.atom.addFromFiles: 'ဖိုင်များ',
       AppLocales.atom.addFromFilesSub:
-          'PDF၊ စာရွက်စာတမ်းများ၊ အသံဖိုင်များ စသည်တို့ကို ရှာဖွေပါ',
+          'PDF၊ စာရွက်စာတမ်းများနှင့် စာသားဖိုင်များကို ရှာဖွေပါ',
       AppLocales.atom.name: 'မှတ်တမ်း အမည်',
       AppLocales.calendar.rangeDay: 'နေ့',
       AppLocales.calendar.rangeWeek: 'အပတ်',
@@ -2428,7 +2448,7 @@ class AppTranslations extends Translations {
       AppLocales.create.readyToImport: 'တင်သွင်းရန် အသင့်ဖြစ်ပြီ',
       AppLocales.create.uploadFile: 'ဖိုင် တင်ပါ',
       AppLocales.create.uploadFileSub:
-          'အသံ၊ ဗီဒီယို သို့မဟုတ် စာရွက်စာတမ်းများ',
+          'အသံ၊ ပုံ သို့မဟုတ် စာရွက်စာတမ်းများ',
       AppLocales.create.noteTitle: 'မှတ်စု',
       AppLocales.create.noteSub: 'စာသား ရေးပါ သို့မဟုတ် paste လုပ်ပါ',
       AppLocales.create.shareTitle: 'အခြား app မှ မျှဝေပါ',
@@ -2464,6 +2484,12 @@ class AppTranslations extends Translations {
           'Creates via POST /v1/atoms/from-share',
       AppLocales.atom.inPlanner: 'Planner တွင် ရှိသည်',
       AppLocales.atom.addFilesHint: 'သင့်မှတ်စုများအတွက် ဖိုင်များ ထည့်ပါ။',
+      AppLocales.atom.attachmentLimitHint:
+          'ပုံ @imageMb MB အထိ · PDF နှင့် စာရွက်စာတမ်း @docMb MB အထိ',
+      AppLocales.atom.videoNotSupported:
+          'ဗီဒီယိုဖိုင် တင်ခြင်းကို မပံ့ပိုးသေးပါ။ PDF၊ စာရွက်စာတမ်း သို့မဟုတ် ပုံများကို ရွေးချယ်ပါ။',
+      AppLocales.atom.fileTooLarge:
+          '@name သည် ဖိုင်အရွယ်အစား ကြီးလွန်းသည် (@size)။ အများဆုံး @maxMb MB အထိသာ ခွင့်ပြုထားပါသည်။',
       AppLocales.atom.nothingHere: 'ဤနေရာတွင် ဘာမှ မရှိသေးပါ',
       AppLocales.atom.pullToRetry: 'ပြန်လည်စမ်းသပ်ရန် အောက်သို့ ဆွဲပါ။',
       AppLocales.calendar.pageHeader: 'ပြက္ခဒိန်',

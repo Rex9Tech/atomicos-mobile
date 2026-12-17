@@ -26,11 +26,14 @@ class VoiceCommandParser {
 }
 
 Future<void> showVoiceCommandSheet(BuildContext context) {
-  return Get.bottomSheet<void>(
-    const VoiceCommandSheet(),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    isDismissible: true,
+  return AppBottomSheet.show<void>(
+    padding: EdgeInsets.fromLTRB(
+      Design.spacing.lg,
+      Design.spacing.sm,
+      Design.spacing.lg,
+      Design.spacing.md,
+    ),
+    child: const VoiceCommandSheet(),
   );
 }
 
@@ -288,17 +291,10 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         _statusOverride ?? AppLocales.ai.voiceCommandListening.tr;
     final speech = _speech;
 
-    return AppBottomSheet(
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.lg,
-        Design.spacing.sm,
-        Design.spacing.lg,
-        Design.spacing.md,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Row(
             children: [
               AppNeumoSurface(
@@ -418,7 +414,6 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
             ],
           ),
         ],
-      ),
     );
   }
 }

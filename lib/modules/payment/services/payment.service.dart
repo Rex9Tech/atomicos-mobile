@@ -4,6 +4,7 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
+import 'package:atomicos_mobile/modules/setting/setting.dart';
 
 import '../requests/requests.dart';
 import '../models/models.dart';
@@ -27,8 +28,15 @@ class PaymentService extends GetxService {
         showLoading: false,
       );
       final parsed = _api.parseResponse<bool>(response, (data) {
-        if (data is Map && data.containsKey(PaymentKeys.myanmyanpayEnabled)) {
-          return data[PaymentKeys.myanmyanpayEnabled] == true;
+        if (data is Map) {
+          if (Get.isRegistered<SettingController>()) {
+            Get.find<SettingController>().applyPublicSettings(
+              Map<String, dynamic>.from(data),
+            );
+          }
+          if (data.containsKey(PaymentKeys.myanmyanpayEnabled)) {
+            return data[PaymentKeys.myanmyanpayEnabled] == true;
+          }
         }
         return false;
       });

@@ -775,7 +775,10 @@ class AtomDetailsController extends GetxController {
 
   /// Persists the picked date on the ATOM (server) - this is the update the
   /// whole app sees; nothing is written to any device calendar.
+  ///
+  /// Meeting timestamps are fixed once recorded and cannot be edited.
   Future<bool> saveMeetingDate(DateTime value) {
+    if (atom.value?.isMeeting == true) return Future.value(false);
     final iso = AppDateTime.toUtcIso(value);
     if (iso == null) return Future.value(false);
     return _writeMeetingDate(iso);
@@ -783,11 +786,15 @@ class AtomDetailsController extends GetxController {
 
   /// Clears the atom's meeting date (the chip falls back to the atom's own
   /// creation date).
-  Future<bool> clearMeetingDate() => _writeMeetingDate(null);
+  Future<bool> clearMeetingDate() {
+    if (atom.value?.isMeeting == true) return Future.value(false);
+    return _writeMeetingDate(null);
+  }
 
   Future<bool> _writeMeetingDate(String? iso) async {
-    final atomId = atom.value?.id ?? '';
-    if (atomId.isEmpty) return false;
+    final current = atom.value;
+    final atomId = current?.id ?? '';
+    if (atomId.isEmpty || current?.isMeeting == true) return false;
 
     isSavingDate.value = true;
     try {
@@ -942,7 +949,7 @@ class AtomDetailsController extends GetxController {
       AppSnackbar.error(result.error ?? result.message);
     } catch (error) {
       debugPrint('🎙️ [AtomDetailsController] renameSpeaker error: $error');
-      AppSnackbar.error(error.toString());
+      AppSnackbar.error(ApiService.sanitizeTransportMessage(error.toString()));
     }
     return false;
   }
@@ -1251,7 +1258,8 @@ class AtomDetailsController extends GetxController {
     if (id == null || id.isEmpty) return;
 
     final picked = await FilePickerPlatform.instance.pickFile(
-      type: FileType.any,
+      type: FileType.custom,
+      allowedExtensions: MediaUploadHelper.attachmentAllowedExtensions,
     );
     if (picked == null) return;
     final path = picked.path;
@@ -1259,23 +1267,41 @@ class AtomDetailsController extends GetxController {
       AppSnackbar.info(AppLocales.common.noFilePath.tr);
       return;
     }
+    final validationError = MediaUploadHelper.validatePickedFile(
+      path: path,
+      name: picked.name,
+      allowAudio: false,
+    );
+    if (validationError != null) {
+      AppSnackbar.error(validationError);
+      return;
+    }
 
     await _enqueueAttachment(atomId: id, filePath: path, filename: picked.name);
   }
 
-  /// Picks a photo or video from the device Photo Library (essential on iOS,
-  /// where the system Files picker does not browse Photos).
+  /// Picks a photo from the device Photo Library (essential on iOS, where the
+  /// system Files picker does not browse Photos).
   Future<void> addAttachmentFromPhotos() async {
     if (isUploadingAsset.value) return;
     final id = atomId.value;
     if (id == null || id.isEmpty) return;
 
     try {
-      final picked = await ImagePicker().pickMedia();
+      final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (picked == null) return;
       final path = picked.path;
       if (path.isEmpty) {
         AppSnackbar.info(AppLocales.common.noFilePath.tr);
+        return;
+      }
+      final validationError = MediaUploadHelper.validatePickedFile(
+        path: path,
+        name: picked.name,
+        allowAudio: false,
+      );
+      if (validationError != null) {
+        AppSnackbar.error(validationError);
         return;
       }
 

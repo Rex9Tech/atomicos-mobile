@@ -441,10 +441,25 @@ class LiveActivityController extends GetxController {
   Future<void> pickAttachment() async {
     try {
       final file = await FilePickerPlatform.instance.pickFile(
-        type: FileType.any,
+        type: FileType.custom,
+        allowedExtensions: MediaUploadHelper.attachmentAllowedExtensions,
       );
       if (file == null) return;
-      stageAttachment(path: file.path, name: file.name);
+      final path = file.path;
+      if (path == null || path.isEmpty) {
+        AppSnackbar.info(AppLocales.common.noFilePath.tr);
+        return;
+      }
+      final validationError = MediaUploadHelper.validatePickedFile(
+        path: path,
+        name: file.name,
+        allowAudio: false,
+      );
+      if (validationError != null) {
+        AppSnackbar.error(validationError);
+        return;
+      }
+      stageAttachment(path: path, name: file.name);
     } catch (error) {
       debugPrint('🎙️ [LiveActivity] attachment pick failed: $error');
       AppSnackbar.error(AppLocales.ai.filePickerFailed.tr);
@@ -656,7 +671,24 @@ class LiveActivityController extends GetxController {
         AppSnackbar.dismiss();
         AppRoutes.toHome();
       } else {
-        AppSnackbar.error(result.error ?? result.message);
+        final isTransient =
+            result.statusCode == null || result.statusCode! >= 500;
+        if (isTransient &&
+            await _recoverFinishedRecording(id, audioPath: audioPath)) {
+          _clearOwnRecordingCheckpoint();
+          _finalizedAudioPath = null;
+          return;
+        }
+        if (isTransient && audioPath != null) {
+          AppSnackbar.warning(AppLocales.recording.savedLocallySyncing.tr);
+        } else {
+          AppSnackbar.error(
+            ApiService.sanitizeTransportMessage(
+              result.error ?? result.message,
+              statusCode: result.statusCode,
+            ),
+          );
+        }
         isFinishing.value = false;
       }
     } catch (error) {
@@ -669,7 +701,11 @@ class LiveActivityController extends GetxController {
         _finalizedAudioPath = null;
         return;
       }
-      AppSnackbar.error(AppLocales.recording.finishFailed.tr);
+      if (audioPath != null) {
+        AppSnackbar.warning(AppLocales.recording.savedLocallySyncing.tr);
+      } else {
+        AppSnackbar.error(AppLocales.recording.finishFailed.tr);
+      }
       isFinishing.value = false;
     }
   }

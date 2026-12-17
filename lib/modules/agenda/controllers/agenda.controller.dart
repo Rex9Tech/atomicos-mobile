@@ -505,8 +505,7 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
     try {
       final result = await _home.getAtoms(
         page: 1,
-        limit: 50,
-        source: 'meeting',
+        limit: 100,
       );
       if (result.success) {
         previous.assignAll(result.records);

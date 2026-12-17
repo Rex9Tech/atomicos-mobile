@@ -10,16 +10,10 @@ class VideoBottomSheet {
     BuildContext context, {
     required Widget child,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AppBottomSheet(
-        maxHeightFraction: MediaLayoutConstants.videoSheetMaxHeightFraction,
-        padding: EdgeInsets.zero,
-        child: child,
-      ),
+    return AppBottomSheet.show<void>(
+      maxHeightFraction: MediaLayoutConstants.videoSheetMaxHeightFraction,
+      padding: EdgeInsets.zero,
+      child: child,
     );
   }
 }

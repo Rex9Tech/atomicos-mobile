@@ -738,8 +738,10 @@ class AiController extends GetxController {
       final snippet = _contextSnippet(atom);
       final note = atom.note?.trim() ?? '';
       final payload = <String, Object?>{
+        'id': atom.id,
         'title': atom.title,
         'source': atom.source,
+        'link': '/atoms/${atom.id}',
         if (note.isNotEmpty) 'note': note,
         'content': snippet,
       };
@@ -794,8 +796,10 @@ class AiController extends GetxController {
       List<Map<String, Object?>> rows(List<String> bodies) => [
         for (var i = 0; i < atoms.length; i++)
           {
+            'id': atoms[i].id,
             'title': atoms[i].title,
             'source': atoms[i].source,
+            'link': '/atoms/${atoms[i].id}',
             if (capNote(atoms[i].note).isNotEmpty) 'note': capNote(atoms[i].note),
             'content': bodies[i],
           },
@@ -1665,11 +1669,25 @@ class AiController extends GetxController {
   Future<void> pickAskAttachment({bool imagesOnly = false}) async {
     try {
       final file = await FilePickerPlatform.instance.pickFile(
-        type: imagesOnly ? FileType.image : FileType.any,
+        type: imagesOnly ? FileType.image : FileType.custom,
+        allowedExtensions:
+            imagesOnly ? null : MediaUploadHelper.attachmentAllowedExtensions,
       );
       if (file == null) return;
+      final path = file.path;
+      if (path != null && path.isNotEmpty) {
+        final validationError = MediaUploadHelper.validatePickedFile(
+          path: path,
+          name: file.name,
+          allowAudio: false,
+        );
+        if (validationError != null) {
+          AppSnackbar.error(validationError);
+          return;
+        }
+      }
       attachmentName.value = file.name;
-      attachmentPath.value = file.path;
+      attachmentPath.value = path;
       AppSnackbar.info(
         AppLocales.ai.attachedFile.trParams({'name': file.name}),
       );

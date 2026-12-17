@@ -12,10 +12,14 @@ Future<TimeOfDay?> showAppTimePicker(
   BuildContext context, {
   required TimeOfDay initialTime,
 }) {
-  return Get.bottomSheet<TimeOfDay>(
-    _AppTimePickerSheet(initialTime: initialTime),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
+  return AppBottomSheet.show<TimeOfDay>(
+    padding: EdgeInsets.fromLTRB(
+      Design.spacing.lg,
+      Design.spacing.xs,
+      Design.spacing.lg,
+      Design.spacing.md,
+    ),
+    child: _AppTimePickerSheet(initialTime: initialTime),
   );
 }
 
@@ -54,17 +58,10 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
       context,
     ).formatTimeOfDay(selectedTime, alwaysUse24HourFormat: use24h);
 
-    return AppBottomSheet(
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.lg,
-        Design.spacing.xs,
-        Design.spacing.lg,
-        Design.spacing.md,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Row(
             children: [
               AppButton(
@@ -121,7 +118,6 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
             ),
           ),
         ],
-      ),
     );
   }
 }

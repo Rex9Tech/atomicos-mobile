@@ -27,10 +27,10 @@ Future<String?> showMoleculePickerSheet({
 }) async {
   if (Get.find<CategoryService>().categories.isEmpty) return null;
 
-  return Get.bottomSheet<String>(
-    _MoleculePickerSheet(title: title, subtitle: subtitle),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
+  return AppBottomSheet.show<String>(
+    maxHeightFraction: 0.65,
+    padding: EdgeInsets.only(bottom: Design.spacing.md),
+    child: _MoleculePickerSheet(title: title, subtitle: subtitle),
   );
 }
 
@@ -45,13 +45,10 @@ class _MoleculePickerSheet extends StatelessWidget {
     final colors = context.colors;
     final categories = Get.find<CategoryService>().categories.toList();
 
-    return AppBottomSheet(
-      maxHeightFraction: 0.65,
-      padding: EdgeInsets.only(bottom: Design.spacing.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Padding(
             padding: EdgeInsets.fromLTRB(
               Design.spacing.xl,
@@ -120,7 +117,6 @@ class _MoleculePickerSheet extends StatelessWidget {
             ),
           ),
         ],
-      ),
     );
   }
 }
@@ -138,10 +134,10 @@ Future<CategoryModel?> showMoleculePickerForAsk({
   // when this lands.
   unawaited(service.refresh());
 
-  return Get.bottomSheet<CategoryModel>(
-    _AskMoleculePickerSheet(title: title, subtitle: subtitle),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
+  return AppBottomSheet.show<CategoryModel>(
+    maxHeightFraction: 0.65,
+    padding: EdgeInsets.only(bottom: Design.spacing.md),
+    child: _AskMoleculePickerSheet(title: title, subtitle: subtitle),
   );
 }
 
@@ -203,13 +199,10 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
     final colors = context.colors;
     final service = Get.find<CategoryService>();
 
-    return AppBottomSheet(
-      maxHeightFraction: 0.65,
-      padding: EdgeInsets.only(bottom: Design.spacing.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Padding(
             padding: EdgeInsets.fromLTRB(
               Design.spacing.xl,
@@ -283,7 +276,6 @@ class _AskMoleculePickerSheetState extends State<_AskMoleculePickerSheet> {
             }),
           ),
         ],
-      ),
     );
   }
 

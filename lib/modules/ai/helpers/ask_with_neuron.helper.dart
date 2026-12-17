@@ -39,9 +39,8 @@ Future<void> showAskUnlockSheet({String? neuronName}) async {
       ? AppLocales.ai.unlockNeuronSub.trParams({'name': neuronName.trim()})
       : AppLocales.ai.unlockSub.tr;
 
-  await Get.bottomSheet<void>(
-    AppBottomSheet(
-      child: AppEmptyState(
+  await AppBottomSheet.show<void>(
+    child: AppEmptyState(
         framed: false,
         icon: Design.icons.sparkles,
         badgeText: AppLocales.ai.unlockBadge.tr,
@@ -62,9 +61,6 @@ Future<void> showAskUnlockSheet({String? neuronName}) async {
           AppRoutes.toAtomCreate(mode: 'import');
         },
       ),
-    ),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
   );
 }
 

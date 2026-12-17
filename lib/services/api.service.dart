@@ -5,6 +5,7 @@ import 'package:atomicos_mobile/config/config.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/date_time.helper.dart';
+import 'package:atomicos_mobile/locales/locales.dart';
 import 'package:atomicos_mobile/models/api_response.model.dart';
 import 'package:atomicos_mobile/models/pagination.model.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
@@ -15,6 +16,28 @@ import '../modules/setting/setting.dart';
 
 class ApiService extends GetConnect {
   static const String sessionReplacedError = 'Active session not found';
+
+  static final RegExp _rawTransportErrorRegex = RegExp(
+    r'SocketException|TimeoutException|HandshakeException|ClientException|'
+    r'HttpException|connection timed out|Failed host lookup|'
+    r'Connection reset by peer|Broken pipe|Software caused connection abort',
+    caseSensitive: false,
+  );
+
+  /// Replaces low-level Dart/socket transport strings with a calm user-facing
+  /// network notice while preserving real backend validation messages.
+  static String sanitizeTransportMessage(String? raw, {int? statusCode}) {
+    final trimmed = raw?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return statusCode != null
+          ? HttpStatusMap.getMessage(statusCode)
+          : AppLocales.common.connectionInterrupted.tr;
+    }
+    if (_rawTransportErrorRegex.hasMatch(trimmed)) {
+      return AppLocales.common.connectionInterrupted.tr;
+    }
+    return trimmed;
+  }
 
   @override
   void onInit() {
@@ -317,11 +340,12 @@ class ApiService extends GetConnect {
       //   // Analytics not initialized, ignore
       // }
       return ApiResponse.error(
-        message:
-            status[ApiKeys.error] as String? ??
-            status[ApiKeys.message] as String? ??
-            response.statusText ??
-            HttpStatusMap.getMessage(statusCode),
+        message: sanitizeTransportMessage(
+          status[ApiKeys.error] as String? ??
+              status[ApiKeys.message] as String? ??
+              response.statusText,
+          statusCode: statusCode,
+        ),
         statusCode: statusCode,
         data: parsedData,
         error: status[ApiKeys.error] as String?,
@@ -356,12 +380,14 @@ class ApiService extends GetConnect {
     final data = body[ApiKeys.data];
     final meta = body[ApiKeys.meta];
 
-    final isSuccess = status[ApiKeys.success] as bool? ?? false;
-    final msg =
+    final isSuccess = (status[ApiKeys.success] as bool? ?? false) && !response.hasError;
+    final rawMsg =
         status[ApiKeys.message] as String? ??
         status[ApiKeys.error] as String? ??
-        response.statusText ??
-        HttpStatusMap.getMessage(statusCode);
+        response.statusText;
+    final msg = isSuccess
+        ? (rawMsg ?? HttpStatusMap.getMessage(statusCode))
+        : sanitizeTransportMessage(rawMsg, statusCode: statusCode);
 
     final List<T> records = [];
     if (data is List) {
@@ -409,11 +435,12 @@ class ApiService extends GetConnect {
 
     if (response.hasError || !(status[ApiKeys.success] as bool? ?? false)) {
       return ApiResponse.error(
-        message:
-            status[ApiKeys.error] as String? ??
-            status[ApiKeys.message] as String? ??
-            response.statusText ??
-            HttpStatusMap.getMessage(statusCode),
+        message: sanitizeTransportMessage(
+          status[ApiKeys.error] as String? ??
+              status[ApiKeys.message] as String? ??
+              response.statusText,
+          statusCode: statusCode,
+        ),
         statusCode: statusCode,
         data: data != null ? fromJson(data) : null,
       );
@@ -445,12 +472,14 @@ class ApiService extends GetConnect {
     final data = body[ApiKeys.data];
     final meta = body[ApiKeys.meta];
 
-    final isSuccess = status[ApiKeys.success] as bool? ?? false;
-    final msg =
+    final isSuccess = (status[ApiKeys.success] as bool? ?? false) && !response.hasError;
+    final rawMsg =
         status[ApiKeys.message] as String? ??
         status[ApiKeys.error] as String? ??
-        response.statusText ??
-        HttpStatusMap.getMessage(statusCode);
+        response.statusText;
+    final msg = isSuccess
+        ? (rawMsg ?? HttpStatusMap.getMessage(statusCode))
+        : sanitizeTransportMessage(rawMsg, statusCode: statusCode);
 
     // Items are JSON:API records (`{id, type, attributes}`) - flatten each one
     // (attributes merged + id lifted) exactly like the pre-merge

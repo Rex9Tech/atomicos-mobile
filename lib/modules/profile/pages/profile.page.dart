@@ -215,9 +215,10 @@ class ProfilePage extends GetView<ProfileController> {
   }
 
   void _showPhotoSourceSheet(BuildContext context) {
-    Get.bottomSheet(
-      _PhotoSourceSheet(controller: controller),
-      backgroundColor: context.colors.background.withValues(alpha: 0),
+    AppBottomSheet.show<void>(
+      avoidKeyboard: true,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      child: _PhotoSourceSheet(controller: controller),
     );
   }
 }
@@ -229,12 +230,9 @@ class _PhotoSourceSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBottomSheet(
-      avoidKeyboard: true,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -262,7 +260,6 @@ class _PhotoSourceSheet extends StatelessWidget {
             },
           ),
         ],
-      ),
     );
   }
 }

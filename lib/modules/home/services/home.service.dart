@@ -437,4 +437,24 @@ class HomeService extends GetxService {
           AtomModel.fromJson(const {});
     });
   }
+
+  /// GET /v1/contacts/:id - fetches contact details and linked kept atoms.
+  Future<ApiResponse<ContactDetailModel>> getContactDetail(
+    String contactId,
+  ) async {
+    final response = await _api.get(
+      ServerRoutes.contactDetail(contactId),
+      showLoading: false,
+    );
+    return _api.parseResponse<ContactDetailModel>(response, (data) {
+      final record = data is Map && data['contact'] is Map
+          ? data['contact']
+          : data;
+      return ApiHelper.parseRecord<ContactDetailModel>(
+            record,
+            ContactDetailModel.fromJson,
+          ) ??
+          ContactDetailModel.fromJson(const {});
+    });
+  }
 }

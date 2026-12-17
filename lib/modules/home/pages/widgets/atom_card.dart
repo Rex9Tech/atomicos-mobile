@@ -124,9 +124,8 @@ class AtomCard extends StatelessWidget {
     HapticFeedback.mediumImpact();
     final colors = context.colors;
 
-    Get.bottomSheet<void>(
-      AppBottomSheet(
-        child: Column(
+    AppBottomSheet.show<void>(
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -172,9 +171,6 @@ class AtomCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
     );
   }
 

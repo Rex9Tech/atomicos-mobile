@@ -31,14 +31,12 @@ Future<String> showRecordingLanguageSheet({String? title, String? subtitle}) asy
       ? speech.recordingLanguage.value
       : (storage.getRecordingLanguage() ?? speech.sttLanguage);
 
-  final picked = await Get.bottomSheet<String>(
-    _RecordingLanguageSheet(
+  final picked = await AppBottomSheet.show<String>(
+    child: _RecordingLanguageSheet(
       current: current,
       title: title,
       subtitle: subtitle,
     ),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
   );
 
   final applied = picked ?? current;
@@ -64,11 +62,10 @@ class _RecordingLanguageSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppBottomSheet(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Text(
             title ?? AppLocales.recording.languageTitle.tr,
             style: context.typo.headline3,
@@ -116,7 +113,6 @@ class _RecordingLanguageSheet extends StatelessWidget {
             ),
           ],
         ],
-      ),
     );
   }
 }

@@ -14,6 +14,7 @@ import 'package:atomicos_mobile/modules/feedback/models/feedback.model.dart';
 import 'package:atomicos_mobile/modules/feedback/services/feedback.service.dart';
 import 'package:atomicos_mobile/modules/home/data/models/atom.model.dart';
 import 'package:atomicos_mobile/modules/home/data/models/category.model.dart';
+import 'package:atomicos_mobile/modules/home/data/models/contact_detail.model.dart';
 import 'package:atomicos_mobile/modules/home/data/models/follow_up_draft.model.dart';
 import 'package:atomicos_mobile/modules/home/data/models/prep_brief.model.dart';
 import 'package:atomicos_mobile/modules/home/services/home.service.dart';
@@ -1580,6 +1581,19 @@ class FakeHomeService extends GetxService implements HomeService {
           AtomKeys.updatedAt: '2026-10-01T08:00:00Z',
         }),
       );
+
+  @override
+  Future<ApiResponse<ContactDetailModel>> getContactDetail(
+    String contactId,
+  ) async => ApiResponse.success(
+    message: 'Contact loaded',
+    statusCode: 200,
+    data: ContactDetailModel(
+      id: contactId,
+      displayName: 'Test Contact',
+      email: 'test@example.com',
+    ),
+  );
 }
 
 /// Fake Recording Service avoiding network calls.

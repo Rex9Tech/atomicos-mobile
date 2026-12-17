@@ -78,51 +78,43 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppBottomSheet(
-      avoidKeyboard: true,
-      maxHeightFraction: 0.72,
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.lg,
-        Design.spacing.sm,
-        Design.spacing.lg,
-        Design.spacing.md,
-      ),
-      child: AppScrollView(
-        physics: const ClampingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AppLocales.atom.editReminderTitle.tr,
-                    style: context.typo.headline3,
-                  ),
-                ),
-                if (widget.onDismiss != null)
-                  AppButton(
-                    type: EButtonType.icon,
-                    icon: Design.icons.delete,
-                    color: colors.textMuted,
-                    onPressed: _saving
-                        ? null
-                        : () async {
-                            setState(() => _saving = true);
-                            await widget.onDismiss!.call();
-                            if (mounted) Get.back<void>();
-                          },
-                  ),
-              ],
+            Expanded(
+              child: Text(
+                AppLocales.atom.editReminderTitle.tr,
+                style: context.typo.headline3,
+              ),
             ),
-            SizedBox(height: Design.spacing.md),
-            AppInputField(
-              label: AppLocales.atom.reminderTitleLabel.tr,
-              hint: AppLocales.atom.reminderTitleLabel.tr,
-              controller: _titleController,
-              textCapitalization: TextCapitalization.sentences,
-            ),
+            if (widget.onDismiss != null)
+              AppButton(
+                type: EButtonType.icon,
+                icon: Design.icons.delete,
+                color: colors.textMuted,
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        setState(() => _saving = true);
+                        await widget.onDismiss!.call();
+                        if (mounted) Get.back<void>();
+                      },
+              ),
+          ],
+        ),
+        SizedBox(height: Design.spacing.md),
+        AppInputField(
+          label: AppLocales.atom.reminderTitleLabel.tr,
+          hint: AppLocales.atom.reminderTitleLabel.tr,
+          controller: _titleController,
+          minLines: 1,
+          maxLines: 3,
+          keyboardType: TextInputType.multiline,
+          textCapitalization: TextCapitalization.sentences,
+        ),
             SizedBox(height: Design.spacing.md),
             Text(
               AppLocales.atom.reminderTimeLabel.tr,
@@ -198,9 +190,7 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

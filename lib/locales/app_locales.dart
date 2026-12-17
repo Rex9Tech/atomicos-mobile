@@ -104,6 +104,7 @@ class _RecordingLocales {
   final discardMessage = 'recording.discard_message';
   final discardConfirm = 'recording.discard_confirm';
   final finishFailed = 'recording.finish_failed';
+  final savedLocallySyncing = 'recording.saved_locally_syncing';
   final speakerLabel = 'recording.speaker_label';
   final statusRecording = 'recording.status_recording';
   final statusPaused = 'recording.status_paused';
@@ -306,6 +307,7 @@ class _CommonLocales {
   final noInternet = 'common.no_internet';
   final offlineFeatureAlert = 'common.offline_feature_alert';
   final noFilePath = 'common.no_file_path';
+  final connectionInterrupted = 'common.connection_interrupted';
   final vpnHint = 'common.vpn_hint';
   final startingUp = 'common.starting_up';
 }
@@ -411,6 +413,7 @@ class _AiLocales {
   final participants = 'ai.participants';
   final askAboutThisAtom = 'ai.askAboutThisAtom';
   final askAboutThisAtomSub = 'ai.askAboutThisAtomSub';
+  final askAboutPerson = 'ai.ask_about_person';
   final askNeuronSub = 'ai.askNeuronSub';
   final noAssets = 'ai.noAssets';
   final noAssetsSub = 'ai.noAssetsSub';
@@ -716,6 +719,9 @@ class _AtomLocales {
   final searchTranscript = 'atom.searchTranscript';
   final inPlanner = 'atom.inPlanner';
   final addFilesHint = 'atom.addFilesHint';
+  final attachmentLimitHint = 'atom.attachment_limit_hint';
+  final videoNotSupported = 'atom.video_not_supported';
+  final fileTooLarge = 'atom.file_too_large';
   final nothingHere = 'atom.nothingHere';
   final pullToRetry = 'atom.pullToRetry';
   final setMeetingDate = 'atom.setMeetingDate';
@@ -985,6 +991,7 @@ class _CreateLocales {
   final tapToBrowse = 'create.tapToBrowse';
   final readyToUploadHint = 'create.readyToUploadHint';
   final pickFileHint = 'create.pickFileHint';
+  final uploadLimitHint = 'create.upload_limit_hint';
   final pasteSharedHint = 'create.pasteSharedHint';
   final noteFieldHint = 'create.noteFieldHint';
   final pickSourceHint = 'create.pickSourceHint';

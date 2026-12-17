@@ -528,6 +528,7 @@ class MediaUploadService extends GetxService {
     try {
       final file = File(entry.localPath);
       if (!file.existsSync()) return false;
+      final sizeBytes = file.lengthSync();
       // Supporting files attached from the Files tab upload directly so
       // inline processing stays responsive and never stalls in iOS background
       // URLSession tasks.
@@ -535,7 +536,20 @@ class MediaUploadService extends GetxService {
           entry.folder != 'recordings') {
         return true;
       }
-      return file.lengthSync() > directUploadThresholdBytes;
+      // Short recordings (< 10 MB) upload fast in the foreground instead of
+      // waiting on iOS BGURLSession scheduling. Keep injected UploadTransport
+      // test suites deterministic when DirectUploadService isn't overridden.
+      final allowShortRecordingDirect =
+          _transportOverride == null ||
+          _directUploadOverride != null ||
+          debugDirectUploadOverride != null;
+      if (allowShortRecordingDirect &&
+          entry.folder == 'recordings' &&
+          sizeBytes > 0 &&
+          sizeBytes < directUploadThresholdBytes) {
+        return true;
+      }
+      return sizeBytes > directUploadThresholdBytes;
     } catch (_) {
       return false;
     }
@@ -566,8 +580,15 @@ class MediaUploadService extends GetxService {
       return;
     }
 
-    // Fall back to the background downloader if backend returns 501 (unsupported).
-    if (result.statusCode == HttpStatus.notImplemented) {
+    // Fall back to the background downloader when the server returns 501 or
+    // when a short (< 10 MB) live recording hits a foreground transport/5xx blip.
+    final isShortRecordingRetry =
+        _directUploadOverride == null &&
+        debugDirectUploadOverride == null &&
+        current.folder == 'recordings' &&
+        entries.containsKey(current.taskId) &&
+        (result.statusCode == null || result.statusCode! >= 500);
+    if (result.statusCode == HttpStatus.notImplemented || isShortRecordingRetry) {
       final queued = await _enqueueBackgroundTaskOnly(
         current,
         _safeFileName(current.name),

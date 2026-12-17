@@ -38,15 +38,14 @@ Future<void> showPrepBriefSheet(
             .toList(growable: false)
       : const <Map<String, dynamic>>[];
 
-  await Get.bottomSheet<void>(
-    _PrepBriefSheet(
+  await AppBottomSheet.show<void>(
+    maxHeightFraction: 0.72,
+    child: _PrepBriefSheet(
       title: title,
       contacts: contactLabels,
       structuredContacts: structuredContacts,
       startAt: startAt,
     ),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
   );
 }
 
@@ -117,12 +116,10 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppBottomSheet(
-      maxHeightFraction: 0.72,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Row(
             children: [
               Icon(
@@ -319,7 +316,6 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
             },
           ),
         ],
-      ),
     );
   }
 }

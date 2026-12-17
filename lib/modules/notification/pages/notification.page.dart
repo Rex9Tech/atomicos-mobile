@@ -130,14 +130,10 @@ class _NotificationPageState extends State<NotificationPage> {
         : AppLocales.notification.openLink.tr;
     final badge = _resolveBadge(item);
 
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => AppBottomSheet(
-        maxHeightFraction: 0.8,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        child: Column(
+    AppBottomSheet.show<void>(
+      maxHeightFraction: 0.8,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -185,7 +181,7 @@ class _NotificationPageState extends State<NotificationPage> {
                     child: AppButton(
                       text: AppLocales.common.cancel.tr,
                       type: EButtonType.secondary,
-                      onPressed: () => Navigator.pop(sheetContext),
+                      onPressed: () => Get.back<void>(),
                     ),
                   ),
                   SizedBox(width: Design.spacing.md),
@@ -195,7 +191,7 @@ class _NotificationPageState extends State<NotificationPage> {
                       type: EButtonType.primary,
                       icon: Design.icons.openLink,
                       onPressed: () {
-                        Navigator.pop(sheetContext);
+                        Get.back<void>();
                         _controller.handleNotificationTap(item);
                       },
                     ),
@@ -207,11 +203,10 @@ class _NotificationPageState extends State<NotificationPage> {
                 text: AppLocales.common.ok.tr,
                 type: EButtonType.primary,
                 isExpanded: true,
-                onPressed: () => Navigator.pop(sheetContext),
+                onPressed: () => Get.back<void>(),
               ),
           ],
         ),
-      ),
     );
   }
 

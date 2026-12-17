@@ -13,14 +13,18 @@ Future<DateTime?> showAppDatePicker(
   required DateTime firstDate,
   required DateTime lastDate,
 }) {
-  return Get.bottomSheet<DateTime>(
-    _AppDatePickerSheet(
+  return AppBottomSheet.show<DateTime>(
+    padding: EdgeInsets.fromLTRB(
+      Design.spacing.lg,
+      Design.spacing.xs,
+      Design.spacing.lg,
+      Design.spacing.md,
+    ),
+    child: _AppDatePickerSheet(
       initialDate: initialDate,
       firstDate: firstDate,
       lastDate: lastDate,
     ),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
   );
 }
 
@@ -144,17 +148,10 @@ class _AppDatePickerSheetState extends State<_AppDatePickerSheet> {
     final totalCells = ((leadingEmpty + daysInMonth + 6) ~/ 7) * 7;
     final rowCount = totalCells ~/ 7;
 
-    return AppBottomSheet(
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.lg,
-        Design.spacing.xs,
-        Design.spacing.lg,
-        Design.spacing.md,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Row(
             children: [
               AppButton(
@@ -279,7 +276,6 @@ class _AppDatePickerSheetState extends State<_AppDatePickerSheet> {
             ),
           ),
         ],
-      ),
     );
   }
 

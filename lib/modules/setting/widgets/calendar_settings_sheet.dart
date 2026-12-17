@@ -89,10 +89,9 @@ void _showConnectSuccessSnackbar() {
 /// Returns `true` if the user saved an active calendar selection, `false` if
 /// disconnected or dismissed without saving.
 Future<bool?> showCalendarSettingsSheet({bool initialPickMode = false}) {
-  return Get.bottomSheet<bool>(
-    _CalendarSettingsSheet(initialPickMode: initialPickMode),
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
+  return AppBottomSheet.show<bool>(
+    maxHeightFraction: 0.78,
+    child: _CalendarSettingsSheet(initialPickMode: initialPickMode),
   );
 }
 
@@ -221,12 +220,10 @@ class _CalendarSettingsSheetState extends State<_CalendarSettingsSheet> {
     final selectedCount = _selectedIds.length;
     final hasCalendars = _calendars.isNotEmpty;
 
-    return AppBottomSheet(
-      maxHeightFraction: 0.78,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           Row(
             children: [
               Container(
@@ -380,7 +377,6 @@ class _CalendarSettingsSheetState extends State<_CalendarSettingsSheet> {
             ),
           ],
         ],
-      ),
     );
   }
 

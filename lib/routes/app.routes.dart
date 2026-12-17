@@ -372,9 +372,24 @@ class AppRoutes {
       }
       if (target == agenda || target.startsWith('$agenda?')) {
         final query = Uri.tryParse(target)?.queryParameters ?? const {};
+        final contactId = query['contact_id'];
+        if (query['tab'] == 'people' &&
+            contactId != null &&
+            contactId.isNotEmpty) {
+          final currentContext = Get.context;
+          if (currentContext != null) {
+            unawaited(
+              showPersonBriefSheet(
+                currentContext,
+                contactId: contactId,
+              ),
+            );
+            return;
+          }
+        }
         toAgenda(
           initialTab: query['tab'],
-          contactId: query['contact_id'],
+          contactId: contactId,
         );
         return;
       }
@@ -623,6 +638,14 @@ class AppRoutes {
     );
   }
 
+
+  static final unknownRoute = GetPage(
+    name: '/not-found',
+    page: () => const SplashPage(),
+    binding: BindingsBuilder(() {
+      Get.put(SplashController());
+    }),
+  );
 
   static final pages = [
     // Public Pages
