@@ -9,6 +9,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/routes/app.routes.dart';
 import 'package:atomicos_mobile/services/services.dart';
 
@@ -102,6 +103,8 @@ class AtomDetailsController extends GetxController {
 
   // ===== Supporting files =====
   final RxBool isUploadingAsset = false.obs;
+  Worker? _uploadEntriesWorker;
+  final Set<String> _completedUploadTaskIds = <String>{};
 
   // ===== Note (editable from the details screen) =====
   final RxBool isEditingNote = false.obs;
@@ -272,11 +275,14 @@ class AtomDetailsController extends GetxController {
     active = this;
 
     final args = Get.arguments;
-    final id = initialAtomId?.trim().isNotEmpty == true
-        ? initialAtomId!.trim()
-        : args is Map
+    final argAtomId = args is Map
         ? args['atom_id']?.toString()
         : (args is String ? args : null);
+    final id = initialAtomId?.trim().isNotEmpty == true
+        ? initialAtomId!.trim()
+        : argAtomId?.trim().isNotEmpty == true
+        ? argAtomId!.trim()
+        : Get.parameters['atom_id']?.trim();
     if (id != null && id.isNotEmpty) {
       atomId.value = id;
       loadAtom();
@@ -309,6 +315,39 @@ class AtomDetailsController extends GetxController {
 
     ever<AtomModel?>(atom, _syncProposedSelection);
     _syncProposedSelection(atom.value);
+
+    if (Get.isRegistered<MediaUploadService>()) {
+      final uploads = Get.find<MediaUploadService>();
+      _completedUploadTaskIds.addAll(
+        uploads.entries.values
+            .where((e) => e.atomId == atomId.value && e.isDone)
+            .map((e) => e.taskId),
+      );
+      _uploadEntriesWorker = ever<Map<String, MediaUploadModel>>(
+        uploads.entries,
+        _onUploadEntriesChanged,
+      );
+    }
+  }
+
+  void _onUploadEntriesChanged(Map<String, MediaUploadModel> next) {
+    final currentId = atomId.value;
+    if (currentId == null || currentId.isEmpty) return;
+
+    var completedNew = false;
+    for (final entry in next.values) {
+      if (entry.atomId != currentId) continue;
+      if (entry.followUpType != MediaUploadConstants.followUpAttachToAtom) {
+        continue;
+      }
+      if (entry.folder == 'recordings') continue;
+      if (entry.isDone && _completedUploadTaskIds.add(entry.taskId)) {
+        completedNew = true;
+      }
+    }
+    if (completedNew) {
+      unawaited(loadAtom());
+    }
   }
 
   void _syncProposedSelection(AtomModel? next) {
@@ -336,6 +375,7 @@ class AtomDetailsController extends GetxController {
   @override
   void onClose() {
     _etaTimer?.cancel();
+    _uploadEntriesWorker?.dispose();
     _stopDiarizationPolling();
     _inlineDictationGuard.dispose();
     _inlineLiveTextWorker?.dispose();
@@ -1250,15 +1290,49 @@ class AtomDetailsController extends GetxController {
     }
   }
 
+  List<MediaUploadModel> get pendingAttachmentUploads {
+    final currentId = atomId.value;
+    if (currentId == null ||
+        currentId.isEmpty ||
+        !Get.isRegistered<MediaUploadService>()) {
+      return const <MediaUploadModel>[];
+    }
+    final list = Get.find<MediaUploadService>().entries.values
+        .where(
+          (entry) =>
+              entry.atomId == currentId &&
+              entry.followUpType ==
+                  MediaUploadConstants.followUpAttachToAtom &&
+              entry.folder != 'recordings' &&
+              !entry.isDone,
+        )
+        .toList();
+    list.sort(
+      (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
+        a.createdAt ?? DateTime(0),
+      ),
+    );
+    return list;
+  }
+
+  Future<void> retryAttachmentUpload(String taskId) async {
+    if (!Get.isRegistered<MediaUploadService>()) return;
+    await Get.find<MediaUploadService>().retryUpload(taskId);
+  }
+
+  Future<void> removeAttachmentUpload(String taskId) async {
+    if (!Get.isRegistered<MediaUploadService>()) return;
+    await Get.find<MediaUploadService>().cancelUpload(taskId);
+  }
+
   Future<void> _enqueueAttachment({
     required String atomId,
     required String filePath,
     required String filename,
   }) async {
     try {
-      // Background queue: the file uploads (and attaches to this atom) while
-      // the user keeps moving. The attachment list updates when the socket
-      // broadcast lands; a notification reports the result.
+      // Queue directly into the Files tab so progress and retries render
+      // inline like Smart Notes instead of firing transient background toasts.
       final entry = await Get.find<MediaUploadService>().enqueueUpload(
         filePath: filePath,
         filename: filename,
@@ -1271,11 +1345,7 @@ class AtomDetailsController extends GetxController {
         AppSnackbar.error(
           entry.errorMessage ?? AppLocales.create.uploadStartFailed.tr,
         );
-        return;
       }
-      AppSnackbar.success(
-        AppLocales.create.uploadQueuedNamed.trParams({'name': entry.name}),
-      );
     } catch (error) {
       debugPrint('📎 [AtomDetailsController] addAttachment error: $error');
       AppSnackbar.error(AppLocales.atom.attachFailed.tr);

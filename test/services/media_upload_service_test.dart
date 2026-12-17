@@ -10,7 +10,9 @@ import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/modules/ai/services/recording.service.dart';
 import 'package:atomicos_mobile/routes/routes.dart';
+import 'package:atomicos_mobile/services/api.service.dart';
 import 'package:atomicos_mobile/services/audio_compression.service.dart';
+import 'package:atomicos_mobile/services/direct_upload.service.dart';
 import 'package:atomicos_mobile/services/media_upload.service.dart';
 import 'package:atomicos_mobile/services/push_notification.service.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
@@ -414,6 +416,7 @@ void main() {
       expect(failed.statusCode, 413);
       expect(failed.errorMessage, AppLocales.media.uploadFailedTooLarge.tr);
       expect(fakeRecording.uploadFailedCalls.single['statusCode'], 413);
+      expect(fakeRecording.uploadFailedCalls.single['terminal'], isTrue);
 
       // Reconnect must not infinitely retry permanent non-WAV 413/422 errors.
       await uploads.retryPendingOnReconnect();
@@ -547,5 +550,132 @@ void main() {
       expect(call['isFinal'], isTrue);
       expect(File(storedPath).existsSync(), isFalse);
     });
+
+    test('auto-retries transient 503 recording uploads without alerting before succeeding', () async {
+      MediaUploadService.transientRetryBaseDelay =
+          const Duration(milliseconds: 15);
+      addTearDown(
+        () => MediaUploadService.transientRetryBaseDelay =
+            const Duration(seconds: 3),
+      );
+
+      final fakeRecording = FakeRecordingService();
+      Get.put<RecordingService>(fakeRecording);
+
+      final m4a = createSourceFile('retry_503.m4a');
+      final entry = await uploads.enqueueUpload(
+        filePath: m4a.path,
+        filename: 'retry_503.m4a',
+        folder: 'recordings',
+        durationSecs: 140,
+        followUpType: MediaUploadConstants.followUpAttachToAtom,
+        atomId: 'atom-503',
+        recordingId: 'rec-503',
+      );
+      uploads.debugFollowUpOverride = (_, assetId) async => 'atom-503';
+
+      final firstTask = fakeTransport.enqueued.single;
+      fakeTransport.emitStatus(
+        firstTask,
+        TaskStatus.failed,
+        responseStatusCode: 503,
+      );
+
+      await waitFor(() => fakeTransport.enqueued.length == 2);
+      expect(
+        uploads.entries[entry.taskId]!.state,
+        MediaUploadConstants.stateQueued,
+      );
+      expect(fakeRecording.uploadFailedCalls, isEmpty);
+      expect(fakeRecording.reprocessCalls, isEmpty);
+
+      fakeTransport.emitStatus(
+        fakeTransport.enqueued[1],
+        TaskStatus.complete,
+        responseBody: '{"status":{"code":200},"data":{"id":"ast_503_ok"}}',
+      );
+      await waitFor(() => uploads.entries[entry.taskId]!.isDone);
+      expect(uploads.entries[entry.taskId]!.assetId, 'ast_503_ok');
+      expect(fakeRecording.uploadFailedCalls, isEmpty);
+    });
+
+    test('exhausted transient retries report terminal false with direct error detail and skip reprocess', () async {
+      MediaUploadService.transientRetryBaseDelay =
+          const Duration(milliseconds: 10);
+      addTearDown(
+        () => MediaUploadService.transientRetryBaseDelay =
+            const Duration(seconds: 3),
+      );
+
+      final fakeRecording = FakeRecordingService();
+      Get.put<RecordingService>(fakeRecording);
+
+      final failingDirect = _FailingDirectUploadService(
+        error: 'S3 PUT rejected checksum',
+        statusCode: 503,
+      );
+      final retryService = MediaUploadService(
+        transport: fakeTransport,
+        directUploadService: failingDirect,
+        directUploadThresholdBytes: 5,
+      )..onInit();
+      await retryService.initializeUploader();
+      addTearDown(retryService.onClose);
+
+      final m4a = createSourceFile('exhaust_503.m4a');
+      final entry = await retryService.enqueueUpload(
+        filePath: m4a.path,
+        filename: 'exhaust_503.m4a',
+        folder: 'recordings',
+        durationSecs: 240,
+        followUpType: MediaUploadConstants.followUpAttachToAtom,
+        atomId: 'atom-ex-503',
+        recordingId: 'rec-ex-503',
+      );
+
+      await waitFor(
+        () => (retryService.entries[entry.taskId]?.isFailed ?? false),
+      );
+      await waitFor(() => fakeRecording.uploadFailedCalls.isNotEmpty);
+
+      final failed = retryService.entries[entry.taskId]!;
+      expect(failed.terminalFailure, isFalse);
+      expect(failed.statusCode, 503);
+      expect(fakeRecording.uploadFailedCalls.single['terminal'], isFalse);
+      expect(
+        fakeRecording.uploadFailedCalls.single['reason'],
+        contains('S3 PUT rejected checksum'),
+      );
+      expect(fakeRecording.reprocessCalls, isEmpty);
+    });
   });
 }
+
+class _FailingDirectUploadService extends DirectUploadService {
+  _FailingDirectUploadService({
+    required this.error,
+    required this.statusCode,
+  }) : super(api: _DummyApi());
+
+  final String error;
+  final int statusCode;
+
+  @override
+  Future<DirectUploadResult> uploadFile({
+    required String filePath,
+    String? filename,
+    String? type,
+    String? title,
+    String? description,
+    String? assetableType,
+    String? assetableId,
+    int? durationSecs,
+    String? contentType,
+    void Function(double progress)? onProgress,
+    bool Function()? isCanceled,
+  }) async {
+    return DirectUploadResult(error: error, statusCode: statusCode);
+  }
+}
+
+class _DummyApi extends Fake implements ApiService {}

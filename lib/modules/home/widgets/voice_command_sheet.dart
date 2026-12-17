@@ -2,7 +2,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
@@ -39,8 +38,8 @@ Future<void> showVoiceCommandSheet(BuildContext context) {
 /// the Home AI Brain FAB or from the Speed Dial.
 ///
 /// Auto-executes after [silenceDelay] of silence once speech is captured, or
-/// immediately when the user says `"Atom go"`. Also lets the user tap `Go`
-/// or `Cancel` at any time.
+/// immediately when the user says `"Atom go"` or taps the paper-plane send
+/// button. Tapping outside dismisses the sheet and stops capture cleanly.
 class VoiceCommandSheet extends StatefulWidget {
   const VoiceCommandSheet({
     super.key,
@@ -100,7 +99,8 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     _cancelTimers();
     _textWorker?.dispose();
     final speech = _speech;
-    if (speech != null && speech.isListenSessionActive) {
+    if (speech != null &&
+        (speech.isListenSessionActive || speech.isListening.value)) {
       unawaited(speech.stopListening());
     }
     super.dispose();
@@ -363,48 +363,35 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
             ],
           ),
           SizedBox(height: Design.spacing.md),
-          if (speech != null)
-            Obx(
-              () => AppVoiceWaveform(
-                level: _executing ? 0.15 : speech.voiceLevel.value,
-                active: !_executing,
-                barCount: 22,
-                framed: true,
-                height: 30,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: speech != null
+                    ? Obx(
+                        () => AppVoiceWaveform(
+                          level: _executing ? 0.15 : speech.voiceLevel.value,
+                          active: !_executing,
+                          barCount: 20,
+                          framed: true,
+                          height: 30,
+                        ),
+                      )
+                    : const AppVoiceWaveform(
+                        level: 0.0,
+                        active: false,
+                        barCount: 20,
+                        framed: true,
+                        height: 30,
+                      ),
               ),
-            )
-          else
-            const AppVoiceWaveform(
-              level: 0.0,
-              active: false,
-              barCount: 22,
-              framed: true,
-              height: 30,
-            ),
-          SizedBox(height: Design.spacing.md),
-          AppNeumoSurface(
-            depth: ENeumoDepth.inset,
-            radius: Design.spacing.radiusLarge,
-            padding: EdgeInsets.all(Design.spacing.md),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 68, maxHeight: 132),
-              child: AppScrollView(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    cleanDraft.isNotEmpty
-                        ? cleanDraft
-                        : AppLocales.ai.voiceCommandPlaceholder.tr,
-                    style: context.typo.bodyMedium.copyWith(
-                      color: cleanDraft.isNotEmpty
-                          ? colors.textPrimary
-                          : colors.textMuted,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
+              SizedBox(width: Design.spacing.sm),
+              AppSendButton(
+                size: 44,
+                enabled: canGo,
+                onPressed: canGo ? _execute : null,
               ),
-            ),
+            ],
           ),
           SizedBox(height: Design.spacing.sm),
           Row(
@@ -427,25 +414,6 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                     height: 1.35,
                   ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: Design.spacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              AppButton(
-                type: EButtonType.text,
-                color: colors.textSecondary,
-                onPressed: _cancel,
-                text: AppLocales.common.cancel.tr,
-              ),
-              SizedBox(width: Design.spacing.sm),
-              AppButton(
-                type: EButtonType.primary,
-                icon: Design.icons.arrowForward,
-                onPressed: canGo ? _execute : null,
-                text: AppLocales.ai.voiceCommandGo.tr,
               ),
             ],
           ),

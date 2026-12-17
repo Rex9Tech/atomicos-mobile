@@ -161,6 +161,24 @@ class AtomCreateController extends GetxController {
     }
   }
 
+  String _deriveNoteTitle(String raw, {int maxLength = 60}) {
+    final firstLine = raw
+        .split(RegExp(r'\r?\n'))
+        .map(
+          (line) =>
+              line.replaceFirst(RegExp(r'^\s*(?:#{1,6}\s+|[-*•]\s+)'), '').trim(),
+        )
+        .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+    final clean = firstLine.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean.length <= maxLength) return clean;
+    final cut = clean.substring(0, maxLength);
+    final lastSpace = cut.lastIndexOf(' ');
+    if (lastSpace > (maxLength * 0.4).floor()) {
+      return cut.substring(0, lastSpace).trim();
+    }
+    return cut.trim();
+  }
+
   /// POST /v1/atoms/from-note - creates an Atom from the typed note and
   /// preserves any generated executive summary and extracted tasks.
   Future<void> createFromNote() async {
@@ -172,7 +190,7 @@ class AtomCreateController extends GetxController {
     await _submit(
       () => _service.createFromNote(
         AtomFromNoteRequest(
-          title: note.length > 50 ? note.substring(0, 50) : note,
+          title: _deriveNoteTitle(note),
           note: note,
           summary: noteSummary.value?.trim(),
           tasks: noteTaskItems.toList(growable: false),
@@ -287,7 +305,7 @@ class AtomCreateController extends GetxController {
     await _submit(
       () => _service.createFromShare(
         AtomFromShareRequest(
-          title: text.length > 50 ? text.substring(0, 50) : text,
+          title: _deriveNoteTitle(text),
           text: text,
           categoryId: selectedCategoryId.value,
         ),

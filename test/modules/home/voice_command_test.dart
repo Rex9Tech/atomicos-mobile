@@ -87,7 +87,15 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(AppVoiceWaveform), findsOneWidget);
+    expect(find.byType(AppSendButton), findsOneWidget);
+    expect(find.byType(AppButton), findsNothing);
+    expect(find.byType(AppScrollView), findsNothing);
     expect(find.text(AppLocales.ai.voiceCommandHint.tr), findsOneWidget);
+
+    // Tapping AppSendButton while transcript is empty does nothing.
+    await tester.tap(find.byType(AppSendButton));
+    await tester.pump();
+    expect(executed, isEmpty);
 
     // Speaking "atom go" executes immediately without waiting for silence timer
     speech.liveText.value = 'Summary of today meetings atom go';
@@ -98,7 +106,40 @@ void main() {
     expect(ai.routedVoiceTranscripts, ['Summary of today meetings']);
     expect(executed.first.profileKey, 'exec_brief');
 
-    // Second sheet: silence timeout auto-executes after 500ms
+    // Second sheet: tapping AppSendButton after capturing speech executes immediately
+    final manualExecuted = <VoiceCommandResult>[];
+    ai.voiceCommandResult = const VoiceCommandResult(
+      action: 'open_search',
+      prompt: 'Find budget note',
+    );
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('en', 'US'),
+        theme: Design.theme.light,
+        home: Scaffold(
+          body: VoiceCommandSheet(
+            key: const ValueKey('send_button_sheet'),
+            silenceDelay: const Duration(seconds: 5),
+            speechService: speech,
+            aiService: ai,
+            onExecuteCommand: (res) async => manualExecuted.add(res),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    speech.liveText.value = 'Find budget note';
+    await tester.pump();
+    await tester.tap(find.byType(AppSendButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(manualExecuted.length, 1);
+    expect(manualExecuted.first.action, 'open_search');
+
+    // Third sheet: silence timeout auto-executes after 400ms
     final silenceExecuted = <VoiceCommandResult>[];
     ai.voiceCommandResult = const VoiceCommandResult(
       action: 'open_space',
@@ -133,5 +174,17 @@ void main() {
     expect(silenceExecuted.length, 1);
     expect(silenceExecuted.first.action, 'open_space');
     expect(silenceExecuted.first.targetId, 'sp-1');
+
+    // Dismissing/unmounting the sheet stops active speech capture cleanly.
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('en', 'US'),
+        theme: Design.theme.light,
+        home: const Scaffold(body: SizedBox.shrink()),
+      ),
+    );
+    await tester.pump();
+    expect(speech.isListening.value, isFalse);
   });
 }

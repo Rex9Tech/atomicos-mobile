@@ -35,8 +35,14 @@ class _AgendaPageState extends State<AgendaPage> {
     super.initState();
     final args = Get.arguments;
     final map = args is Map ? args : const <String, dynamic>{};
-    final argTab = map['tab']?.toString().trim();
-    final argContactId = map['contact_id']?.toString().trim();
+    final rawTab = map['tab']?.toString().trim();
+    final argTab = (rawTab != null && rawTab.isNotEmpty)
+        ? rawTab
+        : Get.parameters['tab']?.trim();
+    final rawContactId = map['contact_id']?.toString().trim();
+    final argContactId = (rawContactId != null && rawContactId.isNotEmpty)
+        ? rawContactId
+        : Get.parameters['contact_id']?.trim();
     final hasRouteArgs =
         (argTab != null && argTab.isNotEmpty) ||
         (argContactId != null && argContactId.isNotEmpty);
@@ -468,8 +474,8 @@ class _AgendaPageState extends State<AgendaPage> {
   }
 
   Future<void> _pickJumpDate(BuildContext context, DateTime initial) async {
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showAppDatePicker(
+      context,
       initialDate: initial,
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),

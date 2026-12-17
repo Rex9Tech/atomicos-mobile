@@ -17,6 +17,7 @@ class RecordingKeys {
   static const reason = 'reason';
   static const statusCode = 'status_code';
   static const fileSizeBytes = 'file_size_bytes';
+  static const terminal = 'terminal';
   static const metadata = 'metadata';
   static const assetId = 'asset_id';
   static const sequenceIndex = 'sequence_index';

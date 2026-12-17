@@ -98,7 +98,7 @@ class AiWorkspaceDrawer extends StatelessWidget {
                     onChanged: controller.updateDrawerSearch,
                   ),
                 ),
-                SizedBox(height: Design.spacing.sm),
+                SizedBox(height: Design.spacing.xs),
                 Expanded(
                   child: Obx(() {
                     final query = controller.drawerSearchQuery.value;
@@ -214,7 +214,7 @@ class AiWorkspaceDrawer extends StatelessWidget {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
           Design.spacing.md,
-          Design.spacing.xs,
+          Design.spacing.md,
           Design.spacing.md,
           Design.spacing.xl,
         ),
@@ -397,7 +397,7 @@ class AiWorkspaceDrawer extends StatelessWidget {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
           Design.spacing.md,
-          Design.spacing.xs,
+          Design.spacing.md,
           Design.spacing.md,
           Design.spacing.xl,
         ),
@@ -435,7 +435,7 @@ class AiWorkspaceDrawer extends StatelessWidget {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
           Design.spacing.md,
-          Design.spacing.xs,
+          Design.spacing.md,
           Design.spacing.md,
           Design.spacing.xl,
         ),

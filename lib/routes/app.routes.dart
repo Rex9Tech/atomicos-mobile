@@ -464,7 +464,11 @@ class AppRoutes {
     final lower = rawPath.toLowerCase();
     for (final prefix in prefixes) {
       if (lower.startsWith(prefix)) {
-        final rest = rawPath.substring(prefix.length).split('/').first.trim();
+        final rest = rawPath
+            .substring(prefix.length)
+            .split(RegExp(r'[/?#\s]+'))
+            .first
+            .trim();
         if (rest.isNotEmpty) return rest;
       }
     }

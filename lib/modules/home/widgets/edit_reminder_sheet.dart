@@ -43,8 +43,8 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
 
   Future<void> _pickDateTime() async {
     final base = _dueLocal ?? DateTime.now().add(const Duration(hours: 1));
-    final pickedDate = await showDatePicker(
-      context: context,
+    final pickedDate = await showAppDatePicker(
+      context,
       initialDate: base,
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
@@ -81,15 +81,40 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
     return AppBottomSheet(
       avoidKeyboard: true,
       maxHeightFraction: 0.72,
+      padding: EdgeInsets.fromLTRB(
+        Design.spacing.lg,
+        Design.spacing.sm,
+        Design.spacing.lg,
+        Design.spacing.md,
+      ),
       child: AppScrollView(
         physics: const ClampingScrollPhysics(),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              AppLocales.atom.editReminderTitle.tr,
-              style: context.typo.headline3,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    AppLocales.atom.editReminderTitle.tr,
+                    style: context.typo.headline3,
+                  ),
+                ),
+                if (widget.onDismiss != null)
+                  AppButton(
+                    type: EButtonType.icon,
+                    icon: Design.icons.delete,
+                    color: colors.textMuted,
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            setState(() => _saving = true);
+                            await widget.onDismiss!.call();
+                            if (mounted) Get.back<void>();
+                          },
+                  ),
+              ],
             ),
             SizedBox(height: Design.spacing.md),
             AppInputField(
@@ -144,19 +169,12 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
             SizedBox(height: Design.spacing.lg),
             Row(
               children: [
-                if (widget.onDismiss != null)
-                  AppButton(
-                    type: EButtonType.text,
-                    color: colors.error,
-                    text: AppLocales.atom.dismissReminder.tr,
-                    onPressed: _saving
-                        ? null
-                        : () async {
-                            setState(() => _saving = true);
-                            await widget.onDismiss!.call();
-                            if (mounted) Get.back<void>();
-                          },
-                  ),
+                AppButton(
+                  type: EButtonType.text,
+                  color: colors.textSecondary,
+                  text: AppLocales.common.cancel.tr,
+                  onPressed: _saving ? null : () => Get.back<void>(),
+                ),
                 const Spacer(),
                 AppButton(
                   type: EButtonType.primary,

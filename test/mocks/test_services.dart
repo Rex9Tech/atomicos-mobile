@@ -1717,6 +1717,7 @@ class FakeRecordingService extends GetxService implements RecordingService {
     int? statusCode,
     int? fileSizeBytes,
     int? durationSecs,
+    bool? terminal,
   }) async {
     uploadFailedCalls.add({
       'id': id,
@@ -1724,6 +1725,7 @@ class FakeRecordingService extends GetxService implements RecordingService {
       'statusCode': statusCode,
       'fileSizeBytes': fileSizeBytes,
       'durationSecs': durationSecs,
+      'terminal': terminal,
     });
     return ApiResponse.success(
       message: 'Upload failure recorded',

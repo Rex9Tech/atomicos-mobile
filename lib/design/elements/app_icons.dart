@@ -22,6 +22,7 @@ class AppIcons {
   // ── Navigation / Actions ───────────────────────────────────────
   IconData get backArrow => Icons.arrow_back_rounded;
   IconData get arrowForward => Icons.arrow_forward_rounded;
+  IconData get leftArrow => Icons.chevron_left_rounded;
   IconData get rightArrow => Icons.chevron_right_rounded;
   IconData get downArrow => Icons.arrow_drop_down_rounded;
   IconData get close => Icons.close_rounded;

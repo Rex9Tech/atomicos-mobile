@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
 import 'package:atomicos_mobile/helpers/helpers.dart';
+import 'package:atomicos_mobile/models/models.dart';
 import 'package:atomicos_mobile/modules/home/home.dart';
 import 'package:atomicos_mobile/modules/home/widgets/edit_reminder_sheet.dart';
 import 'package:atomicos_mobile/modules/molecule/molecule.dart';
@@ -31,9 +32,12 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
   void initState() {
     super.initState();
     final args = Get.arguments;
-    final argAtomId = args is Map
+    final rawArgId = args is Map
         ? args['atom_id']?.toString().trim()
         : (args is String ? args.trim() : null);
+    final argAtomId = (rawArgId != null && rawArgId.isNotEmpty)
+        ? rawArgId
+        : Get.parameters['atom_id']?.trim();
 
     if (widget.controller != null) {
       controller = widget.controller!;
@@ -691,14 +695,46 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
         SizedBox(height: Design.spacing.sm),
         Obx(() {
           final startedAt = controller.meetingStartedAt.value;
+          final canEditMeetingDate =
+              atom.status.toLowerCase() != 'completed' &&
+              atom.summaryBlocks.isEmpty;
           return Wrap(
             spacing: Design.spacing.sm,
             runSpacing: Design.spacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (startedAt != null)
+              if (startedAt != null && canEditMeetingDate)
                 AppNeumoPressable(
                   onTap: () => _pickMeetingDate(context, startedAt),
+                  soft: true,
+                  height: 44,
+                  radius: 999,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Design.spacing.md,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Design.icons.calendar,
+                        size: 13,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        _dateTimeLabel(context, startedAt),
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typo.caption.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (startedAt != null)
+                AppNeumoSurface(
                   soft: true,
                   height: 44,
                   radius: 999,
@@ -1632,8 +1668,8 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
   }
 
   Future<void> _pickMeetingDate(BuildContext context, DateTime current) async {
-    final pickedDate = await showDatePicker(
-      context: context,
+    final pickedDate = await showAppDatePicker(
+      context,
       initialDate: current,
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
@@ -2691,123 +2727,223 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
 
   Widget _buildAssets(BuildContext context, AtomModel atom) {
     final colors = context.colors;
-    final files = controller.attachments;
 
-    return AppScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Design.spacing.screenPadding,
-        Design.spacing.lg + Design.spacing.xs,
-        Design.spacing.screenPadding,
-        Design.spacing.lg,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (files.isEmpty)
-            AppGlassCard(
-              padding: EdgeInsets.all(Design.spacing.xl),
-              radius: Design.spacing.radiusXLarge,
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 48,
-                    width: 48,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Icon(
-                          Design.icons.folder,
-                          size: 44,
-                          color: colors.textMuted,
-                        ),
-                        Positioned(
-                          right: -2,
-                          bottom: -2,
-                          child: Container(
-                            height: 20,
-                            width: 20,
-                            decoration: BoxDecoration(
-                              color: colors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Design.icons.add,
-                              size: 14,
-                              color: colors.onPrimary,
+    return Obx(() {
+      final files = controller.attachments;
+      final pending = controller.pendingAttachmentUploads;
+
+      return AppScrollView(
+        padding: EdgeInsets.fromLTRB(
+          Design.spacing.screenPadding,
+          Design.spacing.lg + Design.spacing.xs,
+          Design.spacing.screenPadding,
+          Design.spacing.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final item in pending)
+              Padding(
+                padding: EdgeInsets.only(bottom: Design.spacing.sm),
+                child: _buildPendingUploadCard(context, item),
+              ),
+            if (files.isEmpty && pending.isEmpty)
+              AppGlassCard(
+                padding: EdgeInsets.all(Design.spacing.xl),
+                radius: Design.spacing.radiusXLarge,
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 48,
+                      width: 48,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(
+                            Design.icons.folder,
+                            size: 44,
+                            color: colors.textMuted,
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: Container(
+                              height: 20,
+                              width: 20,
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Design.icons.add,
+                                size: 14,
+                                color: colors.onPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(height: Design.spacing.md),
+                    SizedBox(height: Design.spacing.md),
+                    Text(
+                      AppLocales.ai.noAssets.tr,
+                      style: context.typo.labelLarge.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: Design.spacing.xs),
+                    Text(
+                      AppLocales.atom.addFilesHint.tr,
+                      textAlign: TextAlign.center,
+                      style: context.typo.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...files.map(
+                (asset) => Padding(
+                  padding: EdgeInsets.only(bottom: Design.spacing.sm),
+                  child: _buildAssetCard(context, asset),
+                ),
+              ),
+            SizedBox(height: Design.spacing.md),
+            AppNeumoPressable(
+              onTap: controller.isUploadingAsset.value
+                  ? null
+                  : () => _showAddAssetSourceSheet(context),
+              radius: 999,
+              padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (controller.isUploadingAsset.value)
+                    AppLoading(
+                      size: LoadingSize.small,
+                      color: colors.primary,
+                      strokeWidth: 2,
+                    )
+                  else
+                    Container(
+                      height: 22,
+                      width: 22,
+                      decoration: BoxDecoration(
+                        color: colors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Design.icons.add,
+                        size: 14,
+                        color: colors.onPrimary,
+                      ),
+                    ),
+                  SizedBox(width: Design.spacing.sm),
                   Text(
-                    AppLocales.ai.noAssets.tr,
+                    files.isEmpty
+                        ? AppLocales.atom.addFiles.tr
+                        : AppLocales.ai.addMoreFiles.tr,
                     style: context.typo.labelLarge.copyWith(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SizedBox(height: Design.spacing.xs),
-                  Text(
-                    AppLocales.atom.addFilesHint.tr,
-                    textAlign: TextAlign.center,
-                    style: context.typo.bodySmall.copyWith(
-                      color: colors.textSecondary,
                     ),
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildPendingUploadCard(
+    BuildContext context,
+    MediaUploadModel item,
+  ) {
+    final colors = context.colors;
+    final isFailed = item.isFailed || item.needsFollowUp;
+    final statusText = isFailed
+        ? (item.errorMessage?.trim().isNotEmpty == true
+              ? item.errorMessage!
+              : AppLocales.media.uploadFailedRetry.tr)
+        : item.state == MediaUploadConstants.stateProcessing
+        ? AppLocales.media.processing.tr
+        : AppLocales.media.uploading.tr;
+
+    return AppNeumoSurface(
+      radius: Design.spacing.radiusLarge,
+      padding: EdgeInsets.all(Design.spacing.md),
+      child: Row(
+        children: [
+          if (isFailed)
+            Container(
+              height: 36,
+              width: 36,
+              decoration: BoxDecoration(
+                color: colors.error.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Design.icons.warning,
+                size: Design.spacing.iconSmall,
+                color: colors.error,
+              ),
             )
           else
-            ...files.map(
-              (asset) => Padding(
-                padding: EdgeInsets.only(bottom: Design.spacing.sm),
-                child: _buildAssetCard(context, asset),
+            SizedBox(
+              height: 36,
+              width: 36,
+              child: Center(
+                child: AppLoading(
+                  size: LoadingSize.small,
+                  color: colors.primary,
+                  strokeWidth: 2.2,
+                ),
               ),
             ),
-          SizedBox(height: Design.spacing.md),
-          AppNeumoPressable(
-            onTap: controller.isUploadingAsset.value
-                ? null
-                : () => _showAddAssetSourceSheet(context),
-            radius: 999,
-            padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+          SizedBox(width: Design.spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (controller.isUploadingAsset.value)
-                  AppLoading(
-                    size: LoadingSize.small,
-                    color: colors.primary,
-                    strokeWidth: 2,
-                  )
-                else
-                  Container(
-                    height: 22,
-                    width: 22,
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Design.icons.add,
-                      size: 14,
-                      color: colors.onPrimary,
-                    ),
-                  ),
-                SizedBox(width: Design.spacing.sm),
                 Text(
-                  files.isEmpty
-                      ? AppLocales.atom.addFiles.tr
-                      : AppLocales.ai.addMoreFiles.tr,
-                  style: context.typo.labelLarge.copyWith(
+                  item.displayName.isNotEmpty ? item.displayName : item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typo.labelMedium.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  statusText,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typo.caption.copyWith(
+                    color: isFailed ? colors.error : colors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
+          if (isFailed) ...[
+            SizedBox(width: Design.spacing.xs),
+            AppButton(
+              type: EButtonType.text,
+              color: colors.primary,
+              text: AppLocales.atom.retry.tr,
+              onPressed: () => controller.retryAttachmentUpload(item.taskId),
+            ),
+            AppButton(
+              type: EButtonType.icon,
+              icon: Design.icons.close,
+              color: colors.textMuted,
+              onPressed: () => controller.removeAttachmentUpload(item.taskId),
+            ),
+          ],
         ],
       ),
     );

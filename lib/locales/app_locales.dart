@@ -470,9 +470,7 @@ class _AiLocales {
   final recordingSaved = 'ai.recording_saved';
   final voiceCommandListening = 'ai.voice_command_listening';
   final voiceCommandUnderstanding = 'ai.voice_command_understanding';
-  final voiceCommandPlaceholder = 'ai.voice_command_placeholder';
   final voiceCommandHint = 'ai.voice_command_hint';
-  final voiceCommandGo = 'ai.voice_command_go';
   final voiceMaxDurationReached = 'ai.voice_max_duration_reached';
   final voiceAppendHint = 'ai.voice_append_hint';
   final filterMeetings = 'ai.filter_meetings';

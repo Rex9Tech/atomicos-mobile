@@ -475,41 +475,17 @@ class _AppAskComposerState extends State<AppAskComposer> {
         ),
       );
     } else if (!widget.isReady) {
-      button = AppNeumoSurface(
-        key: const ValueKey('muted_send'),
-        circle: true,
-        soft: true,
-        width: 42,
-        height: 42,
-        padding: EdgeInsets.zero,
-        child: Icon(
-          Design.icons.send,
-          size: 18,
-          color: colors.textMuted,
-        ),
+      button = const AppSendButton(
+        key: ValueKey('muted_send'),
+        enabled: false,
+        size: 42,
       );
     } else {
-      button = GestureDetector(
+      button = AppSendButton(
         key: const ValueKey('primary_send'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.lightImpact();
-          widget.onSend();
-        },
-        child: Container(
-          height: 42,
-          width: 42,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: colors.neumoPrimaryGradient(),
-            boxShadow: colors.neumoPrimaryShadowSoft,
-          ),
-          child: Icon(
-            Design.icons.send,
-            size: 18,
-            color: colors.onPrimary,
-          ),
-        ),
+        enabled: true,
+        size: 42,
+        onPressed: widget.onSend,
       );
     }
 

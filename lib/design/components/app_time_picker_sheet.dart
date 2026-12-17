@@ -59,7 +59,7 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
         Design.spacing.lg,
         Design.spacing.xs,
         Design.spacing.lg,
-        Design.spacing.lg,
+        Design.spacing.md,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -92,26 +92,31 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
             ],
           ),
           SizedBox(height: Design.spacing.xs),
-          SizedBox(
-            height: 216,
-            child: CupertinoTheme(
-              data: CupertinoThemeData(
-                brightness: Theme.of(context).brightness,
-                textTheme: CupertinoTextThemeData(
-                  dateTimePickerTextStyle: typo.headline4.copyWith(
-                    color: colors.textPrimary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+          AppNeumoSurface(
+            depth: ENeumoDepth.inset,
+            radius: Design.spacing.radiusLarge,
+            padding: EdgeInsets.symmetric(vertical: Design.spacing.xs),
+            child: SizedBox(
+              height: 216,
+              child: CupertinoTheme(
+                data: CupertinoThemeData(
+                  brightness: Theme.of(context).brightness,
+                  textTheme: CupertinoTextThemeData(
+                    dateTimePickerTextStyle: typo.headline4.copyWith(
+                      color: colors.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
-              ),
-              child: CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                initialDateTime: _selectedDateTime,
-                use24hFormat: use24h,
-                onDateTimeChanged: (next) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedDateTime = next);
-                },
+                child: CupertinoDatePicker(
+                  mode: CupertinoDatePickerMode.time,
+                  initialDateTime: _selectedDateTime,
+                  use24hFormat: use24h,
+                  onDateTimeChanged: (next) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedDateTime = next);
+                  },
+                ),
               ),
             ),
           ),

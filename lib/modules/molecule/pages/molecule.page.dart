@@ -30,8 +30,14 @@ class _MoleculePageState extends State<MoleculePage> {
     super.initState();
     final args = Get.arguments;
     final map = args is Map ? args : const <String, dynamic>{};
-    final argMoleculeId = map['molecule_id']?.toString().trim() ?? '';
-    final argMoleculeName = map['molecule_name']?.toString().trim() ?? '';
+    final rawMoleculeId = map['molecule_id']?.toString().trim() ?? '';
+    final argMoleculeId = rawMoleculeId.isNotEmpty
+        ? rawMoleculeId
+        : (Get.parameters['molecule_id']?.trim() ?? '');
+    final rawMoleculeName = map['molecule_name']?.toString().trim() ?? '';
+    final argMoleculeName = rawMoleculeName.isNotEmpty
+        ? rawMoleculeName
+        : (Get.parameters['molecule_name']?.trim() ?? '');
 
     if (widget.controller != null) {
       controller = widget.controller!;

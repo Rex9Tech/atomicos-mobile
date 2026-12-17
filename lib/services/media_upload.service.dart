@@ -142,16 +142,33 @@ class MediaUploadService extends GetxService {
       <String, MediaUploadModel>{}.obs;
 
   final Map<String, double> _lastPersistedProgress = {};
+  final Map<String, int> _transientRetries = {};
+  final Map<String, Timer> _retryTimers = {};
   Directory? _uploadsDir;
   bool _started = false;
   Future<void> _compressionChain = Future.value();
   bool _isFlushingOfflineRecordings = false;
+
+  static const int maxTransientRecordingRetries = 2;
+
+  @visibleForTesting
+  static Duration transientRetryBaseDelay = const Duration(seconds: 3);
 
   @override
   void onInit() {
     super.onInit();
     _storage = Get.find<StorageService>();
     _transport = _transportOverride ?? const BackgroundUploaderTransport();
+  }
+
+  @override
+  void onClose() {
+    for (final timer in _retryTimers.values) {
+      timer.cancel();
+    }
+    _retryTimers.clear();
+    _transientRetries.clear();
+    super.onClose();
   }
 
   /// Must run once at app startup (after the first frame) before uploads
@@ -385,6 +402,8 @@ class MediaUploadService extends GetxService {
 
   /// Retries a failed/interrupted upload, or re-runs a pending follow-up.
   Future<void> retryUpload(String taskId) async {
+    _retryTimers.remove(taskId)?.cancel();
+    _transientRetries.remove(taskId);
     final entry = entries[taskId];
     if (entry == null || entry.isDone) return;
 
@@ -434,6 +453,8 @@ class MediaUploadService extends GetxService {
 
   /// Cancels an in-flight upload and removes its entry + files.
   Future<void> cancelUpload(String taskId) async {
+    _retryTimers.remove(taskId)?.cancel();
+    _transientRetries.remove(taskId);
     final entry = entries[taskId];
     if (entry == null) return;
     try {
@@ -506,7 +527,15 @@ class MediaUploadService extends GetxService {
     }
     try {
       final file = File(entry.localPath);
-      return file.existsSync() && file.lengthSync() > directUploadThresholdBytes;
+      if (!file.existsSync()) return false;
+      // Supporting files attached from the Files tab upload directly so
+      // inline processing stays responsive and never stalls in iOS background
+      // URLSession tasks.
+      if (entry.followUpType == MediaUploadConstants.followUpAttachToAtom &&
+          entry.folder != 'recordings') {
+        return true;
+      }
+      return file.lengthSync() > directUploadThresholdBytes;
     } catch (_) {
       return false;
     }
@@ -547,9 +576,13 @@ class MediaUploadService extends GetxService {
     }
 
     final statusCode = result.statusCode;
+    final detail = result.error?.trim() ?? '';
+    final failureReason = detail.isNotEmpty
+        ? 'Direct chunked upload failed (${statusCode ?? 'network'}): $detail'
+        : 'Direct chunked upload failed (${statusCode ?? 'network'})';
     await _failEntry(
       current,
-      'Direct chunked upload failed (${statusCode ?? 'network'})',
+      failureReason,
       statusCode: statusCode,
       allowDirectFallback: false,
     );
@@ -728,6 +761,8 @@ class MediaUploadService extends GetxService {
       return;
     }
 
+    _retryTimers.remove(entry.taskId)?.cancel();
+    _transientRetries.remove(entry.taskId);
     _setEntry(
       entry.copyWith(
         assetId: assetId,
@@ -771,6 +806,8 @@ class MediaUploadService extends GetxService {
         progress: 1,
         clearErrorMessage: true,
       );
+      _retryTimers.remove(entry.taskId)?.cancel();
+      _transientRetries.remove(entry.taskId);
       _setEntry(done);
       _lastPersistedProgress.remove(entry.taskId);
       await _cleanupFiles(done);
@@ -901,6 +938,7 @@ class MediaUploadService extends GetxService {
 
     var effectiveStatus = statusCode;
     var isTerminal = _isTerminalStatus(effectiveStatus);
+    var diagnosticMessage = message;
 
     final canDirectFallback =
         allowDirectFallback &&
@@ -915,6 +953,8 @@ class MediaUploadService extends GetxService {
         debugPrint(
           '♻️ [MediaUploadService] direct fallback succeeded for ${entry.taskId} ($assetId)',
         );
+        _retryTimers.remove(entry.taskId)?.cancel();
+        _transientRetries.remove(entry.taskId);
         _setEntry(
           entry.copyWith(
             assetId: assetId,
@@ -930,10 +970,46 @@ class MediaUploadService extends GetxService {
         effectiveStatus = direct.statusCode;
         isTerminal = _isTerminalStatus(effectiveStatus) || effectiveStatus == 400;
       }
+      final detail = direct.error?.trim() ?? '';
+      if (detail.isNotEmpty) {
+        diagnosticMessage = '$message ($detail)';
+      }
+    }
+
+    final retryAttempt = _transientRetries[entry.taskId] ?? 0;
+    final canAutoRetry = !isTerminal &&
+        (entry.recordingId?.trim().isNotEmpty ?? false) &&
+        entry.followUpType == MediaUploadConstants.followUpAttachToAtom &&
+        entry.localPath.isNotEmpty &&
+        await File(entry.localPath).exists() &&
+        retryAttempt < maxTransientRecordingRetries;
+    if (canAutoRetry) {
+      final nextAttempt = retryAttempt + 1;
+      _transientRetries[entry.taskId] = nextAttempt;
+      _retryTimers.remove(entry.taskId)?.cancel();
+      final delay = transientRetryBaseDelay * nextAttempt;
+      debugPrint(
+        '♻️ [MediaUploadService] transient recording upload error on ${entry.taskId} '
+        '(status: ${effectiveStatus ?? '-'}), scheduling auto-retry #$nextAttempt',
+      );
+      _setEntry(
+        entry.copyWith(
+          state: MediaUploadConstants.stateQueued,
+          statusCode: effectiveStatus,
+          clearErrorMessage: true,
+        ),
+      );
+      _retryTimers[entry.taskId] = Timer(delay, () {
+        _retryTimers.remove(entry.taskId);
+        final current = entries[entry.taskId];
+        if (current == null || current.isDone) return;
+        unawaited(_enqueueTask(current, _safeFileName(current.name)));
+      });
+      return;
     }
 
     debugPrint(
-      '⚠️ [MediaUploadService] upload ${entry.taskId} failed: $message '
+      '⚠️ [MediaUploadService] upload ${entry.taskId} failed: $diagnosticMessage '
       '(status: ${effectiveStatus ?? '-'}, terminal: $isTerminal)',
     );
     final failureMessage = staleSession
@@ -947,8 +1023,15 @@ class MediaUploadService extends GetxService {
         terminalFailure: isTerminal,
       ),
     );
-    _reportRecordingUploadFailure(entry, message, statusCode: effectiveStatus);
-    _triggerRecordingReprocessFallback(entry);
+    _reportRecordingUploadFailure(
+      entry,
+      diagnosticMessage,
+      statusCode: effectiveStatus,
+      terminal: isTerminal,
+    );
+    if (isTerminal) {
+      _triggerRecordingReprocessFallback(entry);
+    }
   }
 
   bool _isTerminalStatus(int? statusCode) =>
@@ -957,20 +1040,21 @@ class MediaUploadService extends GetxService {
       statusCode == 413 ||
       statusCode == 422;
 
-  Future<({String? assetId, int? statusCode})> _tryDirectMultipartUpload(
+  Future<({String? assetId, int? statusCode, String? error})>
+      _tryDirectMultipartUpload(
     MediaUploadModel entry,
   ) async {
     try {
       if (debugDirectUploadOverride != null) {
         final assetId = await debugDirectUploadOverride!(entry);
         if (assetId != null && assetId.isNotEmpty) {
-          return (assetId: assetId, statusCode: 200);
+          return (assetId: assetId, statusCode: 200, error: null);
         }
-        return (assetId: null, statusCode: null);
+        return (assetId: null, statusCode: null, error: null);
       }
 
       if (_directUploadOverride == null && !Get.isRegistered<ApiService>()) {
-        return (assetId: null, statusCode: null);
+        return (assetId: null, statusCode: null, error: null);
       }
 
       final safeName = _safeFileName(entry.name);
@@ -1006,14 +1090,37 @@ class MediaUploadService extends GetxService {
         return (
           assetId: s3Direct.asset!.id,
           statusCode: s3Direct.statusCode ?? 200,
+          error: null,
         );
       }
-      if (!s3Direct.unsupported) {
-        return (assetId: null, statusCode: s3Direct.statusCode);
+      if (s3Direct.canceled) {
+        return (
+          assetId: null,
+          statusCode: s3Direct.statusCode,
+          error: s3Direct.error,
+        );
+      }
+      final file = File(entry.localPath);
+      final fileBytes = await file.exists() ? await file.length() : 0;
+      final canProxyFallback = s3Direct.unsupported ||
+          (!_isTerminalStatus(s3Direct.statusCode) &&
+              s3Direct.statusCode != 401 &&
+              fileBytes > 0 &&
+              fileBytes <= 80 * 1024 * 1024);
+      if (!canProxyFallback) {
+        return (
+          assetId: null,
+          statusCode: s3Direct.statusCode,
+          error: s3Direct.error,
+        );
       }
 
       if (!Get.isRegistered<ApiService>()) {
-        return (assetId: null, statusCode: s3Direct.statusCode);
+        return (
+          assetId: null,
+          statusCode: s3Direct.statusCode,
+          error: s3Direct.error,
+        );
       }
 
       final form = FormData({
@@ -1035,7 +1142,19 @@ class MediaUploadService extends GetxService {
       );
 
       if (!response.isOk) {
-        return (assetId: null, statusCode: response.statusCode);
+        final proxyError = (response.statusText?.trim().isNotEmpty ?? false)
+            ? response.statusText!.trim()
+            : 'HTTP ${response.statusCode ?? 'unknown'}';
+        final combinedError = [s3Direct.error, proxyError]
+            .whereType<String>()
+            .map((item) => item.trim())
+            .where((item) => item.isNotEmpty)
+            .join(' | ');
+        return (
+          assetId: null,
+          statusCode: response.statusCode,
+          error: combinedError.isEmpty ? proxyError : combinedError,
+        );
       }
 
       var assetId = _extractAssetIdFromDecoded(response.body);
@@ -1045,12 +1164,13 @@ class MediaUploadService extends GetxService {
       return (
         assetId: assetId.isEmpty ? null : assetId,
         statusCode: response.statusCode,
+        error: null,
       );
     } catch (error) {
       debugPrint(
         '⚠️ [MediaUploadService] direct fallback failed for ${entry.taskId}: $error',
       );
-      return (assetId: null, statusCode: null);
+      return (assetId: null, statusCode: null, error: error.toString());
     }
   }
 
@@ -1067,6 +1187,7 @@ class MediaUploadService extends GetxService {
     MediaUploadModel entry,
     String rawReason, {
     int? statusCode,
+    bool? terminal,
   }) {
     final recordingId = entry.recordingId?.trim() ?? '';
     if (recordingId.isEmpty ||
@@ -1090,6 +1211,7 @@ class MediaUploadService extends GetxService {
           statusCode: statusCode,
           fileSizeBytes: fileSizeBytes,
           durationSecs: entry.durationSecs,
+          terminal: terminal,
         );
       } catch (error) {
         debugPrint(

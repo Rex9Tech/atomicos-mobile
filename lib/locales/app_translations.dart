@@ -204,11 +204,8 @@ class AppTranslations extends Translations {
       AppLocales.ai.cancelListening: 'Cancel listening',
       AppLocales.ai.voiceCommandListening: 'Listening...',
       AppLocales.ai.voiceCommandUnderstanding: 'Understanding...',
-      AppLocales.ai.voiceCommandPlaceholder:
-          'Try "Summary of today\'s meetings" or "Open Harris space"',
       AppLocales.ai.voiceCommandHint:
-          'Pause 3s or say "Atom go" to run automatically, or tap Go.',
-      AppLocales.ai.voiceCommandGo: 'Go',
+          'Pause 3s, say "Atom go", or tap send.',
       AppLocales.ai.voiceMaxDurationReached:
           '2-minute dictation limit reached. Tap the mic to add more.',
       AppLocales.ai.voiceAppendHint: 'Add by voice',
@@ -1519,11 +1516,8 @@ class AppTranslations extends Translations {
       AppLocales.ai.cancelListening: 'ရပ်မည်',
       AppLocales.ai.voiceCommandListening: 'နားထောင်နေသည်...',
       AppLocales.ai.voiceCommandUnderstanding: 'နားလည်အောင် စိစစ်နေသည်...',
-      AppLocales.ai.voiceCommandPlaceholder:
-          'ဥပမာ "ဒီနေ့ အစည်းအဝေး အနှစ်ချုပ်" သို့မဟုတ် "Harris space ဖွင့်ပါ"',
       AppLocales.ai.voiceCommandHint:
-          '၃ စက္ကန့် ရပ်ထားပါ သို့မဟုတ် "Atom go" ဟုပြောပါ၊ သို့မဟုတ် Go နှိပ်ပါ။',
-      AppLocales.ai.voiceCommandGo: 'Go',
+          '၃ စက္ကန့်ရပ်၊ "Atom go" ပြော သို့မဟုတ် ပို့ခလုတ်နှိပ်ပါ။',
       AppLocales.ai.voiceMaxDurationReached:
           '၂ မိနစ် ပြည့်သွားပါပြီ။ ဆက်ပြောရန် မိုက်ခရိုဖုန်းကို ထပ်နှိပ်ပါ။',
       AppLocales.ai.voiceAppendHint: 'အသံဖြင့် ထပ်ထည့်မည်',
