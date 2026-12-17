@@ -1242,7 +1242,7 @@ class AtomDetailsController extends GetxController {
   // ===== Supporting files =====
 
   /// Picks a document/file via the system file browser, uploads it, and
-  /// attaches it to this atom (`POST /v1/media/upload` → `POST /v1/atoms/:id/assets`).
+  /// attaches it to this atom (`POST /v1/assets/uploads` -> `POST /v1/atoms/:id/assets`).
   Future<void> addAttachment() => addAttachmentFromFiles();
 
   Future<void> addAttachmentFromFiles() async {

@@ -44,11 +44,8 @@ class ServerRoutes {
   static String get currentUser => api('/users/current');
   static String get currentUserIam => api('/users/current/iam');
 
-  // Media - the core serves uploads at /v1/media/upload (assets#create_upload).
-  // '/assets/upload' does NOT exist: a Sept-2026 rename (bed242f) slipped in
-  // unpaired and broke every mobile upload with a 404 "Not Found". Do not
-  // reintroduce it.
-  static String get uploadAsset => api('/media/upload');
+  // Media
+  static String get uploadAsset => api('/assets/uploads');
   static String get assetUploadsInit => api('/assets/uploads/init');
   static String assetUploadParts(String id) => api('/assets/uploads/$id/parts');
   static String assetUploadComplete(String id) =>

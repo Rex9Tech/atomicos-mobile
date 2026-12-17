@@ -34,7 +34,7 @@ class MediaService extends GetxService {
   }
 
   /// Uploads a local file via direct-to-Garage S3 presigned URLs, falling back
-  /// cleanly to `POST /v1/media/upload` when the backend returns HTTP 501.
+  /// cleanly to `POST /v1/assets/uploads` when the backend returns HTTP 501.
   Future<ApiResponse<AssetModel>> uploadImage({
     required String filePath,
     String? filename,
@@ -63,7 +63,7 @@ class MediaService extends GetxService {
       );
 
   /// Uploads any media or document file directly to object storage in chunks
-  /// with automatic fallback to `POST /v1/media/upload` when unsupported.
+  /// with automatic fallback to `POST /v1/assets/uploads` when unsupported.
   Future<ApiResponse<AssetModel>> uploadFile({
     required String filePath,
     String? filename,

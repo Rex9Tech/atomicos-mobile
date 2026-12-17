@@ -43,7 +43,7 @@ typedef DirectPutPartCallback = Future<String?> Function({
 /// Streams 8 MB chunks straight from disk (`File.openRead`) to presigned S3
 /// URLs, bypassing Cloudflare's 100 MB request cap and Puma worker threads.
 /// Returns `unsupported: true` when the server returns HTTP 501 (e.g. local or
-/// Cloudinary adapter) so callers can fall back cleanly to `/v1/assets/upload`.
+/// Cloudinary adapter) so callers can fall back cleanly to `/v1/assets/uploads`.
 class DirectUploadService {
   DirectUploadService({
     required ApiService api,

@@ -1,9 +1,8 @@
 // integration_test/media/audio_upload_test.dart
 //
 // Audio upload end to end: builds a tiny WAV inside the app, uploads it
-// through the real MediaService (POST /v1/media/upload), creates an atom
-// from the asset, then cleans both up. Guards the Sept-2026 route regression
-// ('/assets/upload' → 404 "Not Found" on every upload).
+// through the real MediaService (POST /v1/assets/uploads), creates an atom
+// from the asset, then cleans both up.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
