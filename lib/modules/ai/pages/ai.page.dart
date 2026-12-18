@@ -2569,10 +2569,7 @@ class _ChatBubble extends StatelessWidget {
   static String _time(BuildContext context, String createdAt) {
     final parsed = DateTime.tryParse(createdAt);
     if (parsed == null) return '';
-    return MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay.fromDateTime(parsed.toLocal()),
-      alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat,
-    );
+    return AppDateTime.formatLocalTime(parsed.toLocal(), context: context);
   }
 
   @override

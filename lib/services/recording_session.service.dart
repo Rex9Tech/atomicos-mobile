@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:get/get.dart';
+import 'package:atomicos_mobile/helpers/date_time.helper.dart';
 import 'package:atomicos_mobile/services/push_notification.service.dart';
 
 /// Keeps a recording alive while the app is in the background.
@@ -242,10 +243,7 @@ class RecordingSessionService extends GetxService {
 
   String get _startedAtLabel {
     final dt = (_startedAt ?? DateTime.now()).toLocal();
-    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final minute = dt.minute.toString().padLeft(2, '0');
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    return '$hour12:$minute $period';
+    return AppDateTime.formatLocalTime(dt);
   }
 
   /// Stops the service - the recording UI is gone or the session ended.

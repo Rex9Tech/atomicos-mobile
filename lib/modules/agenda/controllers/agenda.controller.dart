@@ -53,6 +53,8 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
   final RxString activeTab = 'timeline'.obs; // 'timeline' | 'people' | 'reminders'
   final RxString mode = 'upcoming'.obs;
   final RxList<Map<String, dynamic>> upcoming = <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> pastCalendar =
+      <Map<String, dynamic>>[].obs;
   final RxList<AtomModel> previous = <AtomModel>[].obs;
   final RxBool calendarConnected = false.obs;
   final RxBool isLoading = false.obs;
@@ -78,6 +80,18 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
 
   static String dateKey(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  static bool isEventStillUpcoming(Map<String, dynamic> event, DateTime now) {
+    if (event['all_day'] == true) {
+      final today = DateTime(now.year, now.month, now.day);
+      final end = parseMeetingTime(event['end']) ?? parseMeetingTime(event['start']);
+      if (end == null) return false;
+      final endDay = DateTime(end.year, end.month, end.day);
+      return !endDay.isBefore(today);
+    }
+    final end = parseMeetingTime(event['end']) ?? parseMeetingTime(event['start']);
+    return end != null && end.isAfter(now);
+  }
 
   @override
   void onInit() {
@@ -170,6 +184,10 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
       final dt = parseMeetingTime(event['start']);
       if (dt != null) keys.add(dateKey(dt));
     }
+    for (final event in pastCalendar) {
+      final dt = parseMeetingTime(event['start']);
+      if (dt != null) keys.add(dateKey(dt));
+    }
     for (final atom in previous) {
       final dt =
           parseMeetingTime(atom.meetingStartedAt) ??
@@ -180,13 +198,53 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
   }
 
   List<Map<String, dynamic>> get filteredUpcoming {
+    final now = DateTime.now();
     final target = selectedDate.value;
-    if (target == null) return upcoming;
-    final key = dateKey(target);
+    final key = target == null ? null : dateKey(target);
     return upcoming
         .where((event) {
+          if (!isEventStillUpcoming(event, now)) return false;
+          if (key == null) return true;
           final dt = parseMeetingTime(event['start']);
           return dt != null && dateKey(dt) == key;
+        })
+        .toList(growable: false);
+  }
+
+  List<Map<String, dynamic>> get filteredPastCalendar {
+    final now = DateTime.now();
+    final target = selectedDate.value;
+    final key = target == null ? null : dateKey(target);
+    final combined = <Map<String, dynamic>>[
+      ...pastCalendar,
+      ...upcoming.where((event) => !isEventStillUpcoming(event, now)),
+    ];
+    final recorded = filteredPrevious;
+    final seenIds = <String>{};
+
+    return combined
+        .where((event) {
+          final id = event['id']?.toString() ?? '';
+          final start = parseMeetingTime(event['start']);
+          final dedupKey = id.isNotEmpty
+              ? '$id|${start?.millisecondsSinceEpoch ?? 0}'
+              : '${event['title']}|${start?.millisecondsSinceEpoch ?? 0}';
+          if (!seenIds.add(dedupKey)) return false;
+          if (key != null && (start == null || dateKey(start) != key)) {
+            return false;
+          }
+          final cleanTitle =
+              (event['title']?.toString() ?? '').trim().toLowerCase();
+          if (cleanTitle.isEmpty) return false;
+          final alreadyRecorded = recorded.any((atom) {
+            if (atom.title.trim().toLowerCase() != cleanTitle) return false;
+            final atomTime =
+                parseMeetingTime(atom.meetingStartedAt) ??
+                DateTime.tryParse(atom.createdAt)?.toLocal();
+            if (atomTime == null || start == null) return true;
+            return atomTime.difference(start).inMinutes.abs() <= 45;
+          });
+          return !alreadyRecorded;
         })
         .toList(growable: false);
   }
@@ -531,6 +589,7 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
     if (device == null || !device.isSupported) {
       calendarConnected.value = false;
       upcoming.clear();
+      pastCalendar.clear();
       return;
     }
     try {
@@ -538,6 +597,7 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
       calendarConnected.value = connected;
       if (!connected) {
         upcoming.clear();
+        pastCalendar.clear();
         return;
       }
       unawaited(device.startWatching());
@@ -547,22 +607,27 @@ class AgendaController extends GetxController with WidgetsBindingObserver {
         windowStart: DateTime(now.year, now.month, now.day),
         includeAllDay: true,
       );
-      upcoming.assignAll(
-        events
-            .map(
-              (m) => {
-                'id': m.eventId,
-                'title': m.title,
-                'start': m.start.toIso8601String(),
-                'end': m.end.toIso8601String(),
-                'all_day': m.allDay,
-                'contacts': m.contacts
-                    .map((c) => c.toApiJson())
-                    .toList(growable: false),
-              },
-            )
-            .toList(),
-      );
+      final stillUpcoming = <Map<String, dynamic>>[];
+      final endedEvents = <Map<String, dynamic>>[];
+      for (final m in events) {
+        final payload = <String, dynamic>{
+          'id': m.eventId,
+          'title': m.title,
+          'start': m.start.toIso8601String(),
+          'end': m.end.toIso8601String(),
+          'all_day': m.allDay,
+          'contacts': m.contacts
+              .map((c) => c.toApiJson())
+              .toList(growable: false),
+        };
+        if (isEventStillUpcoming(payload, now)) {
+          stillUpcoming.add(payload);
+        } else {
+          endedEvents.add(payload);
+        }
+      }
+      upcoming.assignAll(stillUpcoming);
+      pastCalendar.assignAll(endedEvents.reversed.toList(growable: false));
     } catch (error) {
       debugPrint('📅 [AgendaController] upcoming error: $error');
     }

@@ -14,10 +14,10 @@ class LogKeys {
   static const method = 'method';
   static const stackTrace = 'stack_trace';
   static const localStorageKeys = 'local_storage_keys';
-  static const metadata = 'metadata';
+  static const context = 'context';
   static const log = 'log';
 
-  // Canonical Client::Log::Metadata keys
+  // Canonical Client::Log context keys
   static const component = 'component';
   static const action = 'action';
   static const endpoint = 'endpoint';

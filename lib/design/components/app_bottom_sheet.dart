@@ -189,7 +189,12 @@ class AppBottomSheet extends StatelessWidget {
 
         content = ConstrainedBox(
           constraints: BoxConstraints(maxHeight: maxHeight),
-          child: content,
+          child: AnimatedSize(
+            duration: Design.timers.short,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: content,
+          ),
         );
 
         content = MediaQuery.removePadding(

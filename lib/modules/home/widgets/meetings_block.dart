@@ -69,19 +69,29 @@ String meetingCountdown(DateTime start, DateTime now) {
   return meetingDateLabel(start, now);
 }
 
-/// "14:00" style label for a local DateTime.
-String meetingTimeLabel(DateTime time) {
-  final hour = time.hour.toString().padLeft(2, '0');
-  final minute = time.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
-}
+/// Formatted local clock time label respecting device 12h/24h format.
+String meetingTimeLabel(
+  DateTime time, {
+  BuildContext? context,
+  bool? alwaysUse24HourFormat,
+}) => AppDateTime.formatLocalTime(
+  time,
+  context: context,
+  alwaysUse24HourFormat: alwaysUse24HourFormat,
+);
 
-/// Compact time label or range for an upcoming event.
-String meetingTimeRangeLabel(DateTime start, DateTime? end) {
-  final startText = meetingTimeLabel(start);
-  if (end == null || !end.isAfter(start)) return startText;
-  return '$startText - ${meetingTimeLabel(end)}';
-}
+/// Compact time label or range for an upcoming event respecting device 12h/24h format.
+String meetingTimeRangeLabel(
+  DateTime start,
+  DateTime? end, {
+  BuildContext? context,
+  bool? alwaysUse24HourFormat,
+}) => AppDateTime.formatLocalTimeRange(
+  start,
+  end,
+  context: context,
+  alwaysUse24HourFormat: alwaysUse24HourFormat,
+);
 
 /// Compact duration label (`< 1m`, `14m`, `1h 05m`) from seconds.
 String formatMeetingDuration(int seconds) {
@@ -479,11 +489,11 @@ class MeetingsBlock extends StatelessWidget {
         children: [
           for (var i = 0; i < previous.length && i < 2; i++) ...[
             if (i > 0) SizedBox(height: Design.spacing.sm),
-            PreviousMeetingCard(
-              atom: previous[i],
-              timeLabel: _previousTimeLabel(previous[i]),
-              onTap: () => AppRoutes.toAtomDetail(atomId: previous[i].id),
-            ),
+          PreviousMeetingCard(
+            atom: previous[i],
+            timeLabel: _previousTimeLabel(context, previous[i]),
+            onTap: () => AppRoutes.toAtomDetail(atomId: previous[i].id),
+          ),
           ],
           if (!calendarConnected) ...[
             SizedBox(height: Design.spacing.sm),
@@ -527,7 +537,7 @@ class MeetingsBlock extends StatelessWidget {
           SizedBox(height: Design.spacing.sm),
           UpcomingMeetingCard(
             title: event['title']?.toString() ?? '',
-            timeLabel: _eventTimeRange(event),
+            timeLabel: _eventTimeRange(context, event),
             trailing: _canShowPrep
                 ? _PrepChipButton(
                     onTap: () => showPrepBriefSheet(context, event),
@@ -540,15 +550,15 @@ class MeetingsBlock extends StatelessWidget {
     );
   }
 
-  String _eventTimeRange(Map<String, dynamic> event) {
+  String _eventTimeRange(BuildContext context, Map<String, dynamic> event) {
     if (event['all_day'] == true) return AppLocales.home.allDay.tr;
     final start = parseMeetingTime(event['start']);
     if (start == null) return '--:--';
     final end = parseMeetingTime(event['end']);
-    return meetingTimeRangeLabel(start, end);
+    return meetingTimeRangeLabel(start, end, context: context);
   }
 
-  String _previousTimeLabel(AtomModel atom) {
+  String _previousTimeLabel(BuildContext context, AtomModel atom) {
     final time =
         parseMeetingTime(atom.meetingStartedAt) ??
         DateTime.tryParse(atom.createdAt)?.toLocal();
@@ -556,8 +566,9 @@ class MeetingsBlock extends StatelessWidget {
     final now = DateTime.now();
     final sameDay =
         time.year == now.year && time.month == now.month && time.day == now.day;
-    if (sameDay) return meetingTimeLabel(time);
-    return '${meetingDateLabel(time, now)} · ${meetingTimeLabel(time)}';
+    final clock = meetingTimeLabel(time, context: context);
+    if (sameDay) return clock;
+    return '${meetingDateLabel(time, now)} · $clock';
   }
 
   Future<void> _openEventLink(Map<String, dynamic> event) async {
@@ -688,9 +699,7 @@ class _NextUpHeroState extends State<_NextUpHero> {
                       ? AppLocales.home.allDay.tr
                       : start == null
                       ? ''
-                      : end == null
-                      ? meetingTimeLabel(start)
-                      : '${meetingTimeLabel(start)} - ${meetingTimeLabel(end)}',
+                      : meetingTimeRangeLabel(start, end, context: context),
                   style: context.typo.labelMedium.copyWith(
                     color: colors.textSecondary,
                   ),

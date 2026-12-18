@@ -1,4 +1,5 @@
 // lib/services/device_calendar.service.dart
+import 'dart:async';
 import 'dart:io';
 
 import 'package:add_2_calendar/add_2_calendar.dart';
@@ -9,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/constants.dart';
+import '../helpers/date_time.helper.dart';
 import 'storage.service.dart';
 
 /// Native bridge to the DEVICE calendar provider (Android CalendarContract).
@@ -127,6 +129,17 @@ class CalendarMeeting {
   /// A timed meeting with a name - the kind worth reminding about.
   bool get isTimed => !allDay && title.trim().isNotEmpty;
 
+  /// Returns true when a timed meeting has not ended yet or an all-day event
+  /// still spans today or later.
+  bool isStillUpcoming(DateTime now) {
+    if (allDay) {
+      final today = DateTime(now.year, now.month, now.day);
+      final endDay = DateTime(end.year, end.month, end.day);
+      return !endDay.isBefore(today);
+    }
+    return end.isAfter(now);
+  }
+
   factory CalendarMeeting.fromMap(Map<dynamic, dynamic> map) {
     final rawContacts = map['contacts'];
     final contacts = rawContacts is List
@@ -240,6 +253,9 @@ class CalendarEventLink {
 /// app automatically), remembers the atom→event links locally, and falls back
 /// to a calendar-app hand-off when access was refused.
 class DeviceCalendarService extends GetxService {
+  static const int aiLookaheadDays = 180;
+  static const int aiMaxSnapshotEvents = 400;
+
   late final StorageService _storage;
 
   /// The native bridges exist on Android (CalendarContract) and iOS
@@ -578,6 +594,57 @@ class DeviceCalendarService extends GetxService {
     _storage.setCalendarExplicitlyDisconnected(true);
   }
 
+  /// Reads the live 180-day device calendar schedule directly from the OS
+  /// for request-scoped Ask AtomicOS context without persisting on the server.
+  Future<Map<String, dynamic>?> buildAiCalendarSnapshot() async {
+    if (!_supported) return null;
+    if (!await isConnected()) {
+      return const {'connected': false};
+    }
+
+    try {
+      final now = DateTime.now();
+      final windowStart = DateTime(now.year, now.month, now.day);
+      final endDay = windowStart.add(const Duration(days: aiLookaheadDays));
+      final windowEnd = DateTime(endDay.year, endDay.month, endDay.day, 23, 59, 59);
+      final events = await upcomingEvents(
+        horizon: const Duration(days: aiLookaheadDays),
+        windowStart: windowStart,
+        includeAllDay: true,
+      );
+
+      final payloadEvents = <Map<String, dynamic>>[];
+      for (final meeting in events.take(aiMaxSnapshotEvents)) {
+        final startIso = AppDateTime.toUtcIso(meeting.start);
+        final endIso = AppDateTime.toUtcIso(meeting.end);
+        if (startIso == null || endIso == null) continue;
+        final contactLabels = meeting.contacts
+            .map((c) => c.name.trim().isNotEmpty ? c.name.trim() : c.email.trim())
+            .where((label) => label.isNotEmpty)
+            .toSet()
+            .toList(growable: false);
+        payloadEvents.add({
+          'title': meeting.title,
+          'starts_at': startIso,
+          'ends_at': endIso,
+          'all_day': meeting.allDay,
+          if (contactLabels.isNotEmpty) 'contacts': contactLabels,
+        });
+      }
+
+      return {
+        'connected': true,
+        'horizon_days': aiLookaheadDays,
+        'window_start': AppDateTime.toUtcIso(windowStart),
+        'window_end': AppDateTime.toUtcIso(windowEnd),
+        'events': payloadEvents,
+      };
+    } catch (error) {
+      debugPrint('🗓️ [DeviceCalendar] buildAiCalendarSnapshot skipped: $error');
+      return null;
+    }
+  }
+
   /// Upcoming events from the device calendar between [windowStart] (defaults
   /// to 15 minutes ago so ongoing meetings stay visible) and `now + horizon`.
   Future<List<CalendarMeeting>> upcomingEvents({
@@ -600,7 +667,7 @@ class DeviceCalendarService extends GetxService {
         'endMillis': now.add(horizon).millisecondsSinceEpoch,
       }) ??
           const [];
-      return raw
+      final filtered = raw
           .whereType<Map>()
           .map(CalendarMeeting.fromMap)
           .where(
@@ -610,7 +677,23 @@ class DeviceCalendarService extends GetxService {
                 (includeAllDay || meeting.isTimed) &&
                 (allMode || allowedIds.contains(meeting.calendarId)),
           )
-          .toList();
+          .toList()
+        ..sort((a, b) => a.start.compareTo(b.start));
+
+      final deduped = <String, CalendarMeeting>{};
+      for (final meeting in filtered) {
+        final key =
+            '${meeting.title.trim().toLowerCase()}|'
+            '${meeting.start.millisecondsSinceEpoch}|'
+            '${meeting.end.millisecondsSinceEpoch}|'
+            '${meeting.allDay}';
+        final existing = deduped[key];
+        if (existing == null ||
+            meeting.contacts.length > existing.contacts.length) {
+          deduped[key] = meeting;
+        }
+      }
+      return deduped.values.toList(growable: false);
     } catch (error) {
       debugPrint('🗓️ [DeviceCalendar] upcomingEvents failed: $error');
       return const [];

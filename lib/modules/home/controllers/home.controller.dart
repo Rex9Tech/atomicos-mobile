@@ -351,7 +351,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       );
       upcomingMeetings.assignAll(
         events
-            .where((m) => m.end.isAfter(now))
+            .where((m) => m.isStillUpcoming(now))
             .map(
               (m) => {
                 'id': m.eventId,

@@ -179,6 +179,7 @@ class _NotificationsSheet extends StatelessWidget {
         return Padding(
           padding: EdgeInsets.symmetric(vertical: Design.spacing.xl),
           child: const Center(
+            heightFactor: 1,
             child: AppLoading(size: LoadingSize.small),
           ),
         );

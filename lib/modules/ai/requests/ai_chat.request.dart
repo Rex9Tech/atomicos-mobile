@@ -15,6 +15,7 @@ class AiChatRequest {
   final String? atomId;
   final String? atomTitle;
   final String? profileKey;
+  final Map<String, dynamic>? calendarSnapshot;
 
   const AiChatRequest({
     required this.message,
@@ -24,6 +25,7 @@ class AiChatRequest {
     this.atomId,
     this.atomTitle,
     this.profileKey,
+    this.calendarSnapshot,
   });
 
   Map<String, dynamic> toJson() => {
@@ -37,5 +39,6 @@ class AiChatRequest {
       AtomKeys.atomTitle: atomTitle,
     if (profileKey != null && profileKey!.isNotEmpty)
       AiKeys.profileKey: profileKey,
+    if (calendarSnapshot != null) AiKeys.calendarSnapshot: calendarSnapshot,
   };
 }

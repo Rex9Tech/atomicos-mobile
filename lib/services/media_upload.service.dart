@@ -15,6 +15,7 @@ import 'package:atomicos_mobile/routes/routes.dart';
 import 'package:atomicos_mobile/services/api.service.dart';
 import 'package:atomicos_mobile/services/audio_compression.service.dart';
 import 'package:atomicos_mobile/services/direct_upload.service.dart';
+import 'package:atomicos_mobile/services/log.service.dart';
 import 'package:atomicos_mobile/services/speech.service.dart';
 import 'package:atomicos_mobile/services/storage.service.dart';
 
@@ -606,6 +607,7 @@ class MediaUploadService extends GetxService {
       failureReason,
       statusCode: statusCode,
       allowDirectFallback: false,
+      stackTrace: result.stackTrace,
     );
   }
 
@@ -667,6 +669,17 @@ class MediaUploadService extends GetxService {
     );
   }
 
+  bool _looksOffline(String raw) {
+    final lower = raw.toLowerCase();
+    return lower.contains('socketexception') ||
+        lower.contains('handshakeexception') ||
+        lower.contains('connection') ||
+        lower.contains('network') ||
+        lower.contains('timeout') ||
+        lower.contains('getaddrinfo') ||
+        lower.contains('failed host lookup');
+  }
+
   /// Maps transport/HTTP noise onto copy a user can act on. The raw message is
   /// still logged for support.
   String _friendlyUploadFailure(String raw, {int? statusCode}) {
@@ -676,15 +689,7 @@ class MediaUploadService extends GetxService {
     if (statusCode == 422) {
       return AppLocales.media.uploadFailedRejected.tr;
     }
-    final lower = raw.toLowerCase();
-    final looksOffline = lower.contains('socketexception') ||
-        lower.contains('handshakeexception') ||
-        lower.contains('connection') ||
-        lower.contains('network') ||
-        lower.contains('timeout') ||
-        lower.contains('getaddrinfo') ||
-        lower.contains('failed host lookup');
-    if (looksOffline) {
+    if (_looksOffline(raw)) {
       return AppLocales.media.uploadFailedConnection.tr;
     }
     return AppLocales.media.uploadFailedRetry.tr;
@@ -931,6 +936,7 @@ class MediaUploadService extends GetxService {
     String message, {
     int? statusCode,
     bool allowDirectFallback = true,
+    StackTrace? stackTrace,
   }) async {
     // Stale-session 401s are recoverable: the task captured its Authorization
     // header at enqueue time (see _buildTask), but the server only honors the
@@ -960,6 +966,7 @@ class MediaUploadService extends GetxService {
     var effectiveStatus = statusCode;
     var isTerminal = _isTerminalStatus(effectiveStatus);
     var diagnosticMessage = message;
+    var effectiveStackTrace = stackTrace;
 
     final canDirectFallback =
         allowDirectFallback &&
@@ -995,6 +1002,7 @@ class MediaUploadService extends GetxService {
       if (detail.isNotEmpty) {
         diagnosticMessage = '$message ($detail)';
       }
+      effectiveStackTrace ??= direct.stackTrace;
     }
 
     final retryAttempt = _transientRetries[entry.taskId] ?? 0;
@@ -1050,9 +1058,41 @@ class MediaUploadService extends GetxService {
       statusCode: effectiveStatus,
       terminal: isTerminal,
     );
+    _reportUploadFailureLog(
+      entry,
+      diagnosticMessage,
+      statusCode: effectiveStatus,
+      stackTrace: effectiveStackTrace,
+    );
     if (isTerminal) {
       _triggerRecordingReprocessFallback(entry);
     }
+  }
+
+  void _reportUploadFailureLog(
+    MediaUploadModel entry,
+    String diagnosticMessage, {
+    int? statusCode,
+    StackTrace? stackTrace,
+  }) {
+    if (_looksOffline(diagnosticMessage) || !Get.isRegistered<LogService>()) {
+      return;
+    }
+    final isRecording = entry.recordingId?.trim().isNotEmpty ?? false;
+    unawaited(
+      Get.find<LogService>().logError(
+        'Upload failure: $diagnosticMessage',
+        stackTrace: stackTrace,
+        metadata: LogMetadata(
+          component: 'MediaUploadService',
+          action: isRecording ? 'recording_upload' : 'file_upload',
+          endpoint: ServerRoutes.uploadAsset,
+          statusCode: statusCode,
+          errorType: entry.followUpType,
+        ),
+        severity: LogConstants.severityError,
+      ),
+    );
   }
 
   bool _isTerminalStatus(int? statusCode) =>
@@ -1061,7 +1101,7 @@ class MediaUploadService extends GetxService {
       statusCode == 413 ||
       statusCode == 422;
 
-  Future<({String? assetId, int? statusCode, String? error})>
+  Future<({String? assetId, int? statusCode, String? error, StackTrace? stackTrace})>
       _tryDirectMultipartUpload(
     MediaUploadModel entry,
   ) async {
@@ -1069,13 +1109,13 @@ class MediaUploadService extends GetxService {
       if (debugDirectUploadOverride != null) {
         final assetId = await debugDirectUploadOverride!(entry);
         if (assetId != null && assetId.isNotEmpty) {
-          return (assetId: assetId, statusCode: 200, error: null);
+          return (assetId: assetId, statusCode: 200, error: null, stackTrace: null);
         }
-        return (assetId: null, statusCode: null, error: null);
+        return (assetId: null, statusCode: null, error: null, stackTrace: null);
       }
 
       if (_directUploadOverride == null && !Get.isRegistered<ApiService>()) {
-        return (assetId: null, statusCode: null, error: null);
+        return (assetId: null, statusCode: null, error: null, stackTrace: null);
       }
 
       final safeName = _safeFileName(entry.name);
@@ -1112,6 +1152,7 @@ class MediaUploadService extends GetxService {
           assetId: s3Direct.asset!.id,
           statusCode: s3Direct.statusCode ?? 200,
           error: null,
+          stackTrace: null,
         );
       }
       if (s3Direct.canceled) {
@@ -1119,6 +1160,7 @@ class MediaUploadService extends GetxService {
           assetId: null,
           statusCode: s3Direct.statusCode,
           error: s3Direct.error,
+          stackTrace: null,
         );
       }
       final file = File(entry.localPath);
@@ -1133,6 +1175,7 @@ class MediaUploadService extends GetxService {
           assetId: null,
           statusCode: s3Direct.statusCode,
           error: s3Direct.error,
+          stackTrace: s3Direct.stackTrace,
         );
       }
 
@@ -1141,6 +1184,7 @@ class MediaUploadService extends GetxService {
           assetId: null,
           statusCode: s3Direct.statusCode,
           error: s3Direct.error,
+          stackTrace: s3Direct.stackTrace,
         );
       }
 
@@ -1175,6 +1219,7 @@ class MediaUploadService extends GetxService {
           assetId: null,
           statusCode: response.statusCode,
           error: combinedError.isEmpty ? proxyError : combinedError,
+          stackTrace: s3Direct.stackTrace,
         );
       }
 
@@ -1186,12 +1231,18 @@ class MediaUploadService extends GetxService {
         assetId: assetId.isEmpty ? null : assetId,
         statusCode: response.statusCode,
         error: null,
+        stackTrace: null,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
       debugPrint(
         '⚠️ [MediaUploadService] direct fallback failed for ${entry.taskId}: $error',
       );
-      return (assetId: null, statusCode: null, error: error.toString());
+      return (
+        assetId: null,
+        statusCode: null,
+        error: error.toString(),
+        stackTrace: stackTrace,
+      );
     }
   }
 

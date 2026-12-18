@@ -142,7 +142,12 @@ void main() {
     (tester) async {
       final now = DateTime.now();
       final todayAt10 = DateTime(now.year, now.month, now.day, 10, 0);
-      final todayAt16 = DateTime(now.year, now.month, now.day, 16, 0);
+      final todayUpcomingStart = now.hour < 22
+          ? now.add(const Duration(hours: 1))
+          : DateTime(now.year, now.month, now.day, 23, 50);
+      final todayUpcomingEnd = now.hour < 22
+          ? todayUpcomingStart.add(const Duration(hours: 1))
+          : DateTime(now.year, now.month, now.day, 23, 59);
       final pastDay = now.subtract(const Duration(days: 5));
       final pastAt11 = DateTime(pastDay.year, pastDay.month, pastDay.day, 11, 0);
 
@@ -171,9 +176,9 @@ void main() {
         {
           'id': 'ev-today',
           'title': 'Later Today Review',
-          'start': todayAt16.toUtc().toIso8601String(),
-          'end': todayAt16.add(const Duration(hours: 1)).toUtc().toIso8601String(),
-          'all_day': false,
+          'start': todayUpcomingStart.toUtc().toIso8601String(),
+          'end': todayUpcomingEnd.toUtc().toIso8601String(),
+          'all_day': now.hour >= 23,
         },
       ]);
       controller.reminders.add({
@@ -230,4 +235,30 @@ void main() {
       expect(blocked, isFalse);
     },
   );
+
+  test('AgendaController.isEventStillUpcoming moves ended today events to previous', () {
+    final now = DateTime(2026, 12, 18, 18, 27);
+    final morningEnded = {
+      'title': 'Morning Sync',
+      'start': DateTime(2026, 12, 18, 10, 0),
+      'end': DateTime(2026, 12, 18, 11, 0),
+      'all_day': false,
+    };
+    final tonightUpcoming = {
+      'title': 'Friday weekly meeting',
+      'start': DateTime(2026, 12, 18, 19, 30),
+      'end': DateTime(2026, 12, 18, 20, 30),
+      'all_day': false,
+    };
+    final allDayToday = {
+      'title': 'Offsite Day',
+      'start': DateTime(2026, 12, 18, 0, 0),
+      'end': DateTime(2026, 12, 19, 0, 0),
+      'all_day': true,
+    };
+
+    expect(AgendaController.isEventStillUpcoming(morningEnded, now), isFalse);
+    expect(AgendaController.isEventStillUpcoming(tonightUpcoming, now), isTrue);
+    expect(AgendaController.isEventStillUpcoming(allDayToday, now), isTrue);
+  });
 }

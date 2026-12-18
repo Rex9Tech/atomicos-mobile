@@ -638,6 +638,12 @@ class AiController extends GetxController {
       final isSlashCommand = clean.startsWith('/');
       final profileKey = isSlashCommand ? null : _pendingProfileKey;
       _pendingProfileKey = null;
+      Map<String, dynamic>? calendarSnapshot;
+      if (Get.isRegistered<DeviceCalendarService>()) {
+        calendarSnapshot = await Get.find<DeviceCalendarService>()
+            .buildAiCalendarSnapshot()
+            .timeout(const Duration(milliseconds: 1200), onTimeout: () => null);
+      }
       final context = await _composeContext();
       final response = await _ai.chat(
         AiChatRequest(
@@ -647,6 +653,7 @@ class AiController extends GetxController {
           context: context.isEmpty ? null : context,
           atomId: contextAtom.value?.id,
           atomTitle: contextAtom.value?.title,
+          calendarSnapshot: calendarSnapshot,
         ),
       );
       if (response.success && response.data != null) {

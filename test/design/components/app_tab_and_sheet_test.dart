@@ -98,4 +98,76 @@ void main() {
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Notification 0'), findsOneWidget);
   });
+
+  testWidgets('AppBottomSheet sizes compactly around loading skeletons inside scrollable sheets', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: Design.theme.light,
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: AppBottomSheet(
+              scrollable: true,
+              maxHeightFraction: 0.78,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Justin Bieber'),
+                  SizedBox(height: 12),
+                  AppSkeletonList(itemCount: 1, itemHeight: 56),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final sheetSize = tester.getSize(find.byType(AppBottomSheet));
+    expect(sheetSize.height, lessThan(260));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AppBottomSheet stays compact when wrapping centered loading inside Flexible', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: Design.theme.light,
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: AppBottomSheet(
+              maxHeightFraction: 0.72,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Notifications'),
+                  Flexible(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        heightFactor: 1,
+                        child: AppLoading(size: LoadingSize.small),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final sheetSize = tester.getSize(find.byType(AppBottomSheet));
+    expect(sheetSize.height, lessThan(220));
+    expect(tester.takeException(), isNull);
+  });
 }

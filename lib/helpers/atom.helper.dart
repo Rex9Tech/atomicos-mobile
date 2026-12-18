@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/date_time.helper.dart';
 import 'package:atomicos_mobile/locales/locales.dart';
 
 /// Icon for an atom's source (note/url/share/asset/meeting).
@@ -53,14 +54,12 @@ String atomShortDate(String? iso) {
   return '${months[dt.month - 1]} ${dt.day}';
 }
 
-/// "06:30" - 24-hour local time ('' when unparsable).
-String atomShortTime(String? iso) {
+/// Formatted local wall-clock time (`6:30 AM` / `06:30`) respecting device format ('' when unparsable).
+String atomShortTime(String? iso, {BuildContext? context}) {
   if (iso == null || iso.isEmpty) return '';
   final dt = DateTime.tryParse(iso)?.toLocal();
   if (dt == null) return '';
-  final hour = dt.hour.toString().padLeft(2, '0');
-  final minute = dt.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
+  return AppDateTime.formatLocalTime(dt, context: context);
 }
 
 /// "24s" / "2m" / "1h 5m" - compact duration ('' when none).

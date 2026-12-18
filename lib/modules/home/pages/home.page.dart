@@ -1013,7 +1013,7 @@ class _InlineAtomRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final date = atomShortDate(atom.createdAt);
-    final time = atomShortTime(atom.createdAt);
+    final time = atomShortTime(atom.createdAt, context: context);
     final duration = atomCompactDuration(atom.durationSecs);
     final status = atomStatusLabel(atom.status);
     final statusColor = switch (atom.status.toLowerCase()) {

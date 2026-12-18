@@ -113,6 +113,6 @@ class LogModel {
     LogKeys.method: method,
     LogKeys.stackTrace: stackTrace,
     LogKeys.localStorageKeys: localStorageKeys,
-    LogKeys.metadata: metadata.toJson(),
+    LogKeys.context: metadata.toJson(),
   };
 }

@@ -152,16 +152,20 @@ class _AgendaPageState extends State<AgendaPage> {
             final rows = <Widget>[];
             final upcomingEvents = controller.filteredUpcoming;
             final recordedMeetings = controller.filteredPrevious;
+            final pastCalendarEvents = controller.filteredPastCalendar;
+            final hasPastItems =
+                recordedMeetings.isNotEmpty || pastCalendarEvents.isNotEmpty;
 
             if (selected == null) {
               if (upcomingEvents.isNotEmpty) {
                 _appendUpcomingSection(context, rows, upcomingEvents);
               }
-              if (recordedMeetings.isNotEmpty) {
+              if (hasPastItems) {
                 _appendRecordedSection(
                   context,
                   rows,
                   recordedMeetings,
+                  calendarEvents: pastCalendarEvents,
                   includeSectionPrefix: upcomingEvents.isNotEmpty,
                 );
               }
@@ -174,21 +178,24 @@ class _AgendaPageState extends State<AgendaPage> {
                 if (upcomingEvents.isNotEmpty) {
                   _appendUpcomingSection(context, rows, upcomingEvents);
                 }
-                if (recordedMeetings.isNotEmpty) {
+                if (hasPastItems) {
                   _appendRecordedSection(
                     context,
                     rows,
                     recordedMeetings,
+                    calendarEvents: pastCalendarEvents,
                     includeSectionPrefix: true,
                   );
                 }
-              } else if (upcomingEvents.isNotEmpty ||
-                  recordedMeetings.isNotEmpty) {
+              } else if (upcomingEvents.isNotEmpty || hasPastItems) {
                 _addHeader(
                   context,
                   rows,
                   meetingDateLabel(selected, now),
-                  count: upcomingEvents.length + recordedMeetings.length,
+                  count:
+                      upcomingEvents.length +
+                      recordedMeetings.length +
+                      pastCalendarEvents.length,
                   isFirst: true,
                 );
                 if (upcomingEvents.isNotEmpty) {
@@ -199,11 +206,12 @@ class _AgendaPageState extends State<AgendaPage> {
                     includeHeader: false,
                   );
                 }
-                if (recordedMeetings.isNotEmpty) {
+                if (hasPastItems) {
                   _appendRecordedSection(
                     context,
                     rows,
                     recordedMeetings,
+                    calendarEvents: pastCalendarEvents,
                     includeHeader: false,
                   );
                 }
@@ -517,7 +525,7 @@ class _AgendaPageState extends State<AgendaPage> {
             ? AppLocales.home.allDay.tr
             : start == null
             ? '--:--'
-            : meetingTimeRangeLabel(start, end);
+            : meetingTimeRangeLabel(start, end, context: context);
         final countdown = !isAllDay && start != null && start.isAfter(now)
             ? meetingCountdown(start, now)
             : null;
@@ -575,17 +583,33 @@ class _AgendaPageState extends State<AgendaPage> {
     BuildContext context,
     List<Widget> rows,
     List<AtomModel> atoms, {
+    List<Map<String, dynamic>> calendarEvents = const [],
     bool includeHeader = true,
     bool includeSectionPrefix = false,
   }) {
     final now = DateTime.now();
-    final groups = _groupByDay<AtomModel>(
-      atoms,
-      (atom) =>
-          parseMeetingTime(atom.meetingStartedAt) ??
-          DateTime.tryParse(atom.createdAt)?.toLocal(),
-      now,
-    );
+    final combined = <({DateTime? time, AtomModel? atom, Map<String, dynamic>? calendarEvent})>[
+      for (final atom in atoms)
+        (
+          time:
+              parseMeetingTime(atom.meetingStartedAt) ??
+              DateTime.tryParse(atom.createdAt)?.toLocal(),
+          atom: atom,
+          calendarEvent: null,
+        ),
+      for (final event in calendarEvents)
+        (
+          time: parseMeetingTime(event['start']),
+          atom: null,
+          calendarEvent: event,
+        ),
+    ]..sort((a, b) {
+        final aMs = a.time?.millisecondsSinceEpoch ?? 0;
+        final bMs = b.time?.millisecondsSinceEpoch ?? 0;
+        return bMs.compareTo(aMs);
+      });
+
+    final groups = _groupByDay(combined, (entry) => entry.time, now);
 
     for (var i = 0; i < groups.length; i++) {
       final group = groups[i];
@@ -601,17 +625,45 @@ class _AgendaPageState extends State<AgendaPage> {
           isFirst: rows.isEmpty,
         );
       }
-      for (final atom in group.items) {
-        final time =
-            parseMeetingTime(atom.meetingStartedAt) ??
-            DateTime.tryParse(atom.createdAt)?.toLocal();
+      for (final entry in group.items) {
+        if (entry.atom != null) {
+          final atom = entry.atom!;
+          final time = entry.time;
+          rows.add(
+            Padding(
+              padding: EdgeInsets.only(bottom: Design.spacing.sm),
+              child: PreviousMeetingCard(
+                atom: atom,
+                timeLabel: time == null
+                    ? '--:--'
+                    : meetingTimeLabel(time, context: context),
+                onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
+              ),
+            ),
+          );
+          continue;
+        }
+
+        final event = entry.calendarEvent!;
+        final isAllDay = event['all_day'] == true;
+        final start = entry.time;
+        final end = parseMeetingTime(event['end']);
+        final timeLabel = isAllDay
+            ? AppLocales.home.allDay.tr
+            : start == null
+            ? '--:--'
+            : meetingTimeRangeLabel(start, end, context: context);
+        final link = event['link']?.toString();
         rows.add(
           Padding(
             padding: EdgeInsets.only(bottom: Design.spacing.sm),
-            child: PreviousMeetingCard(
-              atom: atom,
-              timeLabel: time == null ? '--:--' : meetingTimeLabel(time),
-              onTap: () => AppRoutes.toAtomDetail(atomId: atom.id),
+            child: Opacity(
+              opacity: 0.78,
+              child: UpcomingMeetingCard(
+                title: event['title']?.toString() ?? '',
+                timeLabel: timeLabel,
+                onTap: () => _openEventLink(link),
+              ),
             ),
           ),
         );
@@ -1009,7 +1061,7 @@ class _AgendaPageState extends State<AgendaPage> {
     final isOverdue =
         !completed && dueLocal != null && dueLocal.isBefore(DateTime.now());
     final whenLabel = dueLocal != null
-        ? _formatLocalReminderTime(dueLocal)
+        ? _formatLocalReminderTime(context, dueLocal)
         : AppLocales.home.noDueTime.tr;
 
     return AppNeumoSurface(
@@ -1199,12 +1251,10 @@ class _AgendaPageState extends State<AgendaPage> {
     );
   }
 
-  String _formatLocalReminderTime(DateTime local) {
+  String _formatLocalReminderTime(BuildContext context, DateTime local) {
     final day = local.day.toString().padLeft(2, '0');
     final month = local.month.toString().padLeft(2, '0');
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day/$month · $hour:$minute';
+    return '$day/$month · ${AppDateTime.formatLocalTime(local, context: context)}';
   }
 
   // ===== Shared helpers =====

@@ -152,7 +152,7 @@ class _PrepBriefSheetState extends State<_PrepBriefSheet> {
           if (_loading)
             Padding(
               padding: EdgeInsets.symmetric(vertical: Design.spacing.sm),
-              child: const AppSkeletonList(itemCount: 2, itemHeight: 72),
+              child: const AppSkeletonList(itemCount: 2, itemHeight: 48),
             )
           else if (_hasError)
             AppToneCard(

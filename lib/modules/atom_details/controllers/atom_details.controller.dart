@@ -773,7 +773,7 @@ class AtomDetailsController extends GetxController {
 
   static String _formatNextMeeting(DateTime time) =>
       '${time.year}-${time.month.toString().padLeft(2, '0')}-${time.day.toString().padLeft(2, '0')} '
-      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+      '${AppDateTime.formatLocalTime(time)}';
 
   /// Persists the picked date on the ATOM (server) - this is the update the
   /// whole app sees; nothing is written to any device calendar.

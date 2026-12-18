@@ -314,7 +314,7 @@ class _CalendarSettingsSheetState extends State<_CalendarSettingsSheet> {
           if (_loading)
             Padding(
               padding: EdgeInsets.symmetric(vertical: Design.spacing.md),
-              child: const AppSkeletonList(itemCount: 3, itemHeight: 56),
+              child: const AppSkeletonList(itemCount: 2, itemHeight: 48),
             )
           else if (!hasCalendars)
             Padding(

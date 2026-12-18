@@ -166,7 +166,7 @@ class _PersonBriefSheetState extends State<_PersonBriefSheet> {
         ),
         SizedBox(height: Design.spacing.md),
         if (_loading)
-          const AppSkeletonList(itemCount: 3, itemHeight: 56)
+          const AppSkeletonList(itemCount: 1, itemHeight: 56)
         else if (_hasError)
           AppToneCard(
             title: AppLocales.atom.loadFailed.tr,

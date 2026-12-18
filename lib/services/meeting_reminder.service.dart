@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 
+import 'package:atomicos_mobile/helpers/date_time.helper.dart';
 import 'package:atomicos_mobile/locales/app_locales.dart';
 import 'package:atomicos_mobile/locales/app_translations.dart';
 import 'package:atomicos_mobile/modules/agenda/controllers/agenda.controller.dart';
@@ -372,6 +373,5 @@ class MeetingReminderService extends GetxService with WidgetsBindingObserver {
   static int _notificationIdFor(String eventId) =>
       notificationIdBase + (eventId.hashCode.abs() % 20000);
 
-  static String _formatTime(DateTime time) =>
-      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  static String _formatTime(DateTime time) => AppDateTime.formatLocalTime(time);
 }

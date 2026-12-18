@@ -21,6 +21,7 @@ class AiKeys {
   static const ttsStatus = 'tts_status';
   static const ttsError = 'tts_error';
   static const systemPrompt = 'system_prompt';
+  static const calendarSnapshot = 'calendar_snapshot';
   static const temperature = 'temperature';
   static const maxTokens = 'max_tokens';
   static const error = 'error';

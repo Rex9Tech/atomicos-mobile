@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:atomicos_mobile/constants/constants.dart';
 import 'package:atomicos_mobile/design/design.dart';
+import 'package:atomicos_mobile/helpers/date_time.helper.dart';
 
 /// Shared bottom sheet to edit a reminder's title, date/time, or dismiss it.
 class EditReminderSheet extends StatefulWidget {
@@ -66,12 +67,10 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
     });
   }
 
-  String _formatLocal(DateTime time) {
+  String _formatLocal(BuildContext context, DateTime time) {
     final day = time.day.toString().padLeft(2, '0');
     final month = time.month.toString().padLeft(2, '0');
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    return '$day/$month/${time.year} · $hour:$minute';
+    return '$day/$month/${time.year} · ${AppDateTime.formatLocalTime(time, context: context)}';
   }
 
   @override
@@ -143,7 +142,7 @@ class _EditReminderSheetState extends State<EditReminderSheet> {
                   Expanded(
                     child: Text(
                       _dueLocal != null
-                          ? _formatLocal(_dueLocal!)
+                          ? _formatLocal(context, _dueLocal!)
                           : AppLocales.calendar.updateDateTime.tr,
                       style: context.typo.bodyMedium.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],

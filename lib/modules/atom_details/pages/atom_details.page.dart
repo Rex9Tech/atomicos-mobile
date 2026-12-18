@@ -1217,7 +1217,7 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
     final colors = context.colors;
     final id = item[ApiKeys.id]?.toString() ?? '';
     final title = item[AtomKeys.title]?.toString() ?? '';
-    final whenLabel = _formatReminderDueAt(item[AtomKeys.dueAt]);
+    final whenLabel = _formatReminderDueAt(context, item[AtomKeys.dueAt]);
 
     return Obx(() {
       final selected = controller.selectedProposedIds.contains(id);
@@ -1361,7 +1361,7 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
     final id = item[ApiKeys.id]?.toString() ?? '';
     final title = item[AtomKeys.title]?.toString() ?? '';
     final completed = item[AtomKeys.completed] == true;
-    final whenLabel = _formatReminderDueAt(item[AtomKeys.dueAt]);
+    final whenLabel = _formatReminderDueAt(context, item[AtomKeys.dueAt]);
 
     return Obx(() {
       final isBusy = controller.togglingReminderId.value == id;
@@ -1485,14 +1485,12 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
     );
   }
 
-  String? _formatReminderDueAt(dynamic rawDueAt) {
+  String? _formatReminderDueAt(BuildContext context, dynamic rawDueAt) {
     final local = AppDateTime.fromUtc(rawDueAt);
     if (local == null) return null;
     final day = local.day.toString().padLeft(2, '0');
     final month = local.month.toString().padLeft(2, '0');
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day/$month/${local.year} · $hour:$minute';
+    return '$day/$month/${local.year} · ${AppDateTime.formatLocalTime(local, context: context)}';
   }
 
   Widget _buildSummaryQuickActions(BuildContext context, AtomModel atom) {
@@ -3409,9 +3407,7 @@ class _AtomDetailsPageState extends State<AtomDetailsPage> {
 
   String _dateTimeLabel(BuildContext context, DateTime value) {
     final l10n = MaterialLocalizations.of(context);
-    final hh = value.hour.toString().padLeft(2, '0');
-    final mm = value.minute.toString().padLeft(2, '0');
-    return '${l10n.formatShortMonthDay(value)} · $hh:$mm';
+    return '${l10n.formatShortMonthDay(value)} · ${AppDateTime.formatLocalTime(value, context: context)}';
   }
 
   String _compactDuration(int? secs) {
@@ -3865,7 +3861,7 @@ class _FollowUpDraftSheetState extends State<_FollowUpDraftSheet> {
         Text(AppLocales.atom.draftFollowUp.tr, style: context.typo.headline3),
         SizedBox(height: Design.spacing.md),
         if (_loading)
-          const AppSkeletonList(itemCount: 2, itemHeight: 72)
+          const AppSkeletonList(itemCount: 2, itemHeight: 56)
         else if (_hasError)
           AppToneCard(
             title: AppLocales.atom.loadFailed.tr,

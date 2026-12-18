@@ -35,13 +35,24 @@ class _AppSkeletonCardState extends State<AppSkeletonCard>
       builder: (context, child) {
         final alpha = 0.45 + (_pulse.value * 0.45);
         final barColor = colors.divider.withValues(alpha: alpha);
+        final isCompact = widget.height < 96;
+        final isSingleLine = widget.height < 64;
+        final resolvedPadding = isCompact
+            ? EdgeInsets.symmetric(
+                horizontal: Design.spacing.md,
+                vertical: Design.spacing.xs,
+              )
+            : EdgeInsets.all(Design.spacing.lg);
 
         return AppNeumoSurface(
           height: widget.height,
           radius: Design.spacing.radiusXLarge,
-          padding: EdgeInsets.all(Design.spacing.lg),
+          padding: resolvedPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: isCompact
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
             children: [
               FractionallySizedBox(
                 widthFactor: 0.32,
@@ -53,41 +64,34 @@ class _AppSkeletonCardState extends State<AppSkeletonCard>
                   ),
                 ),
               ),
-              SizedBox(height: Design.spacing.md),
-              Container(
-                height: Design.spacing.md,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: barColor,
-                  borderRadius: BorderRadius.circular(
-                    Design.spacing.radiusMedium,
-                  ),
-                ),
-              ),
-              SizedBox(height: Design.spacing.sm),
-              FractionallySizedBox(
-                widthFactor: 0.72,
-                child: Container(
-                  height: Design.spacing.md,
-                  decoration: BoxDecoration(
-                    color: barColor,
-                    borderRadius: BorderRadius.circular(
-                      Design.spacing.radiusMedium,
+              if (!isSingleLine) ...[
+                SizedBox(height: isCompact ? Design.spacing.xs : Design.spacing.sm),
+                FractionallySizedBox(
+                  widthFactor: 0.72,
+                  child: Container(
+                    height: isCompact ? Design.spacing.sm : Design.spacing.md,
+                    decoration: BoxDecoration(
+                      color: barColor,
+                      borderRadius: BorderRadius.circular(
+                        Design.spacing.radiusMedium,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const Spacer(),
-              FractionallySizedBox(
-                widthFactor: 0.48,
-                child: Container(
-                  height: Design.spacing.sm,
-                  decoration: BoxDecoration(
-                    color: barColor,
-                    borderRadius: BorderRadius.circular(999),
+              ],
+              if (!isCompact) ...[
+                const Spacer(),
+                FractionallySizedBox(
+                  widthFactor: 0.48,
+                  child: Container(
+                    height: Design.spacing.sm,
+                    decoration: BoxDecoration(
+                      color: barColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         );
@@ -103,28 +107,44 @@ class AppSkeletonList extends StatelessWidget {
     this.itemCount = 3,
     this.itemHeight = 128,
     this.padding,
+    this.shrinkWrap,
   });
 
   final int itemCount;
   final double itemHeight;
   final EdgeInsetsGeometry? padding;
+  final bool? shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
-    return ShadowSafeScrollClip(
-      child: ListView.separated(
-        clipBehavior: Clip.none,
-        padding: padding ??
-            EdgeInsets.fromLTRB(
-              Design.spacing.screenPadding,
-              Design.spacing.md,
-              Design.spacing.screenPadding,
-              Design.spacing.xxl,
-            ),
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => SizedBox(height: Design.spacing.lg),
-        itemBuilder: (_, _) => AppSkeletonCard(height: itemHeight),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final shouldShrinkWrap = shrinkWrap ?? !constraints.hasBoundedHeight;
+        final resolvedPadding = padding ??
+            (shouldShrinkWrap
+                ? EdgeInsets.zero
+                : EdgeInsets.fromLTRB(
+                    Design.spacing.screenPadding,
+                    Design.spacing.md,
+                    Design.spacing.screenPadding,
+                    Design.spacing.xxl,
+                  ));
+        final spacing = shouldShrinkWrap ? Design.spacing.sm : Design.spacing.lg;
+
+        return ShadowSafeScrollClip(
+          child: ListView.separated(
+            clipBehavior: Clip.none,
+            shrinkWrap: shouldShrinkWrap,
+            physics: shouldShrinkWrap
+                ? const NeverScrollableScrollPhysics()
+                : null,
+            padding: resolvedPadding,
+            itemCount: itemCount,
+            separatorBuilder: (_, _) => SizedBox(height: spacing),
+            itemBuilder: (_, _) => AppSkeletonCard(height: itemHeight),
+          ),
+        );
+      },
     );
   }
 }

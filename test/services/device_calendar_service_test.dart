@@ -517,7 +517,7 @@ void main() {
       ];
 
       final withAllDay = await service.upcomingEvents(includeAllDay: true);
-      expect(withAllDay.map((e) => e.eventId), equals(['evt-kept', 'evt-allday']));
+      expect(withAllDay.map((e) => e.eventId), equals(['evt-allday', 'evt-kept']));
 
       final timedOnly = await service.upcomingEvents(includeAllDay: false);
       expect(timedOnly.map((e) => e.eventId), equals(['evt-kept']));
@@ -678,5 +678,74 @@ void main() {
       expect(service.reminderLinkFor('atom-orphan', 'rem_keep'), isNotNull);
       expect(service.reminderLinkFor('atom-orphan', 'rem_drop'), isNull);
     });
+  });
+
+  test('upcomingEvents deduplicates identical slots and prefers richer contact lists', () async {
+    final start = DateTime.now().add(const Duration(hours: 2));
+    final end = start.add(const Duration(hours: 1));
+    final startMs = start.millisecondsSinceEpoch;
+    final endMs = end.millisecondsSinceEpoch;
+    upcomingRawEvents = [
+      {
+        'eventId': 'e-dup-1',
+        'calendarId': '1',
+        'title': 'Friday weekly meeting',
+        'startMs': startMs,
+        'endMs': endMs,
+        'allDay': false,
+        'contacts': <Map<String, Object?>>[],
+      },
+      {
+        'eventId': 'e-dup-2',
+        'calendarId': '2',
+        'title': 'Friday weekly meeting',
+        'startMs': startMs,
+        'endMs': endMs,
+        'allDay': false,
+        'contacts': [
+          {'name': 'Rex', 'email': 'rex@example.com'},
+        ],
+      },
+    ];
+
+    final events = await service.upcomingEvents(horizon: const Duration(days: 3));
+    expect(events.length, 1);
+    expect(events.first.eventId, 'e-dup-2');
+    expect(events.first.contacts.length, 1);
+  });
+
+  test('buildAiCalendarSnapshot returns connected=false when calendar is disconnected', () async {
+    await service.disconnectForCurrentUser();
+
+    final snapshot = await service.buildAiCalendarSnapshot();
+    expect(snapshot, equals({'connected': false}));
+  });
+
+  test('buildAiCalendarSnapshot reads 180-day live events with deduplication and contacts', () async {
+    final start = DateTime.now().add(const Duration(days: 45));
+    final end = start.add(const Duration(hours: 1));
+    upcomingRawEvents = [
+      {
+        'eventId': 'e-45d',
+        'calendarId': '1',
+        'title': 'Nova Quarterly Sync',
+        'startMs': start.millisecondsSinceEpoch,
+        'endMs': end.millisecondsSinceEpoch,
+        'allDay': false,
+        'contacts': [
+          {'name': 'Harris', 'email': 'harris@example.com'},
+        ],
+      },
+    ];
+
+    final snapshot = await service.buildAiCalendarSnapshot();
+    expect(snapshot, isNotNull);
+    expect(snapshot!['connected'], isTrue);
+    expect(snapshot['horizon_days'], DeviceCalendarService.aiLookaheadDays);
+    expect(calls.last.arguments['endMillis'], isNotNull);
+    final events = snapshot['events'] as List<Map<String, dynamic>>;
+    expect(events.length, 1);
+    expect(events.first['title'], 'Nova Quarterly Sync');
+    expect(events.first['contacts'], equals(['Harris']));
   });
 }
