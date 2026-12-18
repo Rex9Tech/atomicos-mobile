@@ -145,6 +145,18 @@ class SettingController extends GetxController {
     if (changed) {
       _reminders.refresh();
     }
+    final rawLocale = prefs['locale']?.toString().trim();
+    if (rawLocale != null && rawLocale.isNotEmpty) {
+      final mapped = _fullLocaleCode(rawLocale);
+      if (localeCode.value != mapped) {
+        localeCode.value = mapped;
+        _storage.setLocaleCode(mapped);
+        Get.updateLocale(locale);
+        update();
+      }
+    } else {
+      unawaited(_syncPreferencesToCore({'locale': _shortLocale(localeCode.value)}));
+    }
   }
 
   /// Hydrates `User::Preferences` (`alerts_enabled`, `alert_lead_minutes`) from
@@ -196,11 +208,18 @@ class SettingController extends GetxController {
   }
 
   // ===== LOCALE METHODS =====
+  String _shortLocale(String code) =>
+      code.toLowerCase().startsWith('my') ? 'my' : 'en';
+
+  String _fullLocaleCode(String shortCode) =>
+      shortCode.toLowerCase().startsWith('my') ? 'my_MM' : 'en_US';
+
   void setLocale(String code) {
     localeCode.value = code;
     _storage.setLocaleCode(code);
     Get.updateLocale(locale);
     update();
+    unawaited(_syncPreferencesToCore({'locale': _shortLocale(code)}));
   }
 
   void changeLocale(String code) => setLocale(code);

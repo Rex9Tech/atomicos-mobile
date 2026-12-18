@@ -104,7 +104,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     final speech = _speech;
     if (speech != null &&
         (speech.isListenSessionActive || speech.isListening.value)) {
-      unawaited(speech.stopListening());
+      unawaited(speech.cancelListening());
     }
     super.dispose();
   }
@@ -142,6 +142,8 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         await _permissions?.promptMicrophoneSettings();
       case ESpeechListenResult.failed:
         AppSnackbar.error(AppLocales.ai.aiStartRecordingFailed.tr);
+        _closeSheet();
+      case ESpeechListenResult.cancelled:
         _closeSheet();
       case ESpeechListenResult.alreadyListening:
       case ESpeechListenResult.started:
@@ -189,8 +191,11 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     _cancelTimers();
     _textWorker?.dispose();
     _textWorker = null;
-    await _speech?.stopListening();
+    final speech = _speech;
     if (mounted) _closeSheet();
+    if (speech != null) {
+      unawaited(speech.cancelListening());
+    }
   }
 
   Future<void> _execute() async {
@@ -210,7 +215,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       });
     }
 
-    await _speech?.stopListening();
+    await _speech?.stopListening(finalPhraseGrace: Duration.zero);
 
     final result = await (_ai?.routeVoiceCommand(clean) ??
         Future.value(VoiceCommandResult(action: AiVoiceCommandAction.ask, prompt: clean)));

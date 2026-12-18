@@ -17,6 +17,7 @@ class SpeechKeys {
   static const status = 'status';
   static const chunk = 'chunk';
   static const stop = 'stop';
+  static const cancel = 'cancel';
   static const partial = 'partial';
   static const finalPhrase = 'final';
   static const diarized = 'diarized';

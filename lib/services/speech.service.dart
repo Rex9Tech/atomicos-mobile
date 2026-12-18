@@ -48,8 +48,9 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
   final RxList<LiveSpeakerSegment> liveSegments = <LiveSpeakerSegment>[].obs;
 
   /// How long to keep the live-STT subscription open after asking the backend
-  /// to stop, so the final phrase is not lost.
-  static const Duration _finalPhraseGrace = Duration(milliseconds: 1800);
+  /// to stop, so the final phrase is not lost. Callers doing instant inline
+  /// stop or cancel pass `Duration.zero` or call [cancelListening].
+  static const Duration _finalPhraseGrace = Duration(milliseconds: 600);
 
   /// Recognition language for backend STT (BCP-47), following the app locale:
   /// a Burmese UI transcribes Burmese speech. Without a hint the live model
@@ -352,10 +353,10 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         );
         if (epoch != _listenEpoch) {
           if (subscribed) {
-            _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
+            _socket.perform(SpeechKeys.channel, SpeechKeys.cancel);
             _socket.unsubscribe(SpeechKeys.channel);
           }
-          return ESpeechListenResult.failed;
+          return ESpeechListenResult.cancelled;
         }
         if (subscribed) {
           _speechSubscribed = true;
@@ -379,6 +380,11 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
       // startup so record_darwin cannot reset AVAudioSession properties.
       await _configureFarFieldAudioSession();
       if (epoch != _listenEpoch) {
+        if (_speechSubscribed) {
+          _speechSubscribed = false;
+          _socket.perform(SpeechKeys.channel, SpeechKeys.cancel);
+          _socket.unsubscribe(SpeechKeys.channel);
+        }
         try {
           if (await _recorder.isRecording()) {
             await _recorder.stop();
@@ -386,7 +392,7 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
         } catch (e) {
           debugPrint('🎤 [SpeechService] Recorder stop error: $e');
         }
-        return ESpeechListenResult.failed;
+        return ESpeechListenResult.cancelled;
       }
 
       isListening.value = true;
@@ -444,16 +450,32 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> stopListening() {
+  Future<void> stopListening({Duration? finalPhraseGrace}) {
     if (_isTearingDown && _teardownFuture != null) {
       return _teardownFuture!;
     }
     if (!isListening.value && !_speechSubscribed && !_isStartingListen) {
       return Future.value();
     }
+    // Flip reactive UI state and promote any in-flight partial BEFORE awaiting
+    // recorder/socket teardown so Stop responds instantaneously.
+    _promotePendingPartialToLiveText();
+    isListening.value = false;
+    voiceLevel.value = 0;
+    isReconnectingCaptions.value = false;
+    final grace = finalPhraseGrace ?? _finalPhraseGrace;
+    if (grace <= Duration.zero && _speechSubscribed) {
+      _pcmBuffer.clear();
+      _speechSubscribed = false;
+      _socket.perform(SpeechKeys.channel, SpeechKeys.cancel);
+      _socket.unsubscribe(SpeechKeys.channel);
+    }
     _isTearingDown = true;
     _listenEpoch++;
-    final future = _performStopListening().whenComplete(() {
+    final future = _performStopListening(
+      immediate: false,
+      finalPhraseGrace: grace,
+    ).whenComplete(() {
       _isTearingDown = false;
       _teardownFuture = null;
     });
@@ -461,7 +483,61 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     return future;
   }
 
-  Future<void> _performStopListening() async {
+  /// Aborts live STT immediately with zero socket grace wait and discards any
+  /// unpromoted partial hypothesis so Cancel responds in 0ms.
+  Future<void> cancelListening() {
+    _partialText = '';
+    final wasListening = isListening.value;
+    final wasSubscribed = _speechSubscribed;
+    _speechSubscribed = false;
+    isListening.value = false;
+    voiceLevel.value = 0;
+    isReconnectingCaptions.value = false;
+    _pcmBuffer.clear();
+
+    if (wasSubscribed) {
+      _socket.perform(SpeechKeys.channel, SpeechKeys.cancel);
+      _socket.unsubscribe(SpeechKeys.channel);
+    }
+
+    if (_isTearingDown && _teardownFuture != null) {
+      _listenEpoch++;
+      return _teardownFuture!;
+    }
+    if (!wasListening &&
+        !wasSubscribed &&
+        !_isStartingListen &&
+        _pcmSub == null) {
+      return Future.value();
+    }
+    _isTearingDown = true;
+    _listenEpoch++;
+    final future = _performStopListening(
+      immediate: true,
+      finalPhraseGrace: Duration.zero,
+    ).whenComplete(() {
+      _isTearingDown = false;
+      _teardownFuture = null;
+    });
+    _teardownFuture = future;
+    return future;
+  }
+
+  void _promotePendingPartialToLiveText() {
+    final partial = _partialText.trim();
+    if (partial.isNotEmpty) {
+      _committedText = _joinSpeech(_committedText, partial);
+      liveText.value = _committedText;
+    } else {
+      _committedText = liveText.value;
+    }
+    _partialText = '';
+  }
+
+  Future<void> _performStopListening({
+    required bool immediate,
+    required Duration finalPhraseGrace,
+  }) async {
     _retryTimer?.cancel();
     _retryTimer = null;
     _watchdogTimer?.cancel();
@@ -477,10 +553,14 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     await _connSub?.cancel();
     _connSub = null;
 
-    if (_pcmBuffer.isNotEmpty) {
+    if (immediate) {
+      _pcmBuffer.clear();
+    } else if (_pcmBuffer.isNotEmpty) {
       _flushPcm();
+      _pcmBuffer.clear();
+    } else {
+      _pcmBuffer.clear();
     }
-    _pcmBuffer.clear();
 
     try {
       if (await _recorder.isRecording()) {
@@ -491,12 +571,18 @@ class SpeechService extends GetxService with WidgetsBindingObserver {
     }
 
     if (_speechSubscribed) {
-      _socket.perform(SpeechKeys.channel, SpeechKeys.stop);
-      // The backend keeps the Azure socket alive briefly so the turn's
-      // final phrase - proper casing and punctuation - still reaches us.
-      await Future<void>.delayed(_finalPhraseGrace);
-      _socket.unsubscribe(SpeechKeys.channel);
-      _speechSubscribed = false;
+      final shouldFlush = !immediate && finalPhraseGrace > Duration.zero;
+      _socket.perform(
+        SpeechKeys.channel,
+        immediate ? SpeechKeys.cancel : SpeechKeys.stop,
+      );
+      if (shouldFlush) {
+        await Future<void>.delayed(finalPhraseGrace);
+      }
+      if (_speechSubscribed) {
+        _socket.unsubscribe(SpeechKeys.channel);
+        _speechSubscribed = false;
+      }
     }
 
     isListening.value = false;

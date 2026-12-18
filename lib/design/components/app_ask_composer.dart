@@ -250,23 +250,32 @@ class _AppAskComposerState extends State<AppAskComposer> {
                               ),
                             ),
                             if (widget.onVoiceCancel != null) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 4),
                               GestureDetector(
+                                key: const ValueKey('voice_cancel'),
                                 behavior: HitTestBehavior.opaque,
                                 onTap: () {
                                   HapticFeedback.selectionClick();
                                   widget.onVoiceCancel!();
                                 },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 4,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 52,
+                                    minHeight: 34,
                                   ),
-                                  child: Text(
-                                    widget.voiceCancelLabel ?? 'Cancel',
-                                    style: context.typo.caption.copyWith(
-                                      color: colors.error,
-                                      fontWeight: FontWeight.w700,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 6,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        widget.voiceCancelLabel ?? 'Cancel',
+                                        style: context.typo.caption.copyWith(
+                                          color: colors.error,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),

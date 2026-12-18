@@ -7,6 +7,7 @@ class RecordingKeys {
   static const status = 'status';
   static const durationSecs = 'duration_secs';
   static const hasAudio = 'has_audio';
+  static const language = 'language';
   static const transcript = 'transcript';
   static const note = 'note';
   static const segments = 'segments';

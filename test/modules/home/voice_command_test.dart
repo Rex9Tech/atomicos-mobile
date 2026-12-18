@@ -24,7 +24,12 @@ class _RecordingSpeechService extends FakeSpeechService {
   }
 
   @override
-  Future<void> stopListening() async {
+  Future<void> stopListening({Duration? finalPhraseGrace}) async {
+    isListening.value = false;
+  }
+
+  @override
+  Future<void> cancelListening() async {
     isListening.value = false;
   }
 }

@@ -24,6 +24,7 @@ class _TrackingSocketService extends FakeSocketService {
   int subscribeCalls = 0;
   int unsubscribeCalls = 0;
   Map<String, dynamic>? lastSubscribeParams;
+  final List<(String, Map<String, dynamic>?)> performedActions = [];
 
   @override
   Future<bool> subscribe(
@@ -45,7 +46,9 @@ class _TrackingSocketService extends FakeSocketService {
     String channel,
     String action, [
     Map<String, dynamic>? data,
-  ]) {}
+  ]) {
+    performedActions.add((action, data));
+  }
 }
 
 Uint8List _audibleTone({int durationMs = 1000}) {
@@ -78,6 +81,7 @@ void main() {
       expect(SpeechKeys.status, equals('status'));
       expect(SpeechKeys.chunk, equals('chunk'));
       expect(SpeechKeys.stop, equals('stop'));
+      expect(SpeechKeys.cancel, equals('cancel'));
       expect(SpeechKeys.partial, equals('partial'));
       expect(SpeechKeys.finalPhrase, equals('final'));
       expect(SpeechKeys.error, equals('error'));
@@ -97,12 +101,13 @@ void main() {
     });
 
     test('ESpeechListenResult enum values exist', () {
-      expect(ESpeechListenResult.values.length, greaterThanOrEqualTo(5));
+      expect(ESpeechListenResult.values.length, greaterThanOrEqualTo(6));
       expect(ESpeechListenResult.started, isA<ESpeechListenResult>());
       expect(ESpeechListenResult.alreadyListening, isA<ESpeechListenResult>());
       expect(ESpeechListenResult.disconnected, isA<ESpeechListenResult>());
       expect(ESpeechListenResult.permissionDenied, isA<ESpeechListenResult>());
       expect(ESpeechListenResult.failed, isA<ESpeechListenResult>());
+      expect(ESpeechListenResult.cancelled, isA<ESpeechListenResult>());
     });
   });
 
@@ -188,6 +193,117 @@ void main() {
       );
       expect(socket.unsubscribeCalls, 0);
       expect(speech.isReconnectingCaptions.value, isFalse);
+    });
+  });
+
+  group('SpeechService instant stopListening and cancelListening', () {
+    late _TrackingSocketService socket;
+    late SpeechService speech;
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('com.llfbandit.record/messages'),
+            (call) async => null,
+          );
+      Get.testMode = true;
+      Get.reset();
+      socket = _TrackingSocketService();
+      socket.isConnected.value = true;
+      Get.put<ApiService>(_NoopApiService());
+      Get.put<SocketService>(socket);
+      Get.put<PermissionService>(FakePermissionService());
+      Get.put<StorageService>(FakeStorageService());
+      speech = SpeechService()..onInit();
+    });
+
+    tearDown(() async {
+      await speech.cancelListening();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('com.llfbandit.record/messages'),
+            null,
+          );
+      Get.reset();
+    });
+
+    test('stopListening(finalPhraseGrace: Duration.zero) flips state synchronously and promotes pending partial', () async {
+      speech.allowBackgroundListening = true;
+      speech.isListening.value = true;
+      await speech.runWatchdogCheck();
+      speech.onSpeechEvent(
+        SocketMessage(
+          channel: SpeechKeys.channel,
+          type: SpeechKeys.partial,
+          message: 'Quick status update',
+        ),
+        ESpeechEventType.partial,
+      );
+
+      final stopFuture = speech.stopListening(finalPhraseGrace: Duration.zero);
+
+      expect(speech.isListening.value, isFalse);
+      expect(speech.isListenSessionActive, isFalse);
+      expect(speech.liveText.value, 'Quick status update');
+      expect(socket.unsubscribeCalls, 1);
+      expect(socket.performedActions.map((e) => e.$1), contains(SpeechKeys.cancel));
+
+      await stopFuture;
+    });
+
+    test('stopListening() with default grace sends stop so live meetings flush the closing phrase', () async {
+      speech.allowBackgroundListening = true;
+      speech.isListening.value = true;
+      await speech.runWatchdogCheck();
+
+      final stopFuture = speech.stopListening();
+
+      expect(speech.isListening.value, isFalse);
+      await stopFuture;
+      expect(socket.unsubscribeCalls, 1);
+      expect(socket.performedActions.map((e) => e.$1), contains(SpeechKeys.stop));
+    });
+
+    test('cancelListening flips state synchronously, discards partial, and ignores late socket events', () async {
+      speech.allowBackgroundListening = true;
+      speech.isListening.value = true;
+      await speech.runWatchdogCheck();
+      speech.onSpeechEvent(
+        SocketMessage(
+          channel: SpeechKeys.channel,
+          type: SpeechKeys.finalPhrase,
+          message: 'Initial seed.',
+        ),
+        ESpeechEventType.finalPhrase,
+      );
+      speech.onSpeechEvent(
+        SocketMessage(
+          channel: SpeechKeys.channel,
+          type: SpeechKeys.partial,
+          message: 'unfinished partial',
+        ),
+        ESpeechEventType.partial,
+      );
+
+      final cancelFuture = speech.cancelListening();
+
+      expect(speech.isListening.value, isFalse);
+      expect(speech.isListenSessionActive, isFalse);
+      expect(socket.unsubscribeCalls, 1);
+      expect(socket.performedActions.map((e) => e.$1), contains(SpeechKeys.cancel));
+
+      speech.onSpeechEvent(
+        SocketMessage(
+          channel: SpeechKeys.channel,
+          type: SpeechKeys.finalPhrase,
+          message: 'Late final event',
+        ),
+        ESpeechEventType.finalPhrase,
+      );
+      expect(speech.liveText.value, 'Initial seed. unfinished partial');
+
+      await cancelFuture;
     });
   });
 

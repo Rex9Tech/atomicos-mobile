@@ -61,12 +61,14 @@ class RecordingService extends GetxService {
   /// POST /v1/recordings - start a recording session.
   Future<ApiResponse<RecordingModel>> start(
     String title, {
+    String? language,
     List<Map<String, dynamic>>? contacts,
   }) async {
     final response = await _api.post(
       ServerRoutes.recordings,
       {
         RecordingKeys.title: title,
+        RecordingKeys.language: ?language,
         if (contacts != null && contacts.isNotEmpty)
           RecordingKeys.contacts: contacts,
       },
@@ -165,6 +167,7 @@ class RecordingService extends GetxService {
     int? durationSecs,
     bool? hasAudio,
     bool? segmentsComplete,
+    String? language,
     String? transcript,
     String? note,
     List<Map<String, dynamic>>? segments,
@@ -176,6 +179,7 @@ class RecordingService extends GetxService {
         RecordingKeys.durationSecs: ?durationSecs,
         RecordingKeys.hasAudio: ?hasAudio,
         RecordingKeys.segmentsComplete: ?segmentsComplete,
+        RecordingKeys.language: ?language,
         RecordingKeys.transcript: ?transcript,
         RecordingKeys.note: ?note,
         RecordingKeys.segments: ?segments,

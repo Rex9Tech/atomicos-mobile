@@ -1607,6 +1607,7 @@ class FakeRecordingService extends GetxService implements RecordingService {
   @override
   Future<ApiResponse<RecordingModel>> start(
     String title, {
+    String? language,
     List<Map<String, dynamic>>? contacts,
   }) async =>
       ApiResponse.success(
@@ -1696,6 +1697,7 @@ class FakeRecordingService extends GetxService implements RecordingService {
     int? durationSecs,
     bool? hasAudio,
     bool? segmentsComplete,
+    String? language,
     String? transcript,
     String? note,
     List<Map<String, dynamic>>? segments,
@@ -1844,7 +1846,12 @@ class FakeSpeechService extends GetxService
   void writeCaptureForTest(Uint8List chunk) {}
 
   @override
-  Future<void> stopListening() async {
+  Future<void> stopListening({Duration? finalPhraseGrace}) async {
+    isListening.value = false;
+  }
+
+  @override
+  Future<void> cancelListening() async {
     isListening.value = false;
   }
 

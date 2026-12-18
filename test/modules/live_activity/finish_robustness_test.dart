@@ -53,13 +53,14 @@ class _FakeRecordingSessionService extends RecordingSessionService {
 /// stopListening never completes - simulates a stalled audio teardown.
 class _HangingSpeechService extends FakeSpeechService {
   @override
-  Future<void> stopListening() => Completer<void>().future;
+  Future<void> stopListening({Duration? finalPhraseGrace}) =>
+      Completer<void>().future;
 }
 
 /// stopListening throws immediately.
 class _ThrowingSpeechService extends FakeSpeechService {
   @override
-  Future<void> stopListening() async {
+  Future<void> stopListening({Duration? finalPhraseGrace}) async {
     throw StateError('audio teardown blew up');
   }
 }

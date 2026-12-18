@@ -326,6 +326,7 @@ class LiveActivityController extends GetxController {
     final effectiveTitle = _calendarTitle ?? AppLocales.recording.liveMeeting.tr;
     final result = await _recording.start(
       effectiveTitle,
+      language: _speech.activeRecordingLanguage,
       contacts: _calendarContacts.isNotEmpty ? _calendarContacts : null,
     );
     if (result.success && (result.data?.id ?? '').isNotEmpty) {
@@ -493,7 +494,7 @@ class LiveActivityController extends GetxController {
 
     try {
       await _speech
-          .stopListening()
+          .cancelListening()
           .timeout(teardownTimeout, onTimeout: () {});
       isTranscriptLive.value = false;
       _speech.allowBackgroundListening = false;
@@ -575,6 +576,7 @@ class LiveActivityController extends GetxController {
         final started = await _recording
             .start(
               effectiveTitle,
+              language: _speech.activeRecordingLanguage,
               contacts: _calendarContacts.isNotEmpty ? _calendarContacts : null,
             )
             .timeout(const Duration(seconds: 15));
@@ -616,6 +618,7 @@ class LiveActivityController extends GetxController {
             durationSecs: durationSecs,
             hasAudio: segmentedMode ? true : (audioPath != null),
             segmentsComplete: segmentedMode ? !hasRemainingSegments : null,
+            language: _speech.activeRecordingLanguage,
             transcript: transcript,
             note: note,
             contacts:
@@ -672,7 +675,7 @@ class LiveActivityController extends GetxController {
         AppRoutes.toHome();
       } else {
         final isTransient =
-            result.statusCode == null || result.statusCode! >= 500;
+            result.statusCode == 0 || result.statusCode >= 500;
         if (isTransient &&
             await _recoverFinishedRecording(id, audioPath: audioPath)) {
           _clearOwnRecordingCheckpoint();
@@ -855,6 +858,7 @@ class LiveActivityController extends GetxController {
     _storage?.saveActiveRecordingCheckpoint({
       'recording_id': recordingId.value,
       'title': title ?? _calendarTitle ?? AppLocales.recording.liveMeeting.tr,
+      'language': _speech.activeRecordingLanguage,
       'audio_path': path,
       'duration_secs': elapsedSeconds.value,
       'transcript': _speech.liveText.value.trim(),
@@ -876,6 +880,7 @@ class LiveActivityController extends GetxController {
     final list = storage.getPendingRecordings().toList();
     list.add({
       'title': title,
+      'language': _speech.activeRecordingLanguage,
       'duration_secs': durationSecs,
       'audio_path': audioPath,
       'transcript': transcript,
@@ -1220,6 +1225,7 @@ class LiveActivityController extends GetxController {
       case ESpeechListenResult.alreadyListening:
         return null;
       case ESpeechListenResult.started:
+      case ESpeechListenResult.cancelled:
         return null;
       case ESpeechListenResult.failed:
         return AppLocales.recording.transcriptUnavailable.tr;

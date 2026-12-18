@@ -1973,7 +1973,10 @@ class AiController extends GetxController {
     // keeps the current selection.
     await showRecordingLanguageSheet();
 
-    final result = await _recording.start(AppLocales.ai.title.tr);
+    final result = await _recording.start(
+      AppLocales.ai.title.tr,
+      language: _speech.activeRecordingLanguage,
+    );
     if (!result.success || result.data == null) {
       AppSnackbar.error(
         result.error ?? AppLocales.ai.aiStartRecordingFailed.tr,
@@ -2028,7 +2031,11 @@ class AiController extends GetxController {
     _stopRecordingTicker();
     setRecordingStage('processing');
 
-    final result = await _recording.finish(id, durationSecs: _elapsedSeconds());
+    final result = await _recording.finish(
+      id,
+      durationSecs: _elapsedSeconds(),
+      language: _speech.activeRecordingLanguage,
+    );
     if (result.success && result.data != null) {
       final atomId = result.data!.atomId;
       currentRecordingAtomId.value = atomId;
@@ -2125,26 +2132,37 @@ class AiController extends GetxController {
         AppSnackbar.error(AppLocales.ai.aiStartRecordingFailed.tr);
       case ESpeechListenResult.alreadyListening:
       case ESpeechListenResult.started:
+      case ESpeechListenResult.cancelled:
         break;
     }
   }
 
   Future<void> stopListening() async {
     _dictationGuard.stop();
+    final stopFuture = _speech.stopListening(finalPhraseGrace: Duration.zero);
     _liveTextWorker?.dispose();
     _liveTextWorker = null;
     _voiceLevelWorker?.dispose();
     _voiceLevelWorker = null;
-    await _speech.stopListening();
-    if (recordingStage.value == 'recording') {
-      recordingStage.value = 'paused';
+    if (isMeetingWorkspace) {
+      if (recordingStage.value == 'recording') {
+        recordingStage.value = 'paused';
+      }
+    } else {
+      recordingStage.value = 'idle';
     }
+    await stopFuture;
   }
 
   Future<void> cancelListening() async {
-    await stopListening();
+    _dictationGuard.stop();
+    _liveTextWorker?.dispose();
+    _liveTextWorker = null;
+    _voiceLevelWorker?.dispose();
+    _voiceLevelWorker = null;
     _setInputText(_textBeforeListen);
-    recordingStage.value = isDetailsMode ? 'idle' : 'recording';
+    recordingStage.value = 'idle';
+    await _speech.cancelListening();
   }
 
   void _handleDictationAutoStop(String reason) {

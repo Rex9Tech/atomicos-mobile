@@ -104,6 +104,20 @@ void main() {
       expect(controller.localeCode.value, equals('en_US'));
       expect(fakeStorage.getLocaleCode(), equals('en_US'));
     });
+
+    testWidgets('applyPreferences syncs server locale without clobbering unset local choice', (tester) async {
+      await tester.pumpWidget(const GetMaterialApp(home: Scaffold()));
+      controller.setLocale('my_MM');
+      await tester.pumpAndSettle();
+
+      controller.applyPreferences({'alerts_enabled': true});
+      expect(controller.localeCode.value, equals('my_MM'));
+
+      controller.applyPreferences({'locale': 'en'});
+      await tester.pumpAndSettle();
+      expect(controller.localeCode.value, equals('en_US'));
+      expect(fakeStorage.getLocaleCode(), equals('en_US'));
+    });
   });
 
   group('SettingController - Meeting alerts', () {

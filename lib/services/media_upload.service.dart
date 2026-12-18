@@ -1273,6 +1273,9 @@ class MediaUploadService extends GetxService {
         try {
           var recId = item['recording_id']?.toString().trim() ?? '';
           final title = item['title']?.toString().trim() ?? '';
+          final rawLanguage = item['language']?.toString().trim();
+          final language =
+              (rawLanguage != null && rawLanguage.isNotEmpty) ? rawLanguage : null;
           final audioPath = item['audio_path']?.toString().trim() ?? '';
           final durationSecs = (item['duration_secs'] as num?)?.toInt() ?? 0;
           final transcript = item['transcript']?.toString() ?? '';
@@ -1293,6 +1296,7 @@ class MediaUploadService extends GetxService {
           if (recId.isEmpty) {
             final started = await recordingService.start(
               title.isEmpty ? AppLocales.recording.liveMeeting.tr : title,
+              language: language,
               contacts: contacts,
             );
             if (!started.success || (started.data?.id ?? '').isEmpty) {
@@ -1306,6 +1310,7 @@ class MediaUploadService extends GetxService {
             recId,
             durationSecs: durationSecs,
             hasAudio: hasAudioFile,
+            language: language,
             transcript: transcript,
             note: note,
             contacts: contacts,

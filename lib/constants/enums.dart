@@ -75,6 +75,7 @@ enum ESpeechListenResult {
   disconnected,
   permissionDenied,
   failed,
+  cancelled,
 
   /// Streaming is unavailable, but the audio is still being captured.
   capturedOffline,

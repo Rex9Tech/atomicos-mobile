@@ -516,7 +516,8 @@ class AppTranslations extends Translations {
           'Could not submit feedback. Please try again.',
       AppLocales.ai.addPromptFirst: 'Add a prompt before running an action',
       AppLocales.ai.runFailed: 'Could not run this action. Please try again.',
-      AppLocales.ai.recordingSaved: 'Recording saved',
+      AppLocales.ai.recordingSaved:
+          'Meeting saved. Analyzing now - we\'ll notify you as soon as it\'s ready.',
       AppLocales.ai.filterMeetings: 'Meetings',
       AppLocales.ai.filterLinks: 'Links',
       AppLocales.ai.filterNotes: 'Notes',
@@ -1846,7 +1847,8 @@ class AppTranslations extends Translations {
           'Feedback ပို့၍မရပါ။ ထပ်ကြိုးစားပါ။',
       AppLocales.ai.addPromptFirst: 'Action မလုပ်ဆောင်မီ prompt ထည့်ပါ',
       AppLocales.ai.runFailed: 'ဤလုပ်ဆောင်ချက်ကို လုပ်၍မရပါ။ ထပ်ကြိုးစားပါ။',
-      AppLocales.ai.recordingSaved: 'အသံဖမ်းမှု သိမ်းဆည်းပြီးပါပြီ',
+      AppLocales.ai.recordingSaved:
+          'အစည်းအဝေး သိမ်းဆည်းပြီးပါပြီ။ ယခု ခွဲခြမ်းစိတ်ဖြာနေပြီး အသင့်ဖြစ်သည်နှင့် အကြောင်းကြားပါမည်။',
       AppLocales.ai.filterMeetings: 'အစည်းအဝေးများ',
       AppLocales.ai.filterLinks: 'လင့်များ',
       AppLocales.ai.filterNotes: 'မှတ်စုများ',

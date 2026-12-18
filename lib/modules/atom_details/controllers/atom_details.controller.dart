@@ -80,7 +80,7 @@ class AtomDetailsController extends GetxController {
   final RxInt inlineListeningSeconds = 0.obs;
   final RxBool _inlineListeningFallback = false.obs;
   final RxDouble _inlineVoiceLevelFallback = 0.0.obs;
-  bool _inlineDictationActive = false;
+  final RxBool _inlineDictationActive = false.obs;
   String _inlineTextBeforeListen = '';
   Worker? _inlineLiveTextWorker;
   Worker? _inlineVoiceLevelWorker;
@@ -94,7 +94,7 @@ class AtomDetailsController extends GetxController {
   PermissionService? get _permissions =>
       Get.isRegistered<PermissionService>() ? Get.find<PermissionService>() : null;
   bool get isInlineListening =>
-      _inlineDictationActive &&
+      _inlineDictationActive.value &&
       (_speech?.isListening.value ?? _inlineListeningFallback.value);
   double get inlineVoiceLevel =>
       _speech?.voiceLevel.value ?? _inlineVoiceLevelFallback.value;
@@ -380,10 +380,12 @@ class AtomDetailsController extends GetxController {
     _inlineDictationGuard.dispose();
     _inlineLiveTextWorker?.dispose();
     _inlineVoiceLevelWorker?.dispose();
-    if (_inlineDictationActive) {
-      _inlineDictationActive = false;
+    if (_inlineDictationActive.value) {
+      _inlineDictationActive.value = false;
       final speech = _speech;
-      if (speech != null) unawaited(speech.stopListening());
+      if (speech != null) {
+        unawaited(speech.stopListening(finalPhraseGrace: Duration.zero));
+      }
     }
     if (active == this) {
       active = (_previousActive != null && !_previousActive!.isClosed)
@@ -1140,7 +1142,7 @@ class AtomDetailsController extends GetxController {
 
   void submitInlineAsk() {
     if (!requireOnline()) return;
-    if (_inlineDictationActive) {
+    if (_inlineDictationActive.value) {
       unawaited(stopInlineListening());
     }
     final current = atom.value;
@@ -1162,7 +1164,7 @@ class AtomDetailsController extends GetxController {
   }
 
   Future<void> toggleInlineListening() async {
-    if (_inlineDictationActive && (_speech?.isListenSessionActive ?? false)) {
+    if (_inlineDictationActive.value && (_speech?.isListenSessionActive ?? false)) {
       await stopInlineListening();
     } else {
       await _startInlineListening();
@@ -1183,7 +1185,7 @@ class AtomDetailsController extends GetxController {
 
     final result = await speech.startListening(seed: inlineSlashInput.cleanText);
     if (result == ESpeechListenResult.started) {
-      _inlineDictationActive = true;
+      _inlineDictationActive.value = true;
       _inlineDictationGuard.start();
       _inlineVoiceLevelWorker?.dispose();
       _inlineVoiceLevelWorker = ever<double>(speech.voiceLevel, (level) {
@@ -1208,23 +1210,33 @@ class AtomDetailsController extends GetxController {
         AppSnackbar.error(AppLocales.ai.aiStartRecordingFailed.tr);
       case ESpeechListenResult.alreadyListening:
       case ESpeechListenResult.started:
+      case ESpeechListenResult.cancelled:
         break;
     }
   }
 
   Future<void> stopInlineListening() async {
-    _inlineDictationActive = false;
+    _inlineDictationActive.value = false;
+    _inlineDictationGuard.stop();
+    final stopFuture = _speech?.stopListening(finalPhraseGrace: Duration.zero);
+    _inlineLiveTextWorker?.dispose();
+    _inlineLiveTextWorker = null;
+    _inlineVoiceLevelWorker?.dispose();
+    _inlineVoiceLevelWorker = null;
+    if (stopFuture != null) {
+      await stopFuture;
+    }
+  }
+
+  Future<void> cancelInlineListening() async {
+    _inlineDictationActive.value = false;
     _inlineDictationGuard.stop();
     _inlineLiveTextWorker?.dispose();
     _inlineLiveTextWorker = null;
     _inlineVoiceLevelWorker?.dispose();
     _inlineVoiceLevelWorker = null;
-    await _speech?.stopListening();
-  }
-
-  Future<void> cancelInlineListening() async {
-    await stopInlineListening();
     inlineSlashInput.setText(_inlineTextBeforeListen);
+    await _speech?.cancelListening();
   }
 
   void _handleInlineDictationAutoStop(String reason) {
